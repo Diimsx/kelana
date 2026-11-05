@@ -1,0 +1,148 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\BlockModel;
+use App\Models\FollowModel;
+use App\Models\LikeModel;
+use App\Models\PostModel;
+use App\Models\ProfileModel;
+use App\Models\TripModel;
+use CodeIgniter\Shield\Models\UserModel;
+use CodeIgniter\Shield\Test\AuthenticationTesting;
+use CodeIgniter\Test\CIUnitTestCase;
+use CodeIgniter\Test\DatabaseTestTrait;
+use CodeIgniter\Test\FeatureTestTrait;
+
+class SocialTest extends CIUnitTestCase
+{
+    use DatabaseTestTrait;
+    use FeatureTestTrait;
+    use AuthenticationTesting;
+
+    protected $migrate = false;
+
+    public function testSocialFlowAndCopyItineraryWithoutLlm()
+    {
+        $userModel = model(UserModel::class);
+        $userA = $userModel->findByCredentials(['email' => 'dimas@kelana.test']);
+        $userB = $userModel->findByCredentials(['email' => 'nisa@kelana.test']);
+
+        $tripModel = new TripModel();
+        $postModel = new PostModel();
+        $likeModel = new LikeModel();
+        $followModel = new FollowModel();
+        $blockModel = new BlockModel();
+        $profileModel = new ProfileModel();
+
+        // 1. Create a trip with a snapshot for User A
+        $tripId = $tripModel->insert([
+            'user_id'      => $userA->id,
+            'destination'  => 'Bali Sunset Trip',
+            'start_date'   => '2026-12-10',
+            'end_date'     => '2026-12-13',
+            'start_time'   => '08:00',
+            'end_time'     => '21:00',
+            'budget'       => 4000000,
+            'currency'     => 'IDR',
+            'people_count' => 2,
+            'filters'      => json_encode(['style' => ['Pantai']]),
+            'status'       => 'done',
+        ]);
+
+        $snapshotData = [
+            'trip' => [
+                'destination'  => 'Bali Sunset Trip',
+                'start_date'   => '2026-12-10',
+                'end_date'     => '2026-12-13',
+                'budget'       => 4000000,
+                'currency'     => 'IDR',
+                'people_count' => 2,
+            ],
+            'version' => [
+                'summary' => 'Liburan pantai terbaik di Bali',
+                'model'   => 'mock-kelana-v1',
+            ],
+            'itinerary' => [
+                [
+                    'day'            => 1,
+                    'time'           => '10:00',
+                    'title'          => 'Pantai Kuta',
+                    'location'       => 'Kuta',
+                    'category'       => 'attraction',
+                    'estimated_cost' => 15000,
+                    'notes'          => 'Santai',
+                ],
+                [
+                    'day'            => 1,
+                    'time'           => '17:30',
+                    'title'          => 'Sunset di Tanah Lot',
+                    'location'       => 'Tanah Lot',
+                    'category'       => 'attraction',
+                    'estimated_cost' => 50000,
+                    'notes'          => 'Pemandangan indah',
+                ],
+            ],
+            'worst_cases' => [
+                ['scenario' => 'Hujan', 'impact' => 'Basah', 'backup_plan' => 'Ke kafe'],
+            ],
+            'packing' => [
+                ['category' => 'Pakaian', 'item_name' => 'Kacamata hitam'],
+            ],
+            'spending' => [
+                ['category' => 'attraction', 'total_amount' => 65000],
+            ],
+        ];
+
+        // 2. User A shares trip to Feed
+        $postId = $postModel->insert([
+            'user_id'       => $userA->id,
+            'caption'       => 'Rencana liburan pantai Bali kami minggu depan!',
+            'trip_snapshot' => json_encode($snapshotData),
+            'hide_budget'   => 0,
+            'hide_dates'    => 0,
+        ]);
+
+        // 3. User B views the post
+        $postRes = $this->actingAs($userB)->get("/posts/{$postId}");
+        $postRes->assertStatus(200);
+        $postRes->assertSee('Bali Sunset Trip');
+
+        // 4. US-06 / F-12: User B copies itinerary from post -> creates new trip in User B account WITHOUT LLM!
+        $copyRes = $this->actingAs($userB)->post("/posts/{$postId}/copy");
+        $copyRes->assertStatus(302);
+
+        $copiedTrip = $tripModel->where('user_id', $userB->id)->like('destination', 'Bali Sunset Trip')->first();
+        $this->assertNotNull($copiedTrip);
+        $this->assertSame('done', $copiedTrip['status']);
+        $this->assertSame($userB->id, (int)$copiedTrip['user_id']);
+
+        // 5. User B likes the post
+        $likeRes = $this->actingAs($userB)->post("/posts/{$postId}/like");
+        $likeRes->assertStatus(200);
+        $likeJson = json_decode($likeRes->getJSON(), true);
+        $this->assertTrue($likeJson['liked']);
+        $this->assertSame(1, $likeJson['likes_count']);
+
+        // 6. User B comments on the post
+        $commentRes = $this->actingAs($userB)->post("/posts/{$postId}/comment", ['body' => 'Keren banget rencananya!']);
+        $commentRes->assertStatus(302);
+
+        // 7. User B follows User A (Public account -> instant accepted)
+        $followRes = $this->actingAs($userB)->post("/u/{$userA->username}/follow");
+        $followRes->assertStatus(302);
+        $this->assertTrue($followModel->isFollowing($userB->id, $userA->id));
+
+        // 8. User A blocks User B -> 2-way unfollow and block record created
+        $blockRes = $this->actingAs($userA)->post("/u/{$userB->username}/block");
+        $blockRes->assertStatus(302);
+        $this->assertTrue($blockModel->isBlocked($userA->id, $userB->id));
+        $this->assertFalse($followModel->isFollowing($userB->id, $userA->id)); // Follow broken!
+
+        // Cleanup
+        $tripModel->delete($tripId, true);
+        $tripModel->delete($copiedTrip['id'], true);
+        $postModel->delete($postId);
+        $blockModel->where('blocker_id', $userA->id)->delete();
+    }
+}

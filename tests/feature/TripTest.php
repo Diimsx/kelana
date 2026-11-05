@@ -1,0 +1,566 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\TripModel;
+use App\Models\TripVersionModel;
+use CodeIgniter\Shield\Models\UserModel;
+use CodeIgniter\Shield\Test\AuthenticationTesting;
+use CodeIgniter\Test\CIUnitTestCase;
+use CodeIgniter\Test\DatabaseTestTrait;
+use CodeIgniter\Test\FeatureTestTrait;
+
+class TripTest extends CIUnitTestCase
+{
+    use DatabaseTestTrait;
+    use FeatureTestTrait;
+    use AuthenticationTesting;
+
+    protected $migrate = false;
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+        if (function_exists('auth') && auth()->loggedIn()) {
+            auth()->logout();
+        }
+        $_SESSION = [];
+    }
+
+    public function testWizardPageRendersCleanly()
+    {
+        $userModel = model(UserModel::class);
+        $userA = $userModel->findByCredentials(['email' => 'dimas@kelana.test']);
+        $this->assertNotNull($userA);
+
+        $res = $this->actingAs($userA)->get('/trips/new');
+        $res->assertStatus(200);
+        $res->assertSee('Rancang Liburan Impian');
+        $res->assertSee('x-data="tripWizard()"');
+        $res->assertDontSee('0 && diff <= 7');
+    }
+
+    public function testFullTripLifecycleAndIdorProtection()
+    {
+        $userModel = model(UserModel::class);
+        $userA = $userModel->findByCredentials(['email' => 'dimas@kelana.test']);
+        $userB = $userModel->findByCredentials(['email' => 'nisa@kelana.test']);
+
+        $this->assertNotNull($userA);
+        $this->assertNotNull($userB);
+
+        // Reset LLM logs for User A to ensure quota is available during test run
+        $db = \Config\Database::connect();
+        $db->table('llm_logs')->where('user_id', $userA->id)->delete();
+
+        // 1. User A creates trip via wizard submission
+        $uniqueDest = 'Jogja_' . time();
+        $tripData = [
+            'destination'  => $uniqueDest,
+            'start_date'   => date('Y-m-d', strtotime('+5 days')),
+            'end_date'     => date('Y-m-d', strtotime('+7 days')),
+            'start_time'   => '08:00',
+            'end_time'     => '21:00',
+            'budget'       => 2500000,
+            'currency'     => 'IDR',
+            'people_count' => 2,
+            'style'        => ['Kuliner', 'Budaya'],
+            'pace'         => 'Sedang',
+            'dietary'      => ['Halal'],
+            'notes'        => 'Ingin mencoba kopi joss di stasiun tugu',
+        ];
+
+        $res = $this->actingAs($userA)->post('/trips', $tripData);
+        $res->assertStatus(302);
+
+        $tripModel = new TripModel();
+        $trip = $tripModel->where('user_id', $userA->id)->where('destination', $uniqueDest)->first();
+        $this->assertNotNull($trip);
+        $this->assertSame('pending', $trip['status']);
+
+        // 2. Poll status
+        $statusRes = $this->actingAs($userA)->get("/trips/{$trip['id']}/status");
+        $statusRes->assertStatus(200);
+        $statusRes->assertJSONExact(['status' => 'pending', 'redirect_url' => null]);
+
+        // 3. Generate trip (executes LLM service with mock/gemini fallback)
+        $genRes = $this->actingAs($userA)->post("/trips/{$trip['id']}/generate");
+        $genRes->assertStatus(200);
+        $json = json_decode($genRes->getJSON(), true);
+        $this->assertTrue($json['success']);
+
+        // Check trip status updated to done
+        $updatedTrip = $tripModel->find($trip['id']);
+        $this->assertSame('done', $updatedTrip['status']);
+
+        // Check Version 1 created
+        $versionModel = new TripVersionModel();
+        $v1 = $versionModel->getVersion($trip['id'], 1);
+        $this->assertNotNull($v1);
+        $this->assertSame(1, (int)$v1['version_no']);
+
+        // 4. User A can view the trip (with Google Maps integration)
+        $viewRes = $this->actingAs($userA)->get("/trips/{$trip['id']}");
+        $viewRes->assertStatus(200);
+        $viewRes->assertSee($uniqueDest);
+        $viewRes->assertSee('Itinerary Per Hari');
+        $viewRes->assertSee('Peta & Navigasi');
+        $viewRes->assertSee('Google Maps');
+
+        // 5. IDOR Protection: User B tries to access User A's trip -> MUST throw 404 PageNotFoundException
+        try {
+            $this->actingAs($userB)->get("/trips/{$trip['id']}");
+            $this->fail('Harus gagal 404 untuk pelanggaran IDOR');
+        } catch (\CodeIgniter\Exceptions\PageNotFoundException $e) {
+            $this->assertSame('Trip tidak ditemukan.', $e->getMessage());
+        }
+
+        // 6. Manual edit creates Version 2
+        $editData = [
+            'summary' => 'Revisi manual jadwal Jogja.',
+            'items'   => [
+                [
+                    'day'            => 1,
+                    'time'           => '09:00',
+                    'title'          => 'Sarapan Gudeg Wijilan',
+                    'location'       => 'Wijilan',
+                    'category'       => 'food',
+                    'estimated_cost' => 45000,
+                    'notes'          => 'Enak',
+                ],
+                [
+                    'day'            => 1,
+                    'time'           => '14:00',
+                    'title'          => 'Taman Sari Water Castle',
+                    'location'       => 'Taman Sari',
+                    'category'       => 'attraction',
+                    'estimated_cost' => 25000,
+                    'notes'          => 'Banyak spot foto',
+                ],
+            ],
+        ];
+
+        $updateRes = $this->actingAs($userA)->post("/trips/{$trip['id']}/edit", $editData);
+        $updateRes->assertStatus(302);
+
+        $v2 = $versionModel->getVersion($trip['id'], 2);
+        $this->assertNotNull($v2);
+        $this->assertSame('manual', $v2['source']);
+
+        // 7. Soft delete to Trash
+        $delRes = $this->actingAs($userA)->post("/trips/{$trip['id']}/delete");
+        $delRes->assertStatus(302);
+
+        $this->assertNull($tripModel->find($trip['id'])); // Not in active trips
+        $this->assertNotNull($tripModel->onlyDeleted()->find($trip['id'])); // In trash
+
+        // 8. Restore from Trash
+        $restoreRes = $this->actingAs($userA)->post("/trips/{$trip['id']}/restore");
+        $restoreRes->assertStatus(302);
+        $this->assertNotNull($tripModel->find($trip['id'])); // Back in active trips
+
+        // 9. Export PDF & Excel
+        $pdfRes = $this->actingAs($userA)->get("/trips/{$trip['id']}/export/pdf");
+        $pdfRes->assertStatus(200);
+        $pdfRes->assertHeader('Content-Type', 'application/pdf');
+
+        $xlsxRes = $this->actingAs($userA)->get("/trips/{$trip['id']}/export/xlsx");
+        $xlsxRes->assertStatus(200);
+        $xlsxRes->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        // Cleanup
+        $tripModel->delete($trip['id'], true);
+    }
+
+    public function testCreateTripFromQuickPrompt()
+    {
+        $userModel = model(UserModel::class);
+        $user = $userModel->findByCredentials(['email' => 'dimas@kelana.test']);
+
+        $promptText = 'Liburan 3 hari ke Bali budget 4 juta berdua, suka kuliner seafood jimbaran dan pantai';
+
+        $res = $this->actingAs($user)
+            ->withSession()
+            ->post('/trips/prompt', ['prompt' => $promptText]);
+
+        $res->assertStatus(302);
+
+        $tripModel = new TripModel();
+        $trip = $tripModel->where('user_id', $user->id)
+            ->like('destination', 'Bali')
+            ->orderBy('id', 'DESC')
+            ->first();
+
+        $this->assertNotNull($trip);
+        $this->assertSame('Bali', $trip['destination']);
+        $this->assertEquals(2, (int) $trip['people_count']);
+        $this->assertEquals(4000000, (int) $trip['budget']);
+
+        // Cleanup
+        $tripModel->delete($trip['id'], true);
+    }
+
+    public function testCreateTripWithBudgetPerPerson()
+    {
+        $userModel = model(UserModel::class);
+        $user = $userModel->findByCredentials(['email' => 'dimas@kelana.test']);
+
+        $postData = [
+            'destination'  => 'Lombok',
+            'start_date'   => date('Y-m-d', strtotime('+5 days')),
+            'end_date'     => date('Y-m-d', strtotime('+7 days')),
+            'people_count' => 3,
+            'budget'       => 1500000,
+            'budget_mode'  => 'per_person',
+            'currency'     => 'IDR',
+            'start_time'   => '08:00',
+            'end_time'     => '21:00',
+        ];
+
+        $res = $this->actingAs($user)
+            ->withSession()
+            ->post('/trips', $postData);
+
+        $res->assertStatus(302);
+
+        $tripModel = new TripModel();
+        $trip = $tripModel->where('user_id', $user->id)
+            ->where('destination', 'Lombok')
+            ->orderBy('id', 'DESC')
+            ->first();
+
+        $this->assertNotNull($trip);
+        // Total budget should be 1.500.000 * 3 = 4.500.000
+        $this->assertEquals(4500000, (int) $trip['budget']);
+
+        // Cleanup
+        $tripModel->delete($trip['id'], true);
+    }
+
+    public function testPackingItemCrudAndWorstCaseApply()
+    {
+        $userModel = model(UserModel::class);
+        $user = $userModel->findByCredentials(['email' => 'dimas@kelana.test']);
+        $tripModel = new TripModel();
+        $versionModel = new TripVersionModel();
+        $packingModel = new \App\Models\PackingItemModel();
+        $worstCaseModel = new \App\Models\WorstCaseModel();
+
+        // Create test trip with version
+        $tripId = $tripModel->insert([
+            'user_id'      => $user->id,
+            'destination'  => 'Bali',
+            'start_date'   => '2026-11-20',
+            'end_date'     => '2026-11-22',
+            'budget'       => 3000000,
+            'people_count' => 2,
+            'status'       => 'done',
+        ]);
+
+        $versionId = $versionModel->insert([
+            'trip_id'    => $tripId,
+            'version_no' => 1,
+            'summary'    => 'Trip uji coba kelengkapan.',
+            'source'     => 'llm',
+            'model'      => 'mock',
+        ]);
+
+        $wcId = $worstCaseModel->insert([
+            'version_id'  => $versionId,
+            'scenario'    => 'Hujan lebat di pantai',
+            'impact'      => 'Tidak bisa snorkeling',
+            'backup_plan' => 'Kunjungi Museum Blanco dan Art Gallery di Ubud',
+        ]);
+
+        // 1. Add Packing Item
+        $addRes = $this->actingAs($user)->withSession()->post("/trips/{$tripId}/packing", [
+            'item_name' => 'Kamera underwater Olympus TG-6',
+            'category'  => 'Elektronik',
+        ]);
+        $addRes->assertStatus(302);
+
+        $packingItem = $packingModel->where('version_id', $versionId)->where('item_name', 'Kamera underwater Olympus TG-6')->first();
+        $this->assertNotNull($packingItem);
+
+        // 2. Update Packing Item
+        $updateRes = $this->post("/trips/{$tripId}/packing/{$packingItem['id']}/update", [
+            'item_name' => 'Kamera underwater Olympus TG-6 + Baterai Cadangan',
+            'category'  => 'Elektronik',
+        ]);
+        $updateRes->assertStatus(302);
+
+        $updatedItem = $packingModel->find($packingItem['id']);
+        $this->assertSame('Kamera underwater Olympus TG-6 + Baterai Cadangan', $updatedItem['item_name']);
+
+        // 3. Delete Packing Item
+        $delRes = $this->post("/trips/{$tripId}/packing/{$packingItem['id']}/delete");
+        $delRes->assertStatus(302);
+        $this->assertNull($packingModel->find($packingItem['id']));
+
+        // 4. Apply Worst Case Scenario -> Creates Version 2
+        $applyRes = $this->post("/trips/{$tripId}/worst-case/{$wcId}/apply");
+        $applyRes->assertStatus(302);
+
+        $v2 = $versionModel->getVersion($tripId, 2);
+        $this->assertNotNull($v2);
+        $this->assertStringContainsString('Penyesuaian Darurat', $v2['summary']);
+
+        // 5. Check BMKG Weather rendered in show view
+        $showRes = $this->get("/trips/{$tripId}");
+        $showRes->assertStatus(200);
+        $showRes->assertSee('Prakiraan Cuaca BMKG');
+        $showRes->assertSee('BMKG');
+
+        // Cleanup
+        $tripModel->delete($tripId, true);
+    }
+
+    public function testTripPublicSharingAndFork()
+    {
+        $userModel = model(UserModel::class);
+        $userA = $userModel->findByCredentials(['email' => 'dimas@kelana.test']);
+        $userB = $userModel->findByCredentials(['email' => 'nisa@kelana.test']);
+
+        $tripModel = new TripModel();
+        $versionModel = new TripVersionModel();
+        $itineraryModel = new \App\Models\ItineraryItemModel();
+        $packingModel = new \App\Models\PackingItemModel();
+
+        // 1. Create a trip for User A
+        $tripId = $tripModel->insert([
+            'user_id'      => $userA->id,
+            'destination'  => 'Labuan Bajo Trip',
+            'start_date'   => '2026-12-01',
+            'end_date'     => '2026-12-03',
+            'budget'       => 4500000,
+            'currency'     => 'IDR',
+            'people_count' => 2,
+            'status'       => 'done',
+            'is_public'    => 0,
+        ]);
+
+        $vId = $versionModel->insert([
+            'trip_id'    => $tripId,
+            'version_no' => 1,
+            'summary'    => 'Petualangan Sailing Komodo.',
+            'source'     => 'llm',
+            'model'      => 'mock',
+        ]);
+
+        $itineraryModel->insert([
+            'version_id'     => $vId,
+            'day'            => 1,
+            'time'           => '08:00',
+            'title'          => 'Boarding Kapal Phinisi & Berlayar ke Pulau Kelor',
+            'location'       => 'Pelabuhan Labuan Bajo',
+            'category'       => 'activity',
+            'estimated_cost' => 250000,
+            'notes'          => 'Bawa drybag dan sunblock',
+        ]);
+
+        $packingModel->insert([
+            'version_id' => $vId,
+            'category'   => 'Perlengkapan',
+            'item_name'  => 'Dry bag 20L & Kacamata Snorkel',
+        ]);
+
+        // 2. Before making public, non-owner/guest gets 404
+        try {
+            $this->get("/trips/{$tripId}/public");
+            $this->fail('Expected PageNotFoundException was not thrown');
+        } catch (\CodeIgniter\Exceptions\PageNotFoundException $e) {
+            $this->assertStringContainsString('Trip ini bersifat privat', $e->getMessage());
+        }
+
+        // 3. User A toggles visibility to public
+        $toggleRes = $this->actingAs($userA)->withSession()->post("/trips/{$tripId}/visibility");
+        $toggleRes->assertStatus(302);
+
+        $updatedTrip = $tripModel->find($tripId);
+        $this->assertSame(1, (int) $updatedTrip['is_public']);
+        $this->assertNotEmpty($updatedTrip['share_token']);
+
+        // 4. Guest can now view the public trip
+        auth()->logout();
+        $_SESSION = [];
+        $publicRes = $this->get("/trips/{$tripId}/public");
+        $publicRes->assertStatus(200);
+        $publicRes->assertSee('Labuan Bajo Trip');
+        $publicRes->assertSee('Boarding Kapal Phinisi');
+        $publicRes->assertSee('Salin Trip Ini');
+
+        // 5. User B forks this public trip
+        auth()->logout();
+        $_SESSION = [];
+        $forkRes = $this->actingAs($userB)->withSession()->post("/trips/{$tripId}/fork");
+        $forkRes->assertStatus(302);
+
+        // Verify fork count incremented on source trip
+        $sourceAfterFork = $tripModel->find($tripId);
+        $this->assertSame(1, (int) $sourceAfterFork['fork_count']);
+
+        // Verify User B now owns a cloned trip
+        $forkedTrip = $tripModel->where('user_id', $userB->id)
+            ->where('forked_from_id', $tripId)
+            ->first();
+        $this->assertNotNull($forkedTrip);
+        $this->assertSame('Labuan Bajo Trip', $forkedTrip['destination']);
+
+        // Verify cloned version and itinerary items
+        $forkedVersion = $versionModel->getLatestVersion($forkedTrip['id']);
+        $this->assertNotNull($forkedVersion);
+        $forkedItems = $itineraryModel->getByVersion($forkedVersion['id']);
+        $this->assertCount(1, $forkedItems);
+        $this->assertSame('Boarding Kapal Phinisi & Berlayar ke Pulau Kelor', $forkedItems[0]['title']);
+
+        // Cleanup
+        $tripModel->delete($forkedTrip['id'], true);
+        $tripModel->delete($tripId, true);
+    }
+
+    public function testItineraryReorderingAndManualCrud()
+    {
+        auth()->logout();
+        $_SESSION = [];
+
+        $userModel = model(UserModel::class);
+        $userA = $userModel->findByCredentials(['email' => 'dimas@kelana.test']);
+
+        $tripModel = new TripModel();
+        $versionModel = new TripVersionModel();
+        $itineraryModel = new \App\Models\ItineraryItemModel();
+
+        $tripId = $tripModel->insert([
+            'user_id'      => $userA->id,
+            'destination'  => 'Bandung Trip',
+            'start_date'   => '2026-11-20',
+            'end_date'     => '2026-11-22',
+            'budget'       => 1500000,
+            'currency'     => 'IDR',
+            'people_count' => 1,
+            'status'       => 'done',
+        ]);
+
+        $vId = $versionModel->insert([
+            'trip_id'    => $tripId,
+            'version_no' => 1,
+            'summary'    => 'Kuliner dan alam Bandung.',
+            'source'     => 'llm',
+            'model'      => 'mock',
+        ]);
+
+        // 1. Add Manual Itinerary Item
+        $addRes = $this->actingAs($userA)->withSession()->post("/trips/{$tripId}/itinerary/add", [
+            'day'            => 1,
+            'time'           => '14:00',
+            'title'          => 'Ngopi Santai di Armor Kopi Dago Pakar',
+            'location'       => 'Dago Pakar, Bandung',
+            'category'       => 'food',
+            'estimated_cost' => 60000,
+            'notes'          => 'Pesan kopi robusta seduh manual dan cireng rujak',
+        ]);
+        $addRes->assertStatus(302);
+
+        $newItem = $itineraryModel->where('version_id', $vId)->where('title', 'Ngopi Santai di Armor Kopi Dago Pakar')->first();
+        $this->assertNotNull($newItem);
+        $this->assertSame(1, (int) $newItem['is_manual']);
+
+        // 2. Add Second Item
+        $itineraryModel->insert([
+            'version_id'     => $vId,
+            'day'            => 1,
+            'time'           => '17:00',
+            'title'          => 'Menikmati Sunset Tebing Keraton',
+            'location'       => 'Tebing Keraton',
+            'category'       => 'wisata',
+            'estimated_cost' => 20000,
+            'sort_order'     => 1,
+        ]);
+        $secondItem = $itineraryModel->where('version_id', $vId)->where('title', 'Menikmati Sunset Tebing Keraton')->first();
+
+        // 3. Reorder Items (swap sort order)
+        $reorderRes = $this->withSession()->post("/trips/{$tripId}/reorder", [
+            'items' => [
+                ['id' => $secondItem['id'], 'day' => 1, 'sort_order' => 0],
+                ['id' => $newItem['id'], 'day' => 1, 'sort_order' => 1],
+            ],
+        ]);
+        $reorderRes->assertStatus(200);
+
+        $reordered = $itineraryModel->getByVersion($vId);
+        $this->assertSame($secondItem['id'], $reordered[0]['id']);
+
+        // 4. Update Item
+        $updateRes = $this->withSession()->post("/trips/{$tripId}/itinerary/{$newItem['id']}/update", [
+            'title'          => 'Ngopi di Armor Kopi + Camilan Pisang Goreng',
+            'time'           => '14:30',
+            'location'       => 'Dago Pakar, Bandung',
+            'category'       => 'food',
+            'estimated_cost' => 85000,
+            'notes'          => 'Tambah pisang goreng keju',
+        ]);
+        $updateRes->assertStatus(302);
+
+        $updatedItem = $itineraryModel->find($newItem['id']);
+        $this->assertSame('Ngopi di Armor Kopi + Camilan Pisang Goreng', $updatedItem['title']);
+        $this->assertSame(85000, (int) $updatedItem['estimated_cost']);
+
+        // 5. Delete Item
+        $delRes = $this->withSession()->post("/trips/{$tripId}/itinerary/{$newItem['id']}/delete");
+        $delRes->assertStatus(302);
+        $this->assertNull($itineraryModel->find($newItem['id']));
+
+        // Cleanup
+        $tripModel->delete($tripId, true);
+    }
+
+    public function testBookmarkPlacesLifecycle()
+    {
+        auth()->logout();
+        $_SESSION = [];
+
+        $userModel = model(UserModel::class);
+        $userA = $userModel->findByCredentials(['email' => 'dimas@kelana.test']);
+        $bmModel = new \App\Models\BookmarkModel();
+
+        // Clean up previous test bookmarks for userA
+        $bmModel->where('user_id', $userA->id)->delete();
+
+        // 1. Toggle Bookmark (Save place)
+        $toggleRes = $this->actingAs($userA)->withSession()->post('/bookmarks/toggle', [
+            'place_name'       => 'Warung Mak Beng Sanur',
+            'place_location'   => 'Sanur, Bali',
+            'category'         => 'Kuliner',
+            'destination_slug' => 'bali',
+            'notes'            => 'Sup kepala ikan legendaris',
+        ]);
+        $toggleRes->assertStatus(302);
+
+        $bm = $bmModel->where('user_id', $userA->id)->where('place_name', 'Warung Mak Beng Sanur')->first();
+        $this->assertNotNull($bm);
+        $this->assertSame('Kuliner', $bm['category']);
+
+        // 2. View Saved Places Page
+        $listRes = $this->withSession()->get('/bookmarks');
+        $listRes->assertStatus(200);
+        $listRes->assertSee('Tempat Tersimpan');
+        $listRes->assertSee('Warung Mak Beng Sanur');
+
+        // 3. Update Bookmark Notes
+        $updateRes = $this->withSession()->post("/bookmarks/{$bm['id']}/update", [
+            'notes'    => 'Datang jam 11:30 sebelum antrean panjang',
+            'category' => 'Kuliner',
+        ]);
+        $updateRes->assertStatus(302);
+
+        $updatedBm = $bmModel->find($bm['id']);
+        $this->assertSame('Datang jam 11:30 sebelum antrean panjang', $updatedBm['notes']);
+
+        // 4. Toggle Bookmark Again (Unsave)
+        $unBookmarkRes = $this->withSession()->post('/bookmarks/toggle', [
+            'place_name' => 'Warung Mak Beng Sanur',
+        ]);
+        $unBookmarkRes->assertStatus(302);
+        $this->assertNull($bmModel->find($bm['id']));
+    }
+}

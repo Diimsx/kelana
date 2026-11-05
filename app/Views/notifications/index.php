@@ -1,0 +1,77 @@
+<?= $this->extend('layouts/main') ?>
+
+<?= $this->section('content') ?>
+<div class="max-w-xl mx-auto space-y-6">
+    <div>
+        <h1 class="text-2xl font-display font-extrabold text-ink">Notifikasi</h1>
+        <p class="text-xs text-ink-soft">Pemberitahuan aktivitas interaksi akun dan permintaan mengikuti.</p>
+    </div>
+
+    <!-- Pending Follow Requests (if any) -->
+    <?php if (! empty($pendingRequests)): ?>
+        <div class="bg-amber-50 rounded-card p-5 border border-amber-200/80 space-y-3 shadow-soft">
+            <h3 class="text-xs font-bold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
+                <i class="fa-solid fa-user-clock text-amber-600"></i>
+                <span>Permintaan Mengikuti (<?= count($pendingRequests) ?>)</span>
+            </h3>
+
+            <div class="space-y-2">
+                <?php foreach ($pendingRequests as $pr): ?>
+                    <div class="p-3 bg-surface rounded-2xl border border-amber-200 flex items-center justify-between text-xs shadow-soft">
+                        <div>
+                            <span class="font-bold text-ink"><?= esc($pr['display_name'] ?? $pr['username']) ?></span>
+                            <span class="text-ink-faint">(@<?= esc($pr['username']) ?>)</span>
+                        </div>
+
+                        <div class="flex items-center gap-1.5">
+                            <form action="<?= site_url('/notifications/accept/' . $pr['id']) ?>" method="post">
+                                <?= csrf_field() ?>
+                                <button type="submit" class="px-3 py-1.5 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-full shadow-sm transition">
+                                    Setuju
+                                </button>
+                            </form>
+                            <form action="<?= site_url('/notifications/reject/' . $pr['id']) ?>" method="post">
+                                <?= csrf_field() ?>
+                                <button type="submit" class="px-3 py-1.5 bg-canvas hover:bg-line text-ink-soft font-bold text-xs rounded-full border border-line transition">
+                                    Tolak
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <!-- All Notifications Stream -->
+    <?php if (empty($notifications)): ?>
+        <div class="bg-surface rounded-card p-12 text-center border border-dashed border-line text-ink-faint text-xs">
+            <i class="fa-regular fa-bell-slash text-3xl mb-2 text-ink-faint/60"></i>
+            <p>Belum ada notifikasi baru untuk Anda.</p>
+        </div>
+    <?php else: ?>
+        <div class="bg-surface rounded-card border border-line divide-y divide-line overflow-hidden shadow-soft">
+            <?php foreach ($notifications as $n): ?>
+                <div class="p-4 flex items-start gap-3 hover:bg-canvas transition">
+                    <span class="w-8 h-8 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center text-xs mt-0.5 shadow-sm">
+                        <?php if ($n['type'] === 'like'): ?>
+                            <i class="fa-solid fa-heart text-danger-500"></i>
+                        <?php elseif ($n['type'] === 'comment'): ?>
+                            <i class="fa-solid fa-comment text-brand-500"></i>
+                        <?php else: ?>
+                            <i class="fa-solid fa-user-plus text-brand-600"></i>
+                        <?php endif; ?>
+                    </span>
+                    <div class="flex-1">
+                        <p class="text-xs text-ink leading-snug"><?= esc($n['message']) ?></p>
+                        <span class="text-[10px] text-ink-faint mt-1 block flex items-center gap-1">
+                            <i class="fa-regular fa-clock text-[9px]"></i>
+                            <?= date('d M Y H:i', strtotime($n['created_at'])) ?>
+                        </span>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</div>
+<?= $this->endSection() ?>
