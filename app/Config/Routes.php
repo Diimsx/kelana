@@ -73,6 +73,15 @@ $routes->group('', ['filter' => ['session', 'sanction']], static function ($rout
     $routes->post('/bookmarks/(:num)/update', 'BookmarkController::update/$1');
     $routes->post('/bookmarks/(:num)/delete', 'BookmarkController::delete/$1');
 
+    // Trip Collaboration (Multi-User Planning - Wanderlog style)
+    $routes->get('/trips/(:num)/collaborators', 'CollaborationController::index/$1');
+    $routes->post('/trips/(:num)/collaborators/invite', 'CollaborationController::invite/$1');
+    $routes->post('/trips/(:num)/collaborators/(:num)/remove', 'CollaborationController::remove/$1/$2');
+    $routes->post('/trips/(:num)/collaborators/(:num)/role', 'CollaborationController::updateRole/$1/$2');
+    $routes->post('/trips/(:num)/collaborators/leave', 'CollaborationController::leave/$1');
+    $routes->post('/collaborators/(:num)/accept', 'CollaborationController::accept/$1');
+    $routes->post('/collaborators/(:num)/reject', 'CollaborationController::reject/$1');
+
     // Community Feed & Posts
     $routes->get('/feed', 'FeedController::index');
     $routes->post('/posts', 'PostController::create');

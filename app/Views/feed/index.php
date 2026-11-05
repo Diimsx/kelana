@@ -365,6 +365,38 @@
             </div>
             <?php endif; ?>
 
+            <!-- Trending Public Trips Widget (Phase 3B) -->
+            <?php if (! empty($trendingTrips)): ?>
+            <div class="bg-surface rounded-card border border-line shadow-soft p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-bold text-ink uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-fire text-amber-500"></i>
+                        <span>Trip Populer Komunitas</span>
+                    </h3>
+                    <a href="<?= site_url('/explore') ?>" class="text-[11px] text-brand-500 font-bold hover:underline">Jelajah</a>
+                </div>
+
+                <div class="space-y-3">
+                    <?php foreach ($trendingTrips as $tt): ?>
+                        <a href="<?= site_url('/trips/' . $tt['id'] . '/public') ?>" 
+                           class="block p-3 rounded-2xl bg-canvas hover:bg-brand-50/50 border border-line hover:border-brand-200 transition group">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-xs text-ink group-hover:text-brand-600 transition"><?= esc($tt['destination']) ?></span>
+                                <span class="text-[10px] text-brand-600 font-bold flex items-center gap-1">
+                                    <i class="fa-solid fa-code-fork text-[9px]"></i>
+                                    <span><?= $tt['fork_count'] ?? 0 ?> disalin</span>
+                                </span>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px] text-ink-faint mt-1.5">
+                                <span>oleh @<?= esc($tt['username'] ?? 'Traveler') ?></span>
+                                <span>Rp <?= number_format($tt['budget'], 0, ',', '.') ?></span>
+                            </div>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php endif; ?>
+
         </div>
 
     </div>

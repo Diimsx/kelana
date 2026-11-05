@@ -38,6 +38,53 @@
         </a>
     </div>
 
+    <!-- Pending Collaboration Invitations (Phase 3) -->
+    <?php if (! empty($pendingInvites)): ?>
+        <div class="bg-gradient-to-r from-amber-50 to-orange-50 rounded-2xl p-5 border border-amber-200 shadow-soft space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold text-amber-900 uppercase tracking-wider flex items-center gap-2">
+                    <i class="fa-solid fa-envelope-open-text text-amber-600"></i>
+                    <span>Undangan Kolaborasi Trip (<?= count($pendingInvites) ?>)</span>
+                </h3>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <?php foreach ($pendingInvites as $inv): ?>
+                    <div class="bg-surface rounded-xl p-4 border border-amber-200/60 shadow-2xs flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-bold text-sm text-ink font-display"><?= esc($inv['destination']) ?></span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold <?= $inv['role'] === 'editor' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700' ?>">
+                                    <?= $inv['role'] === 'editor' ? '✏️ Editor' : '👀 Viewer' ?>
+                                </span>
+                            </div>
+                            <p class="text-xs text-ink-soft mt-1">
+                                Diundang oleh <strong class="text-ink">@<?= esc($inv['inviter_username'] ?? 'Teman') ?></strong>
+                            </p>
+                            <p class="text-[11px] text-ink-faint mt-0.5">
+                                <i class="fa-regular fa-calendar mr-1"></i>
+                                <?= esc($inv['start_date']) ?> s/d <?= esc($inv['end_date']) ?>
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2 pt-2 border-t border-line">
+                            <form action="<?= site_url('/collaborators/' . $inv['id'] . '/accept') ?>" method="post" class="flex-1">
+                                <?= csrf_field() ?>
+                                <button type="submit" class="w-full py-2 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-full shadow-2xs transition">
+                                    <i class="fa-solid fa-check mr-1"></i> Terima
+                                </button>
+                            </form>
+                            <form action="<?= site_url('/collaborators/' . $inv['id'] . '/reject') ?>" method="post" class="flex-1">
+                                <?= csrf_field() ?>
+                                <button type="submit" class="w-full py-2 bg-canvas hover:bg-line text-ink-soft font-bold text-xs rounded-full border border-line transition">
+                                    <i class="fa-solid fa-xmark mr-1"></i> Tolak
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    <?php endif; ?>
+
     <!-- Search & Status Filter Chips Bar (Section 8.7) -->
     <form action="<?= site_url('/trips') ?>" method="get" class="bg-surface p-4 rounded-2xl border border-line shadow-soft flex flex-col md:flex-row items-center justify-between gap-3">
         <!-- Search Input -->
@@ -209,6 +256,82 @@
 
         <div class="pt-4">
             <?= $pager->links() ?>
+        </div>
+    <?php endif; ?>
+
+    <!-- Collaborated Trips Section (Phase 3) -->
+    <?php if (! empty($collabTrips)): ?>
+        <div class="space-y-4 pt-6 border-t border-line">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="font-display font-extrabold text-xl text-ink flex items-center gap-2">
+                        <i class="fa-solid fa-users text-brand-500"></i>
+                        <span>Trip Kolaborasi Bersama</span>
+                    </h2>
+                    <p class="text-xs text-ink-soft mt-0.5">Trip yang Anda rencanakan bersama teman atau traveler lain.</p>
+                </div>
+                <span class="px-3 py-1 bg-surface border border-line rounded-full text-xs font-bold text-ink-soft shadow-2xs">
+                    <?= count($collabTrips) ?> Trip
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <?php foreach ($collabTrips as $ct): ?>
+                    <?php
+                        $cPhoto = \Config\Destinations::getPhoto($ct['destination']);
+                        $cBudget = (float)($ct['budget'] ?? 0);
+                    ?>
+                    <div class="group bg-surface rounded-card overflow-hidden border border-line hover:border-brand-300 shadow-soft hover:shadow-lift transition duration-300 flex flex-col justify-between">
+                        <div>
+                            <div class="relative h-40 overflow-hidden bg-ink">
+                                <?php if (!empty($cPhoto)): ?>
+                                    <img src="<?= esc($cPhoto) ?>" alt="<?= esc($ct['destination']) ?>"
+                                         class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                                <?php endif; ?>
+                                <div class="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/30 to-transparent"></div>
+
+                                <div class="absolute top-3 left-3 flex items-center gap-1.5">
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold <?= $ct['role'] === 'editor' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white' ?> shadow-sm">
+                                        <?= $ct['role'] === 'editor' ? '✏️ Editor' : '👀 Viewer' ?>
+                                    </span>
+                                </div>
+
+                                <div class="absolute bottom-3 left-3 right-3 text-white">
+                                    <h3 class="font-display font-extrabold text-lg tracking-tight leading-snug drop-shadow-sm">
+                                        <?= esc($ct['destination']) ?>
+                                    </h3>
+                                    <p class="text-[11px] text-white/80">
+                                        Owner: @<?= esc($ct['owner_username'] ?? 'Traveler') ?>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="p-5 space-y-3">
+                                <div class="flex items-center justify-between text-xs text-ink-soft">
+                                    <span class="flex items-center gap-1.5">
+                                        <i class="fa-regular fa-calendar text-brand-500"></i>
+                                        <?= esc($ct['start_date']) ?> s/d <?= esc($ct['end_date']) ?>
+                                    </span>
+                                    <span class="flex items-center gap-1.5">
+                                        <i class="fa-solid fa-user-group text-brand-500"></i>
+                                        <?= esc($ct['people_count']) ?> Org
+                                    </span>
+                                </div>
+                                <div class="text-xs font-bold text-brand-600">
+                                    Budget: <?= esc($ct['currency'] ?? 'IDR') ?> <?= number_format($cBudget, 0, ',', '.') ?>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-5 pt-0">
+                            <a href="<?= site_url('/trips/' . $ct['id']) ?>"
+                               class="block w-full py-2.5 text-center bg-brand-50 hover:bg-brand-500 hover:text-white text-brand-700 font-bold text-xs rounded-full transition shadow-2xs">
+                                Buka Itinerary Bersama &rarr;
+                            </a>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
         </div>
     <?php endif; ?>
 

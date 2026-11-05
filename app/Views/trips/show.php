@@ -73,6 +73,13 @@
                         <?= esc($version['model']) ?> (<?= esc($version['source']) ?>)
                     </span>
 
+                    <?php if (($userRole ?? 'owner') !== 'owner'): ?>
+                        <span class="px-3 py-1 rounded-full <?= ($userRole ?? 'owner') === 'editor' ? 'bg-emerald-500/80' : 'bg-blue-500/80' ?> backdrop-blur-md text-white font-bold text-[11px] shadow-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-group text-[10px]"></i>
+                            <span><?= ($userRole ?? 'owner') === 'editor' ? 'Editor Kolaborasi' : 'Viewer Kolaborasi' ?></span>
+                        </span>
+                    <?php endif; ?>
+
                     <?php if (! empty($photoMeta['object'])): ?>
                         <span class="px-2.5 py-1 rounded-full bg-black/40 text-[10px] text-white/80">
                             <?= esc($photoMeta['object']) ?>
@@ -138,18 +145,20 @@
                     </div>
                 </div>
 
-                <!-- AI Revision Trigger -->
-                <button type="button" @click="revisionModal = true"
-                        class="px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-full shadow-lift transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
-                    <span>Revisi AI</span>
-                </button>
+                <?php if (($userRole ?? 'owner') !== 'viewer'): ?>
+                    <!-- AI Revision Trigger -->
+                    <button type="button" @click="revisionModal = true"
+                            class="px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-full shadow-lift transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
+                        <span>Revisi AI</span>
+                    </button>
 
-                <!-- Edit Manual -->
-                <a href="<?= site_url('/trips/' . $trip['id'] . '/edit') ?>" 
-                   class="px-4 py-2.5 bg-white/20 hover:bg-white/30 backdrop-blur-md text-white font-bold text-xs rounded-full transition">
-                    <i class="fa-solid fa-pen-to-square mr-1"></i> Edit
-                </a>
+                    <!-- Edit Manual -->
+                    <a href="<?= site_url('/trips/' . $trip['id'] . '/edit') ?>" 
+                       class="px-4 py-2.5 bg-white/20 hover:bg-white/30 backdrop-blur-md text-white font-bold text-xs rounded-full transition">
+                        <i class="fa-solid fa-pen-to-square mr-1"></i> Edit
+                    </a>
+                <?php endif; ?>
 
                 <!-- Export Dropdown -->
                 <div class="relative" x-data="{ expOpen: false }">
@@ -169,6 +178,29 @@
                         </a>
                     </div>
                 </div>
+
+                <!-- Kolaborator (Multi-User Planning - Wanderlog Style) -->
+                <?php if (($userRole ?? 'owner') === 'owner'): ?>
+                    <a href="<?= site_url('/trips/' . $trip['id'] . '/collaborators') ?>"
+                       class="px-4 py-2.5 bg-white/20 hover:bg-white/30 backdrop-blur-md text-white font-bold text-xs rounded-full transition flex items-center gap-1.5"
+                       title="Kelola kolaborator trip ini">
+                        <i class="fa-solid fa-users text-xs text-brand-300"></i>
+                        <span>Kolaborator</span>
+                        <?php if (!empty($collaborators)): ?>
+                            <span class="px-1.5 py-0.2 rounded-full bg-brand-500 text-[10px] font-bold"><?= count($collaborators) ?></span>
+                        <?php endif; ?>
+                    </a>
+                <?php else: ?>
+                    <form action="<?= site_url('/trips/' . $trip['id'] . '/collaborators/leave') ?>" method="post"
+                          onsubmit="return confirm('Apakah Anda yakin ingin keluar dari kolaborasi trip ini?');" class="inline">
+                        <?= csrf_field() ?>
+                        <button type="submit" class="px-4 py-2.5 bg-white/20 hover:bg-danger-500/80 backdrop-blur-md text-white font-bold text-xs rounded-full transition flex items-center gap-1.5"
+                                title="Keluar dari kolaborasi">
+                            <i class="fa-solid fa-right-from-bracket text-xs text-danger-300"></i>
+                            <span>Keluar Trip</span>
+                        </button>
+                    </form>
+                <?php endif; ?>
 
                 <!-- Bagikan & Status Publikasi (Wanderlog & Rhyme Style) -->
                 <button type="button" @click="publicShareModal = true" 

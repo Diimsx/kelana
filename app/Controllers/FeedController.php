@@ -34,6 +34,9 @@ class FeedController extends BaseController
         $destConfig = new \Config\Destinations();
         $trendingDests = array_slice($destConfig->list, 0, 4);
 
+        $tripModel = new \App\Models\TripModel();
+        $trendingTrips = $tripModel->getPublicTrips(3);
+
         return view('feed/index', [
             'title'          => 'Feed Komunitas - KELANA',
             'posts'          => $posts,
@@ -42,6 +45,7 @@ class FeedController extends BaseController
             'storyGroups'    => $storyGroups,
             'suggestedUsers' => $suggestedUsers,
             'trendingDests'  => $trendingDests,
+            'trendingTrips'  => $trendingTrips,
         ]);
     }
 }

@@ -36,6 +36,23 @@ class TripController extends BaseController
     }
 
     /**
+     * Get trip if user is owner or has 'editor' collaborator role.
+     */
+    protected function getEditableTrip(int $tripId, int $userId): ?array
+    {
+        $trip = $this->tripModel->findForUserOrCollaborator($tripId, $userId);
+        if (! $trip) {
+            return null;
+        }
+
+        if (in_array($trip['user_role'] ?? 'owner', ['owner', 'editor'])) {
+            return $trip;
+        }
+
+        return null;
+    }
+
+    /**
      * History of trips for the current user.
      */
     public function index()
@@ -46,12 +63,18 @@ class TripController extends BaseController
 
         $trips = $this->tripModel->getForUser($userId, $search, $status, 9);
 
+        $collabModel = new \App\Models\TripCollaboratorModel();
+        $collabTrips = $collabModel->getCollaboratedTrips($userId);
+        $pendingInvites = $collabModel->getPendingInvites($userId);
+
         return view('trips/index', [
-            'title'  => 'Riwayat Rencana Liburan - KELANA',
-            'trips'  => $trips,
-            'pager'  => $this->tripModel->pager,
-            'search' => $search,
-            'status' => $status,
+            'title'          => 'Riwayat Rencana Liburan - KELANA',
+            'trips'          => $trips,
+            'collabTrips'    => $collabTrips,
+            'pendingInvites' => $pendingInvites,
+            'pager'          => $this->tripModel->pager,
+            'search'         => $search,
+            'status'         => $status,
         ]);
     }
 
@@ -340,7 +363,7 @@ class TripController extends BaseController
     public function show(int $id)
     {
         $userId = auth()->id() ?? 0;
-        $trip = $this->tripModel->findForUser($id, $userId);
+        $trip = $this->tripModel->findForUserOrCollaborator($id, $userId);
 
         if (! $trip) {
             // Check if trip is public and can be viewed
@@ -399,6 +422,9 @@ class TripController extends BaseController
             $bookmarkedPlaces = array_column($userBms, 'place_name');
         }
 
+        $collabModel = new \App\Models\TripCollaboratorModel();
+        $collaborators = $collabModel->getCollaborators($id);
+
         return view('trips/show', [
             'title'             => esc($trip['destination']) . ' - KELANA',
             'trip'              => $trip,
@@ -412,6 +438,8 @@ class TripController extends BaseController
             'spending'          => $spending,
             'weatherForecast'   => $weatherForecast,
             'bookmarkedPlaces'  => $bookmarkedPlaces,
+            'userRole'          => $trip['user_role'] ?? 'owner',
+            'collaborators'     => $collaborators,
         ]);
     }
 
@@ -421,10 +449,10 @@ class TripController extends BaseController
     public function applyWorstCase(int $tripId, int $worstCaseId)
     {
         $userId = auth()->id();
-        $trip = $this->tripModel->findForUser($tripId, $userId);
+        $trip = $this->getEditableTrip($tripId, $userId);
 
         if (! $trip) {
-            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan.');
+            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan atau Anda tidak memiliki izin edit.');
         }
 
         $wc = $this->worstCaseModel->find($worstCaseId);
@@ -529,9 +557,9 @@ class TripController extends BaseController
     public function addPackingItem(int $tripId)
     {
         $userId = auth()->id();
-        $trip = $this->tripModel->findForUser($tripId, $userId);
+        $trip = $this->getEditableTrip($tripId, $userId);
         if (! $trip) {
-            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan.');
+            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan atau Anda tidak memiliki izin edit.');
         }
 
         $latestVersion = $this->versionModel->getLatestVersion($tripId);
@@ -562,9 +590,9 @@ class TripController extends BaseController
     public function updatePackingItem(int $tripId, int $itemId)
     {
         $userId = auth()->id();
-        $trip = $this->tripModel->findForUser($tripId, $userId);
+        $trip = $this->getEditableTrip($tripId, $userId);
         if (! $trip) {
-            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan.');
+            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan atau Anda tidak memiliki izin edit.');
         }
 
         $item = $this->packingModel->find($itemId);
@@ -594,9 +622,9 @@ class TripController extends BaseController
     public function deletePackingItem(int $tripId, int $itemId)
     {
         $userId = auth()->id();
-        $trip = $this->tripModel->findForUser($tripId, $userId);
+        $trip = $this->getEditableTrip($tripId, $userId);
         if (! $trip) {
-            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan.');
+            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan atau Anda tidak memiliki izin edit.');
         }
 
         $item = $this->packingModel->find($itemId);
@@ -848,9 +876,9 @@ class TripController extends BaseController
     public function reorderItinerary(int $id)
     {
         $userId = auth()->id();
-        $trip = $this->tripModel->findForUser($id, $userId);
+        $trip = $this->getEditableTrip($id, $userId);
         if (! $trip) {
-            return $this->response->setStatusCode(404)->setJSON(['error' => 'Trip tidak ditemukan']);
+            return $this->response->setStatusCode(403)->setJSON(['error' => 'Akses ditolak: Anda tidak memiliki izin edit']);
         }
 
         $latestVersion = $this->versionModel->getLatestVersion($id);
@@ -899,9 +927,9 @@ class TripController extends BaseController
     public function addItineraryItem(int $tripId)
     {
         $userId = auth()->id();
-        $trip = $this->tripModel->findForUser($tripId, $userId);
+        $trip = $this->getEditableTrip($tripId, $userId);
         if (! $trip) {
-            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan.');
+            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan atau Anda tidak memiliki izin edit.');
         }
 
         $latestVersion = $this->versionModel->getLatestVersion($tripId);
@@ -953,9 +981,9 @@ class TripController extends BaseController
     public function updateItineraryItem(int $tripId, int $itemId)
     {
         $userId = auth()->id();
-        $trip = $this->tripModel->findForUser($tripId, $userId);
+        $trip = $this->getEditableTrip($tripId, $userId);
         if (! $trip) {
-            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan.');
+            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan atau Anda tidak memiliki izin edit.');
         }
 
         $latestVersion = $this->versionModel->getLatestVersion($tripId);
@@ -1002,9 +1030,9 @@ class TripController extends BaseController
     public function deleteItineraryItem(int $tripId, int $itemId)
     {
         $userId = auth()->id();
-        $trip = $this->tripModel->findForUser($tripId, $userId);
+        $trip = $this->getEditableTrip($tripId, $userId);
         if (! $trip) {
-            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan.');
+            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan atau Anda tidak memiliki izin edit.');
         }
 
         $latestVersion = $this->versionModel->getLatestVersion($tripId);
@@ -1036,10 +1064,10 @@ class TripController extends BaseController
     public function edit(int $id)
     {
         $userId = auth()->id();
-        $trip = $this->tripModel->findForUser($id, $userId);
+        $trip = $this->getEditableTrip($id, $userId);
 
         if (! $trip) {
-            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan.');
+            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan atau Anda tidak memiliki izin edit.');
         }
 
         $latestVersion = $this->versionModel->getLatestVersion($id);
@@ -1067,10 +1095,10 @@ class TripController extends BaseController
     public function update(int $id)
     {
         $userId = auth()->id();
-        $trip = $this->tripModel->findForUser($id, $userId);
+        $trip = $this->getEditableTrip($id, $userId);
 
         if (! $trip) {
-            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan.');
+            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan atau Anda tidak memiliki izin edit.');
         }
 
         $latestVersion = $this->versionModel->getLatestVersion($id);

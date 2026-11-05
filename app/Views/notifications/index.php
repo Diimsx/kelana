@@ -58,12 +58,35 @@
                             <i class="fa-solid fa-heart text-danger-500"></i>
                         <?php elseif ($n['type'] === 'comment'): ?>
                             <i class="fa-solid fa-comment text-brand-500"></i>
+                        <?php elseif (str_starts_with($n['type'], 'collab_')): ?>
+                            <i class="fa-solid fa-users text-brand-500"></i>
                         <?php else: ?>
                             <i class="fa-solid fa-user-plus text-brand-600"></i>
                         <?php endif; ?>
                     </span>
                     <div class="flex-1">
                         <p class="text-xs text-ink leading-snug"><?= esc($n['message']) ?></p>
+
+                        <?php if ($n['type'] === 'collab_invite' && !empty($n['data'])): ?>
+                            <?php $cData = json_decode($n['data'], true); ?>
+                            <?php if (!empty($cData['collaborator_id'])): ?>
+                                <div class="flex items-center gap-2 mt-2">
+                                    <form action="<?= site_url('/collaborators/' . $cData['collaborator_id'] . '/accept') ?>" method="post">
+                                        <?= csrf_field() ?>
+                                        <button type="submit" class="px-3 py-1 bg-brand-500 hover:bg-brand-600 text-white font-bold text-[11px] rounded-full shadow-2xs transition">
+                                            <i class="fa-solid fa-check mr-1"></i> Terima
+                                        </button>
+                                    </form>
+                                    <form action="<?= site_url('/collaborators/' . $cData['collaborator_id'] . '/reject') ?>" method="post">
+                                        <?= csrf_field() ?>
+                                        <button type="submit" class="px-3 py-1 bg-canvas hover:bg-line text-ink-soft font-bold text-[11px] rounded-full border border-line transition">
+                                            <i class="fa-solid fa-xmark mr-1"></i> Tolak
+                                        </button>
+                                    </form>
+                                </div>
+                            <?php endif; ?>
+                        <?php endif; ?>
+
                         <span class="text-[10px] text-ink-faint mt-1 block flex items-center gap-1">
                             <i class="fa-regular fa-clock text-[9px]"></i>
                             <?= date('d M Y H:i', strtotime($n['created_at'])) ?>

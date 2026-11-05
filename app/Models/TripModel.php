@@ -43,6 +43,40 @@ class TripModel extends Model
     }
 
     /**
+     * Find trip for owner or accepted collaborator.
+     * Attaches 'user_role' ('owner', 'editor', 'viewer') to trip array.
+     */
+    public function findForUserOrCollaborator(int $id, int $userId): ?array
+    {
+        $trip = $this->where('id', $id)->first();
+        if (! $trip) {
+            return null;
+        }
+
+        if ((int) $trip['user_id'] === $userId) {
+            $trip['user_role'] = 'owner';
+            return $trip;
+        }
+
+        $db = \Config\Database::connect();
+        if ($db->tableExists('trip_collaborators')) {
+            $collab = $db->table('trip_collaborators')
+                ->where('trip_id', $id)
+                ->where('user_id', $userId)
+                ->where('status', 'accepted')
+                ->get()->getRowArray();
+
+            if ($collab) {
+                $trip['user_role'] = $collab['role']; // 'editor' or 'viewer'
+                $trip['collaborator_id'] = $collab['id'];
+                return $trip;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Find a public trip by ID or share token.
      */
     public function findPublic(int $id): ?array
