@@ -27,7 +27,7 @@ class PostModel extends Model
      */
     public function getFeed(int $viewerId, int $perPage = 10, ?string $search = null, string $tab = 'all'): array
     {
-        $db = \Config\Database::connect();
+        $db = $this->db;
 
         // Get blocked user IDs
         $blockedUserIds = [];

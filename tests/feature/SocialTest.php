@@ -168,6 +168,39 @@ class SocialTest extends CIUnitTestCase
         // 3. Search for non-existent term -> shows empty search state
         $emptyRes = $this->actingAs($userA)->get('/feed?q=xyznonexistentterm123');
         $emptyRes->assertStatus(200);
-        $emptyRes->assertSee('Tidak Ada Hasil Pencarian');
+        $emptyRes->assertSee('Tidak Ada Cerita');
+    }
+
+    public function testFeedUserSearchAndDiscovery()
+    {
+        $userModel = model(UserModel::class);
+        $userA = $userModel->findByCredentials(['email' => 'dimas@kelana.test']);
+        $this->assertNotNull($userA);
+
+        // 1. Search for a user username/name in main feed
+        $res = $this->actingAs($userA)->get('/feed?q=bayu');
+        $res->assertStatus(200);
+        $res->assertSee('Traveler Ditemukan');
+        $res->assertSee('bayu_travels');
+
+        // 2. Visit Traveler discovery tab
+        $tabRes = $this->actingAs($userA)->get('/feed?tab=users');
+        $tabRes->assertStatus(200);
+        $tabRes->assertSee('Traveler');
+        $tabRes->assertSee('Jelajahi Traveler Nusantara');
+
+        // 3. Search specifically on Traveler tab
+        $tabSearchRes = $this->actingAs($userA)->get('/feed?tab=users&q=clarissa');
+        $tabSearchRes->assertStatus(200);
+        $tabSearchRes->assertSee('clarissa_wander');
+        $tabSearchRes->assertSee('Clarissa Putri');
+
+        // 4. Test real-time JSON search endpoint
+        $jsonRes = $this->actingAs($userA)->get('/feed/search-users?q=bayu');
+        $jsonRes->assertStatus(200);
+        $data = json_decode($jsonRes->getJSON(), true);
+        $this->assertEquals('success', $data['status']);
+        $this->assertNotEmpty($data['users']);
+        $this->assertEquals('bayu_travels', $data['users'][0]['username']);
     }
 }

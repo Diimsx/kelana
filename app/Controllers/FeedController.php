@@ -17,15 +17,32 @@ class FeedController extends BaseController
 
         $search = $this->request->getGet('q');
         $tab = $this->request->getGet('tab') ?? 'all';
-        if (! in_array($tab, ['all', 'following'])) {
+        if (! in_array($tab, ['all', 'following', 'users'])) {
             $tab = 'all';
         }
 
-        $posts = $postModel->getFeed($userId, 10, $search, $tab);
+        $matchedUsers = [];
+        $posts = [];
+        $pager = null;
+
+        if ($tab === 'users') {
+            if (! empty($search)) {
+                $matchedUsers = $profileModel->searchUsers($search, $userId, 30);
+            } else {
+                $matchedUsers = $profileModel->getDiscoverUsers($userId, 30);
+            }
+        } else {
+            $posts = $postModel->getFeed($userId, 10, $search, $tab);
+            $pager = $postModel->pager;
+            if (! empty($search)) {
+                $matchedUsers = $profileModel->searchUsers($search, $userId, 6);
+            }
+        }
+
         $profile = $profileModel->getByUserId($userId);
         $storyGroups = $storyModel->getActiveStories($userId);
 
-        $db = \Config\Database::connect();
+        $db = db_connect();
         $suggestedUsers = $db->table('users')
             ->select('users.id, users.username, profiles.display_name, profiles.avatar')
             ->join('profiles', 'profiles.user_id = users.id', 'left')
@@ -46,7 +63,7 @@ class FeedController extends BaseController
         return view('feed/index', [
             'title'          => 'Feed Komunitas - KELANA',
             'posts'          => $posts,
-            'pager'          => $postModel->pager,
+            'pager'          => $pager,
             'profile'        => $profile,
             'storyGroups'    => $storyGroups,
             'suggestedUsers' => $suggestedUsers,
@@ -54,6 +71,24 @@ class FeedController extends BaseController
             'trendingTrips'  => $trendingTrips,
             'search'         => $search,
             'tab'            => $tab,
+            'matchedUsers'   => $matchedUsers,
+        ]);
+    }
+
+    /**
+     * AJAX endpoint to search users in real-time.
+     */
+    public function searchUsersJson()
+    {
+        $userId = auth()->id() ?? 0;
+        $query = (string) ($this->request->getGet('q') ?? '');
+        $profileModel = new ProfileModel();
+        $users = $profileModel->searchUsers($query, $userId, 8);
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'query'  => $query,
+            'users'  => $users,
         ]);
     }
 }

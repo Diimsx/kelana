@@ -84,6 +84,7 @@ $routes->group('', ['filter' => ['session', 'sanction']], static function ($rout
 
     // Community Feed & Posts
     $routes->get('/feed', 'FeedController::index');
+    $routes->get('/feed/search-users', 'FeedController::searchUsersJson');
     $routes->post('/posts', 'PostController::create');
     $routes->get('/posts/(:num)', 'PostController::show/$1');
     $routes->post('/posts/(:num)/like', 'PostController::like/$1');

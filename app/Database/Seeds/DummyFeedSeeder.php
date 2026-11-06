@@ -9,8 +9,8 @@ class DummyFeedSeeder extends Seeder
 {
     public function run()
     {
-        $usersModel = model('CodeIgniter\Shield\Models\UserModel');
-        $db = \Config\Database::connect();
+        $db = $this->db;
+        $usersModel = model('CodeIgniter\Shield\Models\UserModel', false, $db);
 
         // 1. Ensure upload directories exist
         $dirs = [
@@ -110,20 +110,35 @@ class DummyFeedSeeder extends Seeder
             ],
         ];
 
+        $defaultPasswordHash = password_hash('User12345!', PASSWORD_DEFAULT);
         $userIds = [];
+
         foreach ($dummyAccounts as $acc) {
-            $existingUser = $usersModel->findByCredentials(['email' => $acc['email']]);
-            if (! $existingUser) {
-                $user = new User([
-                    'username' => $acc['username'],
-                    'email'    => $acc['email'],
-                    'password' => $acc['password'],
+            $existingInDb = $db->table('users')->where('username', $acc['username'])->get()->getRowArray();
+            if (! $existingInDb) {
+                $db->table('users')->insert([
+                    'username'   => $acc['username'],
+                    'active'     => 1,
+                    'created_at' => date('Y-m-d H:i:s'),
+                    'updated_at' => date('Y-m-d H:i:s'),
                 ]);
-                $usersModel->save($user);
-                $userId = $usersModel->getInsertID();
-                $user = $usersModel->findById($userId);
-                $user->activate();
-                $user->addGroup('user');
+                $userId = $db->insertID();
+
+                $db->table('auth_identities')->insert([
+                    'user_id'    => $userId,
+                    'type'       => 'email_password',
+                    'name'       => null,
+                    'secret'     => $acc['email'],
+                    'secret2'    => $defaultPasswordHash,
+                    'created_at' => date('Y-m-d H:i:s'),
+                    'updated_at' => date('Y-m-d H:i:s'),
+                ]);
+
+                $db->table('auth_groups_users')->insert([
+                    'user_id'    => $userId,
+                    'group'      => 'user',
+                    'created_at' => date('Y-m-d H:i:s'),
+                ]);
 
                 $db->table('profiles')->insert([
                     'user_id'              => $userId,
@@ -135,17 +150,32 @@ class DummyFeedSeeder extends Seeder
                     'created_at'           => date('Y-m-d H:i:s'),
                     'updated_at'           => date('Y-m-d H:i:s'),
                 ]);
+
                 $userIds[$acc['username']] = $userId;
             } else {
-                $userIds[$acc['username']] = $existingUser->id;
+                $userId = (int) $existingInDb['id'];
+                $userIds[$acc['username']] = $userId;
+                $prof = $db->table('profiles')->where('user_id', $userId)->get()->getRowArray();
+                if (! $prof) {
+                    $db->table('profiles')->insert([
+                        'user_id'              => $userId,
+                        'display_name'         => $acc['display_name'],
+                        'bio'                  => $acc['bio'],
+                        'avatar'               => null,
+                        'is_private'           => 0,
+                        'must_change_password' => 0,
+                        'created_at'           => date('Y-m-d H:i:s'),
+                        'updated_at'           => date('Y-m-d H:i:s'),
+                    ]);
+                }
             }
         }
 
         // Get main users if they exist
-        $dimas = $usersModel->findByCredentials(['email' => 'dimas@kelana.test']);
-        $nisa = $usersModel->findByCredentials(['email' => 'nisa@kelana.test']);
-        if ($dimas) $userIds['dimas'] = $dimas->id;
-        if ($nisa) $userIds['traveler_nisa'] = $nisa->id;
+        $dimas = $db->table('users')->where('username', 'dimas')->get()->getRowArray();
+        $nisa = $db->table('users')->where('username', 'traveler_nisa')->get()->getRowArray();
+        if ($dimas) $userIds['dimas'] = (int) $dimas['id'];
+        if ($nisa) $userIds['traveler_nisa'] = (int) $nisa['id'];
 
         // 3. Setup Mutual Follows
         $followTable = $db->table('follows');
