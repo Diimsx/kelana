@@ -357,7 +357,7 @@ class Destinations extends BaseConfig
         'Bandung', 'Lembang', 'Ciwidey',
         'Malang', 'Kota Batu', 'Gunung Bromo', 'Taman Nasional Bromo Tengger Semeru',
         'Surabaya', 'Semarang', 'Solo / Surakarta', 'Banyuwangi', 'Kawah Ijen', 'Taman Nasional Baluran',
-        'Jakarta', 'Kepulauan Seribu', 'Bogor', 'Puncak', 'Sukabumi', 'Cirebon',
+        'Jakarta', 'Kepulauan Seribu', 'Bogor', 'Depok', 'Tangerang', 'Tangerang Selatan', 'Bekasi', 'Puncak', 'Sukabumi', 'Cianjur', 'Cirebon',
         'Dieng', 'Wonosobo', 'Magelang', 'Candi Borobudur', 'Karimunjawa', 'Pekalongan',
         'Lombok', 'Gili Trawangan', 'Gili Air', 'Gili Meno', 'Mandalika', 'Gunung Rinjani',
         'Labuan Bajo', 'Pulau Komodo', 'Pulau Padar', 'Pulau Rinca', 'Ruteng', 'Bajawa', 'Ende', 'Kelimutu',
@@ -408,7 +408,7 @@ class Destinations extends BaseConfig
         if (preg_match('/(bali|ubud|kuta|sanur|uluwatu|penida)/i', $destLower)) {
             return '/img/destinations/bali.jpg';
         }
-        if (preg_match('/(bandung|lembang|ciwidey|bogor|kawah|jakarta)/i', $destLower)) {
+        if (preg_match('/(bandung|lembang|ciwidey|bogor|depok|bekasi|tangerang|jakarta|puncak|sukabumi|cianjur|cirebon|kawah)/i', $destLower)) {
             return '/img/destinations/bandung.jpg';
         }
         if (preg_match('/(malang|bromo|surabaya|banyuwangi|ijen|baluran)/i', $destLower)) {

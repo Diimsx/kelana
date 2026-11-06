@@ -210,10 +210,25 @@
                                         </h4>
 
                                         <?php if (!empty($item['location'])): ?>
-                                            <p class="text-xs text-ink-soft mt-1 flex items-center gap-1.5 font-medium">
-                                                <i class="fa-solid fa-location-dot text-brand-500 text-xs shrink-0"></i>
-                                                <span><?= esc($item['location']) ?></span>
-                                            </p>
+                                            <?php
+                                                $mapQuery = (stripos($item['location'], $trip['destination']) !== false) 
+                                                    ? $item['location'] 
+                                                    : ($item['location'] . ', ' . $trip['destination']);
+                                            ?>
+                                            <div class="mt-1 flex items-center justify-between flex-wrap gap-2">
+                                                <p class="text-xs text-ink-soft flex items-center gap-1.5 font-medium">
+                                                    <i class="fa-solid fa-location-dot text-brand-500 text-xs shrink-0"></i>
+                                                    <span><?= esc($item['location']) ?></span>
+                                                </p>
+                                                <a href="https://www.google.com/maps/search/?api=1&query=<?= urlencode($mapQuery) ?>" 
+                                                   target="_blank" rel="noopener noreferrer"
+                                                   class="inline-flex items-center gap-1 text-[10px] font-bold text-brand-600 hover:text-brand-700 bg-brand-50 hover:bg-brand-100 px-2 py-0.5 rounded-md border border-brand-200/60 transition"
+                                                   title="Buka titik lokasi di Google Maps">
+                                                    <i class="fa-solid fa-diamond-turn-right text-[9px]"></i>
+                                                    <span>Titik Maps</span>
+                                                    <i class="fa-solid fa-arrow-up-right-from-square text-[8px] text-brand-400"></i>
+                                                </a>
+                                            </div>
                                         <?php endif; ?>
 
                                         <?php if (!empty($item['notes'])): ?>

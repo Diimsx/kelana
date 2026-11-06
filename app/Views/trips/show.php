@@ -483,19 +483,24 @@
                                                 </p>
 
                                                 <div class="flex items-center gap-1.5">
+                                                    <?php
+                                                        $mapQuery = (stripos($location, $trip['destination']) !== false) 
+                                                            ? $location 
+                                                            : ($location . ', ' . $trip['destination']);
+                                                    ?>
                                                     <!-- Modal preview button -->
                                                     <button type="button" @click="openMapModal('<?= esc(addslashes($location)) ?>')" 
                                                             class="inline-flex items-center gap-1 text-[11px] font-semibold text-ink-soft hover:text-brand-600 bg-white hover:bg-brand-50/50 px-2.5 py-1 rounded-lg border border-line transition shadow-2xs cursor-pointer"
-                                                            title="Pratinjau peta di sini">
-                                                        <i class="fa-regular fa-map text-[10px] text-brand-500"></i>
-                                                        <span>Lihat Peta</span>
+                                                            title="Pratinjau titik maps di sini">
+                                                        <i class="fa-solid fa-location-dot text-[10px] text-brand-500"></i>
+                                                        <span>Titik Maps</span>
                                                     </button>
 
                                                     <!-- Direct Google Maps search / navigation link -->
-                                                    <a href="https://www.google.com/maps/search/?api=1&query=<?= urlencode($location . ', ' . $trip['destination']) ?>" 
+                                                    <a href="https://www.google.com/maps/search/?api=1&query=<?= urlencode($mapQuery) ?>" 
                                                        target="_blank" rel="noopener noreferrer"
                                                        class="inline-flex items-center gap-1 text-[11px] font-bold text-brand-600 hover:text-brand-700 bg-brand-50 hover:bg-brand-100 px-2.5 py-1 rounded-lg border border-brand-200/60 transition shadow-2xs"
-                                                       title="Buka rute navigasi di Google Maps">
+                                                       title="Buka titik spesifik di Google Maps">
                                                         <i class="fa-solid fa-diamond-turn-right text-[10px]"></i>
                                                         <span>Google Maps</span>
                                                         <i class="fa-solid fa-arrow-up-right-from-square text-[9px] text-brand-400"></i>
@@ -569,7 +574,7 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
-                    <a :href="'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(activeMapLocation + ', <?= esc(addslashes($trip['destination'])) ?>')"
+                    <a :href="'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(getMapQuery(activeMapLocation))"
                        target="_blank" rel="noopener noreferrer"
                        class="px-3 py-1.5 bg-white text-brand-700 hover:bg-brand-100 rounded-xl font-bold border border-brand-200 transition text-[11px] flex items-center gap-1.5 shadow-2xs">
                         <span>Buka Titik Ini di Google Maps</span>
@@ -583,7 +588,7 @@
                 
                 <!-- Left: Embedded Google Maps Iframe (100% Free & Interactive) -->
                 <div class="lg:col-span-8 rounded-2xl overflow-hidden border border-line shadow-soft bg-canvas relative">
-                    <iframe :src="'https://maps.google.com/maps?q=' + encodeURIComponent(activeMapLocation + ', <?= esc(addslashes($trip['destination'])) ?>') + '&t=&z=13&ie=UTF8&iwloc=&output=embed'"
+                    <iframe :src="'https://maps.google.com/maps?q=' + encodeURIComponent(getMapQuery(activeMapLocation)) + '&t=&z=14&ie=UTF8&iwloc=&output=embed'"
                             class="w-full h-[420px] sm:h-[500px] border-0"
                             loading="lazy"
                             allowfullscreen>
@@ -1011,7 +1016,7 @@
 
             <!-- Embedded Google Map -->
             <div class="rounded-2xl overflow-hidden border border-line shadow-inner bg-canvas">
-                <iframe :src="'https://maps.google.com/maps?q=' + encodeURIComponent(mapModalLocation + ', <?= esc(addslashes($trip['destination'])) ?>') + '&t=&z=14&ie=UTF8&iwloc=&output=embed'"
+                <iframe :src="'https://maps.google.com/maps?q=' + encodeURIComponent(getMapQuery(mapModalLocation)) + '&t=&z=15&ie=UTF8&iwloc=&output=embed'"
                         class="w-full h-80 border-0"
                         loading="lazy"
                         allowfullscreen>
@@ -1020,7 +1025,7 @@
 
             <!-- Footer actions -->
             <div class="flex items-center justify-between pt-2">
-                <a :href="'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(mapModalLocation + ', <?= esc(addslashes($trip['destination'])) ?>')"
+                <a :href="'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(getMapQuery(mapModalLocation))"
                    target="_blank" rel="noopener noreferrer"
                    class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-full shadow-lift transition flex items-center gap-1.5">
                     <i class="fa-solid fa-diamond-turn-right text-xs"></i>
@@ -1404,6 +1409,14 @@ function tripDetail() {
         },
         selectMapLocation(loc) {
             this.activeMapLocation = loc;
+        },
+        getMapQuery(loc) {
+            if (!loc) return '<?= esc(addslashes($trip['destination'])) ?>';
+            const dest = '<?= esc(addslashes($trip['destination'])) ?>';
+            if (loc.toLowerCase().includes(dest.toLowerCase())) {
+                return loc;
+            }
+            return loc + ', ' + dest;
         },
 
         packingDone: {},

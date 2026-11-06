@@ -54,23 +54,28 @@ PANDUAN PENYUSUNAN (SANGAT PENTING - WAJIB PATUH):
    - Pada kolom "notes", WAJIB sebutkan rekomendasi menu makanan dan minuman apa yang harus dipesan (misal: "Wajib coba: Sup Ikan Laut kuah kuning pedas + Sambal terasi + Es Jeruk Nipis segar").
 5. PANDUAN WISATA & ATRAKSI (ATTRACTION & ACTIVITY):
    - DILARANG KERAS menggunakan judul generik seperti "Eksplorasi objek wisata ikonik" atau "Wisata budaya".
-   - WAJIB menuliskan nama objek wisata nyata yang spesifik dan detail apa yang dilakukan di sana (misal: "Kunjungan ke Pura Tirta Empul Tampaksiring - Melukat ritual penyucian diri di mata air kuno & jelajah pelataran pura", "Sunrise & Lautan Pasir Gunung Bromo dari Bukit Kingkong").
-   - Kolom "location" harus jelas nama lokasi dan wilayah/kecamatannya agar akurat dipetakan ke Google Maps.
-6. PANDUAN SMART PACKING:
+   - WAJIB menuliskan nama objek wisata nyata yang spesifik dan detail apa yang dilakukan di sana (misal: "Kunjungan ke Pura Tirta Empul Tampaksiring - Melukat ritual penyucian diri di mata air kuno & jelajah pelataran pura", "Sunrise & Lautan Pasir Gunung Bromo dari Bukit Kingkong", "Eksplorasi Hutan Kota & Danau Kenanga UI").
+6. PANDUAN TITIK LOKASI GOOGLE MAPS (SANGAT PENTING - WAJIB PATUH):
+   - Kolom "location" HARUS menuliskan nama tempat spesifik lengkap dengan nama jalan, area/patokan, dan nama kota agar pin Google Maps akurat (misal: "Jl. Margonda Raya No. 12, Pondok Cina, Beji, Depok", "Jl. Pasir Putih No. 40, Sawangan, Depok", "Pantai Sanur, Jl. Hang Tuah No. 45, Denpasar Selatan, Bali").
+   - DILARANG KERAS hanya menuliskan nama kota saja (seperti hanya "Depok" atau hanya "Bali") atau nama umum (seperti hanya "Restoran" atau "Taman"). Harus titik nyata (POI) yang bisa ditemukan di Google Maps.
+7. PENENTUAN DESTINASI:
+   - Jika pada Catatan Tambahan Pengguna terdapat permintaan kota tujuan tertentu (misal pengguna ingin pergi ke Depok, Solo, dsb), WAJIB prioritaskan kota tersebut sebagai destinasi utama dan cantumkan nama kota tersebut pada field "destination" di JSON.
+8. PANDUAN SMART PACKING:
    - DILARANG menggunakan kata umum seperti "Baju" atau "Obat".
    - WAJIB menulis nama barang spesifik dengan estimasi jumlah atau spesifikasi (misal: "Kaus katun tipis / dry-fit (4 pcs)", "Kemeja linen santai (2 pcs)", "Kacamata hitam UV400 & topi rimba", "Sunscreen SPF 50+ reef-safe 100ml", "Obat tetes mata, Antimo, & Tolak Angin", "Dry bag 10L tahan air").
-7. Setiap kegiatan harus memiliki estimasi biaya numerik (integer, tanpa titik/koma simbol mata uang) dalam {$currency} untuk {$peopleCount} orang.
-8. Sediakan skenario worst case (rencana cadangan bila cuaca buruk, ombak tinggi, tempat tutup, dsb) beserta solusi alternatif yang konkret.
-9. Jawab HANYA dalam format JSON murni tanpa markdown pembungkus (tanpa ```json) sesuai skema berikut:
+9. Setiap kegiatan harus memiliki estimasi biaya numerik (integer, tanpa titik/koma simbol mata uang) dalam {$currency} untuk {$peopleCount} orang.
+10. Sediakan skenario worst case (rencana cadangan bila cuaca buruk, ombak tinggi, tempat tutup, dsb) beserta solusi alternatif yang konkret.
+11. Jawab HANYA dalam format JSON murni tanpa markdown pembungkus (tanpa ```json) sesuai skema berikut:
 
 {
+  "destination": "Nama Kota/Destinasi Utama (misal: Depok, Bali, Yogyakarta)",
   "summary": "Ringkasan liburan maksimal 500 karakter dalam Bahasa Indonesia",
   "itinerary": [
     {
       "day": 1,
       "time": "08:00",
       "title": "Sarapan di [Nama Tempat Makan Spesifik]",
-      "location": "Nama Lokasi & Kawasan Spesifik",
+      "location": "[Nama Tempat Spesifik], [Nama Jalan / Patokan], [Kota] (Lengkap untuk titik maps)",
       "category": "food",
       "estimated_cost": 50000,
       "notes": "Menu rekomendasi: [Nama Makanan] & [Nama Minuman]"

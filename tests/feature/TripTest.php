@@ -200,6 +200,46 @@ class TripTest extends CIUnitTestCase
         $tripModel->delete($trip['id'], true);
     }
 
+    public function testCreateTripFromQuickPromptDepokNotBali()
+    {
+        $userModel = model(UserModel::class);
+        $user = $userModel->findByCredentials(['email' => 'dimas@kelana.test']);
+
+        $promptText = 'saya ingin pergi ke depok';
+
+        $res = $this->actingAs($user)
+            ->withSession()
+            ->post('/trips/prompt', ['prompt' => $promptText]);
+
+        $res->assertStatus(302);
+
+        $tripModel = new TripModel();
+        $trip = $tripModel->where('user_id', $user->id)
+            ->orderBy('id', 'DESC')
+            ->first();
+
+        $this->assertNotNull($trip);
+        $this->assertSame('Depok', $trip['destination']);
+        $this->assertNotSame('Bali', $trip['destination']);
+
+        // Generate itinerary
+        $genRes = $this->post("/trips/{$trip['id']}/generate");
+        $genRes->assertStatus(200);
+
+        // Fetch trip again
+        $updatedTrip = $tripModel->find($trip['id']);
+        $this->assertSame('Depok', $updatedTrip['destination']);
+
+        // Check show page
+        $showRes = $this->get("/trips/{$trip['id']}");
+        $showRes->assertStatus(200);
+        $showRes->assertSee('Depok');
+        $showRes->assertSee('Titik Maps');
+
+        // Cleanup
+        $tripModel->delete($trip['id'], true);
+    }
+
     public function testCreateTripWithBudgetPerPerson()
     {
         $userModel = model(UserModel::class);

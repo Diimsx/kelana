@@ -49,6 +49,23 @@ class MockProvider implements LlmProviderInterface
                     ['time' => '19:00', 'title' => 'Makan Malam Seafood di Kampung Ujung Labuan Bajo', 'category' => 'food', 'loc' => 'Pusat Kuliner Kampung Ujung, Labuan Bajo', 'cost' => 110000, 'notes' => 'Menu: Ikan kakap merah bakar bumbu jimbaran, cumi goreng tepung saus padang & cah kangkung terasi.'],
                 ],
             ];
+        } elseif (strpos($destLower, 'depok') !== false || strpos($destLower, 'sawangan') !== false || strpos($destLower, 'margonda') !== false) {
+            $pool = [
+                1 => [
+                    ['time' => '08:00', 'title' => 'Sarapan di Nasi Uduk Betawi Pondok Cina', 'category' => 'food', 'loc' => 'Jl. Margonda Raya No. 12, Pondok Cina, Beji, Depok', 'cost' => 35000, 'notes' => 'Menu: Nasi uduk gurih daun pandan, semur jengkol dan tahu gurih, bihun goreng & teh tawar hangat.'],
+                    ['time' => '10:00', 'title' => 'Eksplorasi Hutan Kota & Danau Kenanga UI', 'category' => 'attraction', 'loc' => 'Kawasan Kampus Universitas Indonesia, Beji, Depok', 'cost' => 15000, 'notes' => 'Menyusuri jalur pedestrian hijau di bawah rimbun pohon Hutan Kota UI, bersantai tepi danau, dan sewa sepeda keliling kampus.'],
+                    ['time' => '12:30', 'title' => 'Makan Siang Iga Bakar & Soto Betawi Margonda', 'category' => 'food', 'loc' => 'Jl. Margonda Raya No. 450, Kemiri Muka, Beji, Depok', 'cost' => 60000, 'notes' => 'Menu: Iga bakar madu pedas gurih, kuah soto betawi santan rempah hangat, emping melinjo & es kelapa muda.'],
+                    ['time' => '15:00', 'title' => 'Agrowisata Edukasi D\'Kandang Amazing Farm', 'category' => 'activity', 'loc' => 'Jl. Pasir Putih No. 40, Sawangan, Depok', 'cost' => 45000, 'notes' => 'Interaksi memberi makan kelinci dan kambing etawa, belajar hidroponik, wahana berkuda santai, dan menikmati yoghurt segar.'],
+                    ['time' => '18:30', 'title' => 'Makan Malam & Ngopi di Kopi Nako Margonda', 'category' => 'food', 'loc' => 'Jl. Margonda Raya No. 38, Kemiri Muka, Beji, Depok', 'cost' => 45000, 'notes' => 'Menu: Nasi bogana komplit, pisang goreng karamel gula aren & es kopi nako dingin.'],
+                ],
+                2 => [
+                    ['time' => '08:30', 'title' => 'Sarapan Bubur Ayam Spesial Margonda', 'category' => 'food', 'loc' => 'Jl. Margonda Raya No. 320, Beji, Depok', 'cost' => 25000, 'notes' => 'Menu: Bubur ayam kuah kuning hangat, suwiran ayam kampung, cakwe krispi, sate telur puyuh & emping.'],
+                    ['time' => '10:30', 'title' => 'Piknik & Rekreasi di Taman Rekreasi Wiladatika', 'category' => 'attraction', 'loc' => 'Jl. Jambore No. 1, Harjamukti, Cimanggis, Depok', 'cost' => 20000, 'notes' => 'Menjelajahi taman bunga asri, bermain sepeda air di danau buatan, dan berjalan santai di bawah rindang pohon pinus.'],
+                    ['time' => '13:00', 'title' => 'Makan Siang Masakan Sunda di Saung Talaga Depok', 'category' => 'food', 'loc' => 'Jl. Raya Sawangan No. 1, Pancoran Mas, Depok', 'cost' => 65000, 'notes' => 'Menu: Ikan gurame bakar bumbu cobek dadak, karedok segar, nasi liwet kastrol komplit & es kelapa batok.'],
+                    ['time' => '15:30', 'title' => 'Wisata Religi & Arsitektur Masjid Kubah Emas Dian Al-Mahri', 'category' => 'attraction', 'loc' => 'Jl. Raya Meruyung, Meruyung, Limo, Depok', 'cost' => 10000, 'notes' => 'Mengagumi kemegahan 5 kubah berlapis emas 24 karat, interior marmer hiasan relief megah, dan taman air mancur asri.'],
+                    ['time' => '19:00', 'title' => 'Makan Malam & Nongkrong di Artivator Cafe Depok', 'category' => 'food', 'loc' => 'Jl. Pemuda No. 86, Depok Lama, Pancoran Mas, Depok', 'cost' => 50000, 'notes' => 'Menu: Pasta aglio olio cakalang, singkong goreng sambal roa, serta mocktail segar di galeri seni bernuansa vintage kolonial.'],
+                ],
+            ];
         } else {
             // Default to Bali & authentic Indonesian destinations
             $pool = [
@@ -116,6 +133,7 @@ class MockProvider implements LlmProviderInterface
         ];
 
         $data = [
+            'destination' => $destination,
             'summary'     => "Rencana liburan terkurasi {$days} hari ke {$destination} dengan jadwal rinci, rekomendasi rumah makan legendaris beserta menu spesifik, dan spot wisata terverifikasi.",
             'itinerary'   => $itinerary,
             'worst_cases' => $worstCases,

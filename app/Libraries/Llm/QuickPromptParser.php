@@ -27,12 +27,12 @@ class QuickPromptParser
         $lower = strtolower($text);
 
         // 1. Destination Extraction
-        $destination = 'Bali'; // Default
+        $destination = null;
         $knownDests = [
             'Raja Ampat'  => '/raja\s*ampat/i',
             'Labuan Bajo' => '/(labuan\s*bajo|komodo|padar)/i',
             'Danau Toba'  => '/(danau\s*toba|toba|samosir)/i',
-            'Yogyakarta'  => '/(yogyakarta|jogja|yogya|malioboro)/i',
+            'Yogyakarta'  => '/(yogyakarta|jogja|yogya|malioboro|prambanan)/i',
             'Bandung'     => '/(bandung|lembang|ciwidey)/i',
             'Malang'      => '/(malang|bromo|batu)/i',
             'Lombok'      => '/(lombok|gili|rinjani|mandalika)/i',
@@ -41,12 +41,27 @@ class QuickPromptParser
             'Derawan'     => '/(derawan|maratua|kakaban)/i',
             'Banda Neira' => '/banda\s*neira/i',
             'Tana Toraja' => '/(toraja|makale|rantepao)/i',
+            'Depok'       => '/(depok|sawangan|margonda|cinere|beji|cimanggis)/i',
+            'Bogor'       => '/(bogor|puncak|sentul|cibinong)/i',
+            'Jakarta'     => '/(jakarta|ancol|monas|pik|pantai\s*indah\s*kapuk|kepulauan\s*seribu)/i',
+            'Bekasi'      => '/(bekasi|cikarang)/i',
+            'Tangerang'   => '/(tangerang|bsd|serpong|alam\s*sutera)/i',
             'Semarang'    => '/semarang/i',
             'Surabaya'    => '/surabaya/i',
             'Solo'        => '/(solo|surakarta)/i',
+            'Sukabumi'    => '/(sukabumi|pelabuhan\s*ratu)/i',
+            'Cirebon'     => '/cirebon/i',
+            'Dieng'       => '/dieng/i',
+            'Magelang'    => '/(magelang|borobudur)/i',
+            'Padang'      => '/(padang|bukittinggi)/i',
+            'Medan'       => '/medan/i',
+            'Aceh'        => '/(aceh|sabang)/i',
+            'Makassar'    => '/makassar/i',
+            'Manado'      => '/(manado|bunaken)/i',
             'Bali'        => '/(bali|ubud|kuta|canggu|sanur|uluwatu|seminyak|penida)/i',
         ];
 
+        // A. Check known destination regexes
         foreach ($knownDests as $name => $pattern) {
             if (preg_match($pattern, $text)) {
                 $destination = $name;
@@ -54,15 +69,42 @@ class QuickPromptParser
             }
         }
 
-        // If not in primary known regex, search in allIndonesia autocomplete list
-        if ($destination === 'Bali' && !preg_match('/bali/i', $text)) {
+        // B. Search in allIndonesia autocomplete list
+        if ($destination === null) {
             $allDests = (new Destinations())->allIndonesia;
             foreach ($allDests as $d) {
-                if (stripos($text, $d) !== false) {
+                if (preg_match('/\b' . preg_quote($d, '/') . '\b/i', $text)) {
                     $destination = $d;
                     break;
                 }
             }
+        }
+
+        // C. Natural language preposition extraction (e.g. "saya ingin pergi ke depok", "mau liburan ke sawangan", "trip ke Dieng")
+        if ($destination === null) {
+            $prepPattern = '/(?:pergi\s+ke|liburan\s+ke|wisata\s+ke|jalan[\s\-]*jalan\s+ke|trip\s+ke|tour\s+ke|otw\s+ke|mau\s+ke|ingin\s+ke|pengen\s+ke|hendak\s+ke|tujuan\s+ke|tujuan|main\s+ke|eksplor\s+ke|explore\s+ke|wisata\s+di|kuliner\s+di|liburan\s+di|ke|di)\s+([a-zA-Z0-9\s\.\,\-]+?)(?:\s+(?:selama|budget|anggaran|biaya|\d+\s*hari|\d+\s*malam|bersama|berdua|bertiga|berempat|sendiri|dengan|untuk|yang|suka|buat|karena|dalam|rp|rp\.)|\.|\,|$|\n)/i';
+            if (preg_match($prepPattern, $text, $m)) {
+                $rawDest = trim($m[1]);
+                $rawDest = preg_replace('/\s+(?:aja|saja|dong|ya|yuk|deh)$/i', '', $rawDest);
+                if (strlen($rawDest) >= 3 && ! in_array(strtolower($rawDest), ['sana', 'sini', 'tempat', 'kota', 'alam', 'luar', 'pantai', 'gunung', 'kafe', 'mall'])) {
+                    $destination = ucwords(strtolower($rawDest));
+                }
+            }
+        }
+
+        // D. Initial phrase extraction (e.g. "Depok 2 hari budget 1 juta")
+        if ($destination === null) {
+            if (preg_match('/^([a-zA-Z\s]{3,30}?)\s+(?:\d+\s*hari|\d+\s*malam|budget|selama|berdua|sendiri)/i', $text, $m)) {
+                $firstPhrase = trim($m[1]);
+                if (! in_array(strtolower($firstPhrase), ['liburan', 'jalan jalan', 'trip', 'rencana', 'pengen', 'mau', 'saya', 'kami', 'aku'])) {
+                    $destination = ucwords(strtolower($firstPhrase));
+                }
+            }
+        }
+
+        // E. Fallback only if no location could be identified
+        if ($destination === null || trim($destination) === '') {
+            $destination = 'Yogyakarta';
         }
 
         // 2. Duration Extraction (e.g. "3 hari", "4D3N", "2 malam", "seminggu")
