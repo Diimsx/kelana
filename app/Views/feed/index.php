@@ -138,6 +138,56 @@
                 </div>
             </div>
 
+            <!-- Search & Feed Tabs Bar (Search Post, Author, Destination) -->
+            <div class="bg-surface rounded-card border border-line p-4 shadow-soft space-y-3">
+                <form action="<?= site_url('/feed') ?>" method="get" class="flex flex-col sm:flex-row gap-2">
+                    <input type="hidden" name="tab" value="<?= esc($tab ?? 'all') ?>">
+                    
+                    <div class="relative flex-1">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-brand-500">
+                            <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                        </span>
+                        <input type="text" name="q" value="<?= esc($search ?? '') ?>"
+                               placeholder="Cari cerita liburan, destinasi (Bali, Jogja, Labuan Bajo...), atau traveler..."
+                               class="w-full pl-10 pr-10 py-2.5 bg-canvas border border-line rounded-full text-xs text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <?php if (! empty($search)): ?>
+                            <a href="<?= site_url('/feed' . ($tab !== 'all' ? '?tab=' . urlencode($tab) : '')) ?>" 
+                               class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-ink-faint hover:text-ink text-xs" title="Hapus pencarian">
+                                <i class="fa-solid fa-circle-xmark"></i>
+                            </a>
+                        <?php endif; ?>
+                    </div>
+
+                    <button type="submit" class="px-5 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-full shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                        <i class="fa-solid fa-magnifying-glass text-[11px]"></i>
+                        <span>Cari</span>
+                    </button>
+                </form>
+
+                <!-- Tabs: Semua (Explore) vs Mengikuti (Following) -->
+                <div class="flex items-center justify-between pt-1 border-t border-line/60 flex-wrap gap-2">
+                    <div class="flex items-center gap-1.5">
+                        <a href="<?= site_url('/feed?tab=all' . (! empty($search) ? '&q=' . urlencode($search) : '')) ?>"
+                           class="px-4 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 <?= ($tab ?? 'all') === 'all' ? 'bg-brand-500 text-white shadow-2xs' : 'bg-canvas text-ink-soft hover:bg-brand-50 border border-line' ?>">
+                            <i class="fa-solid fa-compass text-[11px]"></i>
+                            <span>Semua Cerita</span>
+                        </a>
+                        <a href="<?= site_url('/feed?tab=following' . (! empty($search) ? '&q=' . urlencode($search) : '')) ?>"
+                           class="px-4 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 <?= ($tab ?? 'all') === 'following' ? 'bg-brand-500 text-white shadow-2xs' : 'bg-canvas text-ink-soft hover:bg-brand-50 border border-line' ?>">
+                            <i class="fa-solid fa-users text-[11px]"></i>
+                            <span>Mengikuti</span>
+                        </a>
+                    </div>
+
+                    <?php if (! empty($search)): ?>
+                        <div class="flex items-center gap-2 text-xs text-ink-soft">
+                            <span>Hasil untuk: <strong class="text-brand-600 font-bold">&ldquo;<?= esc($search) ?>&rdquo;</strong></span>
+                            <a href="<?= site_url('/feed') ?>" class="text-[11px] text-danger-500 hover:underline">Reset</a>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+
             <!-- Create Post Bar -->
             <div class="bg-surface rounded-card p-5 border border-line shadow-soft" x-data="{ openForm: false }">
                 <div class="flex items-center gap-3">
@@ -178,10 +228,23 @@
 
             <!-- Feed Stream -->
             <?php if (empty($posts)): ?>
-                <div class="bg-surface rounded-card p-12 text-center border border-dashed border-line space-y-2">
-                    <i class="fa-regular fa-compass text-4xl text-brand-300"></i>
-                    <h3 class="font-display font-bold text-lg text-ink">Feed Masih Sunyi</h3>
-                    <p class="text-xs text-ink-soft max-w-sm mx-auto">Posting cerita perjalanan pertama Anda atau ikuti traveler lain di KELANA.</p>
+                <div class="bg-surface rounded-card p-12 text-center border border-dashed border-line space-y-3 shadow-soft">
+                    <?php if (! empty($search)): ?>
+                        <i class="fa-solid fa-magnifying-glass text-4xl text-brand-300"></i>
+                        <h3 class="font-display font-bold text-lg text-ink">Tidak Ada Hasil Pencarian</h3>
+                        <p class="text-xs text-ink-soft max-w-sm mx-auto">
+                            Tidak ditemukan cerita perjalanan dengan kata kunci &ldquo;<strong class="text-ink"><?= esc($search) ?></strong>&rdquo;. Coba kata kunci lain seperti &quot;Bali&quot;, &quot;Pantai&quot;, atau &quot;Jogja&quot;.
+                        </p>
+                        <div class="pt-2">
+                            <a href="<?= site_url('/feed') ?>" class="px-5 py-2 bg-brand-50 hover:bg-brand-500 hover:text-white text-brand-700 font-bold text-xs rounded-full border border-brand-200 transition inline-block">
+                                Tampilkan Semua Postingan
+                            </a>
+                        </div>
+                    <?php else: ?>
+                        <i class="fa-regular fa-compass text-4xl text-brand-300"></i>
+                        <h3 class="font-display font-bold text-lg text-ink">Feed Masih Sunyi</h3>
+                        <p class="text-xs text-ink-soft max-w-sm mx-auto">Posting cerita perjalanan pertama Anda atau ikuti traveler lain di KELANA.</p>
+                    <?php endif; ?>
                 </div>
             <?php else: ?>
                 <div class="space-y-6">

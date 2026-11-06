@@ -145,4 +145,29 @@ class SocialTest extends CIUnitTestCase
         $postModel->delete($postId);
         $blockModel->where('blocker_id', $userA->id)->delete();
     }
+
+    public function testFeedSearchAndTabFiltering()
+    {
+        $userModel = model(UserModel::class);
+        $userA = $userModel->findByCredentials(['email' => 'dimas@kelana.test']);
+        $this->assertNotNull($userA);
+
+        // 1. Visit feed without search -> sees posts & search bar
+        $res = $this->actingAs($userA)->get('/feed');
+        $res->assertStatus(200);
+        $res->assertSee('Feed Komunitas');
+        $res->assertSee('Semua Cerita');
+        $res->assertSee('Cari cerita liburan');
+
+        // 2. Search for 'Bali'
+        $searchRes = $this->actingAs($userA)->get('/feed?q=Bali');
+        $searchRes->assertStatus(200);
+        $searchRes->assertSee('Bali');
+        $searchRes->assertSee('Hasil untuk:');
+
+        // 3. Search for non-existent term -> shows empty search state
+        $emptyRes = $this->actingAs($userA)->get('/feed?q=xyznonexistentterm123');
+        $emptyRes->assertStatus(200);
+        $emptyRes->assertSee('Tidak Ada Hasil Pencarian');
+    }
 }

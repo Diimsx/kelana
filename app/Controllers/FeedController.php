@@ -15,7 +15,13 @@ class FeedController extends BaseController
         $profileModel = new ProfileModel();
         $storyModel = new StoryModel();
 
-        $posts = $postModel->getFeed($userId, 10);
+        $search = $this->request->getGet('q');
+        $tab = $this->request->getGet('tab') ?? 'all';
+        if (! in_array($tab, ['all', 'following'])) {
+            $tab = 'all';
+        }
+
+        $posts = $postModel->getFeed($userId, 10, $search, $tab);
         $profile = $profileModel->getByUserId($userId);
         $storyGroups = $storyModel->getActiveStories($userId);
 
@@ -46,6 +52,8 @@ class FeedController extends BaseController
             'suggestedUsers' => $suggestedUsers,
             'trendingDests'  => $trendingDests,
             'trendingTrips'  => $trendingTrips,
+            'search'         => $search,
+            'tab'            => $tab,
         ]);
     }
 }
