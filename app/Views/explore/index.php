@@ -3,7 +3,7 @@
 <?= $this->section('content') ?>
 <div class="space-y-10">
 
-    <!-- ═══════════════════════════════════════════════════ HERO BANNER ═══ -->
+    <!-- Hero Banner -->
     <div class="relative rounded-card overflow-hidden bg-gradient-to-r from-brand-900 via-brand-800 to-brand-700 text-white p-8 sm:p-12 shadow-soft">
         <div class="absolute -right-10 -bottom-10 opacity-10 pointer-events-none select-none">
             <i class="fa-solid fa-earth-asia text-[280px]"></i>
@@ -58,7 +58,7 @@
         </div>
     </div>
 
-    <!-- ═══════════════════════════════════════════════════ SEARCH & FILTERS ═══ -->
+    <!-- Search & Filters -->
     <div class="bg-surface rounded-card p-6 border border-line shadow-soft space-y-6">
         <form method="GET" action="<?= site_url('/explore') ?>" class="space-y-5">
             <!-- Search & Sort Row -->
@@ -139,7 +139,7 @@
         </form>
     </div>
 
-    <!-- ═══════════════════════════════════════════════════ DESTINATIONS GRID ═══ -->
+    <!-- Destinations Grid -->
     <?php if (empty($destinations)): ?>
         <div class="bg-surface rounded-card p-12 text-center border border-line shadow-soft max-w-lg mx-auto space-y-4">
             <div class="w-16 h-16 rounded-full bg-brand-50 text-brand-500 flex items-center justify-center text-2xl mx-auto shadow-inner">

@@ -7,7 +7,7 @@
 
 <div class="max-w-xl mx-auto py-8 sm:py-12" x-data="loadingTrip()" x-init="startProcess()">
 
-    <!-- Main Loading Card with Photo Backdrop (Section 8.7) -->
+    <!-- Main Loading Card -->
     <div class="relative bg-surface rounded-card border border-line p-8 sm:p-12 shadow-lift overflow-hidden text-center space-y-6">
         
         <?php if (! empty($photoUrl)): ?>
@@ -49,7 +49,7 @@
                x-text="errorMessage || messages[stepIdx]"></p>
         </div>
 
-        <!-- Shimmer Progress Bar (Section 8.3 & 8.7) -->
+        <!-- Progress Bar -->
         <div class="relative z-10 w-full bg-line rounded-full h-3 overflow-hidden shadow-inner" x-show="status !== 'failed'">
             <div class="bg-gradient-to-r from-brand-500 via-amber-400 to-brand-600 h-3 rounded-full transition-all duration-700 animate-shimmer"
                  :style="'width: ' + percent + '%'"></div>

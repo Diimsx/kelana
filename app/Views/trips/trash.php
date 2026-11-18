@@ -11,7 +11,7 @@
     confirmPurgeId: null
 }">
 
-    <!-- Top Navigation Tabs (Trip Saya vs Sampah) per Section 8.7 -->
+    <!-- Top Navigation Tabs -->
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-line pb-4">
         <div class="flex items-center gap-3">
             <a href="<?= site_url('/trips') ?>"
@@ -61,7 +61,7 @@
                      :class="confirmPurgeId === <?= $t['id'] ?> ? 'ring-2 ring-danger-500' : ''">
                     
                     <div>
-                        <!-- Destination Photo with Grayscale Filter (Section 8.4 & 8.7) -->
+                        <!-- Destination Photo -->
                         <div class="relative aspect-[16/10] overflow-hidden bg-slate-900">
                             <?php if (! empty($photoUrl)): ?>
                                 <img src="<?= esc($photoUrl) ?>" alt="<?= esc($t['destination']) ?>" 
@@ -118,7 +118,7 @@
                             </button>
                         </div>
 
-                        <!-- In-Card Purge Confirmation per Section 8.7 -->
+                        <!-- In-Card Purge Confirmation -->
                         <div x-show="confirmPurgeId === <?= $t['id'] ?>" x-cloak 
                              class="p-3 rounded-2xl bg-danger-50 border border-danger-500/20 text-xs space-y-2">
                             <p class="font-bold text-danger-500 text-center">Hapus Permanen? Tak Dapat Dibatalkan!</p>

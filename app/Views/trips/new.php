@@ -93,7 +93,7 @@
         </div>
     </div>
 
-    <!-- ═══════════════════════════════════════════════════ MODE CEPAT (PROMPT ONLY) ═══ -->
+    <!-- Quick Generator Mode -->
     <div x-show="plannerMode === 'prompt'" x-cloak class="max-w-3xl mx-auto space-y-6">
         <div class="bg-white rounded-[28px] border border-orange-100/60 p-6 sm:p-10 shadow-[0_10px_35px_-5px_rgba(234,88,12,0.05),0_0_1px_1px_rgba(0,0,0,0.03)] space-y-6">
             <div class="space-y-2 text-center max-w-xl mx-auto">
@@ -150,7 +150,7 @@
         </div>
     </div>
 
-    <!-- ═══════════════════════════════════════════════════ MODE WIZARD (PERSIS FIGMA) ═══ -->
+    <!-- Wizard Mode -->
     <div x-show="plannerMode === 'wizard'">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             
@@ -231,7 +231,7 @@
                     </template>
                     <input type="hidden" name="notes" :value="notes">
 
-                    <!-- ══════════════════════════════════════════ STEP 1: DESTINASI ═══ -->
+                    <!-- Step 1: Destination -->
                     <div x-show="step === 1" class="space-y-6">
                         <!-- Step Label & Title -->
                         <div class="space-y-1">
@@ -310,7 +310,7 @@
                         </div>
                     </div>
 
-                    <!-- ══════════════════════════════════════════ STEP 2: TANGGAL & WAKTU ═══ -->
+                    <!-- Step 2: Date & Time -->
                     <div x-show="step === 2" class="space-y-6">
                         <div class="space-y-1">
                             <div class="flex items-center gap-2 text-brand-600 font-extrabold text-[11px] uppercase tracking-wider">
@@ -379,7 +379,7 @@
                         </div>
                     </div>
 
-                    <!-- ══════════════════════════════════════════ STEP 3: ANGGARAN & ROMBONGAN ═══ -->
+                    <!-- Step 3: Budget & Travelers -->
                     <div x-show="step === 3" class="space-y-6">
                         <div class="space-y-1">
                             <div class="flex items-center gap-2 text-brand-600 font-extrabold text-[11px] uppercase tracking-wider">
@@ -492,7 +492,7 @@
                         </div>
                     </div>
 
-                    <!-- ══════════════════════════════════════════ STEP 4: PREFERENSI & GAYA ═══ -->
+                    <!-- Step 4: Preferences & Style -->
                     <div x-show="step === 4" class="space-y-6">
                         <div class="space-y-1">
                             <div class="flex items-center gap-2 text-brand-600 font-extrabold text-[11px] uppercase tracking-wider">
@@ -573,7 +573,7 @@
                         </div>
                     </div>
 
-                    <!-- ══════════════════════════════════════════ STEP 5: REVIEW & KONFIRMASI ═══ -->
+                    <!-- Step 5: Review & Confirmation -->
                     <div x-show="step === 5" class="space-y-6">
                         <div class="space-y-1">
                             <div class="flex items-center gap-2 text-brand-600 font-extrabold text-[11px] uppercase tracking-wider">

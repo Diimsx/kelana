@@ -11,7 +11,7 @@
     }
 }">
 
-    <!-- 1. Hero Section (Figma Spec: 2-Column with Floating Context Cards & Warm Backdrop) -->
+    <!-- Hero Section -->
     <div class="relative -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 overflow-hidden pt-2 pb-6">
         <!-- Subtle Ambient Glow & Matrix Dotted Backdrop from Figma -->
         <div class="absolute inset-0 -z-10 bg-[radial-gradient(#ecdcd0_1.2px,transparent_1.2px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_70%_60%_at_65%_40%,#000_60%,transparent_100%)] opacity-60"></div>
@@ -191,7 +191,7 @@
         </div>
     </div>
 
-    <!-- 3. Bento Grid "Destinasi Populer" (Section 8.7: Raja Ampat 2x2, Danau Toba 2x1, etc.) -->
+    <!-- Popular Destinations Bento Grid -->
     <div id="destinasi" class="space-y-6 pt-6">
         <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-2">
             <div>
@@ -313,7 +313,7 @@
         </div>
     </div>
 
-    <!-- 4. The 4 Core Output Pillars (Section 8.7: Itinerary, Worst Case, Packing, Spending) -->
+    <!-- 4 Core Pillars -->
     <div class="space-y-8 pt-8">
         <div class="text-center max-w-2xl mx-auto space-y-2">
             <span class="text-xs font-bold uppercase tracking-widest text-brand-600">Empat Pilar Utama</span>
@@ -370,7 +370,7 @@
         </div>
     </div>
 
-    <!-- 5. Cara Kerja 4 Langkah (Section 8.7) -->
+    <!-- How It Works -->
     <div class="bg-surface rounded-card border border-line p-8 sm:p-12 shadow-soft space-y-8">
         <div class="text-center max-w-xl mx-auto space-y-2">
             <span class="text-xs font-bold uppercase tracking-widest text-brand-600">Simpel & Cepat</span>

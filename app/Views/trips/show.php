@@ -42,7 +42,7 @@
 
 <div class="space-y-6" x-data="tripDetail()">
 
-    <!-- 1. Hero Destination Photo Header with Dual-Layer Overlay (Section 8.7) -->
+    <!-- Hero Destination Photo Header -->
     <div class="relative rounded-card overflow-hidden bg-gradient-to-tr from-brand-900 to-ink shadow-lift min-h-[300px] flex flex-col justify-end p-6 sm:p-10 text-white">
         
         <?php if (! empty($photoUrl)): ?>
@@ -50,7 +50,7 @@
                  class="absolute inset-0 w-full h-full object-cover -z-0 scale-105 transition duration-1000">
         <?php endif; ?>
 
-        <!-- Double Layer Orange/Terracotta Overlay per Section 8.4 -->
+        <!-- Gradient Overlays -->
         <div class="absolute inset-0 bg-gradient-to-t from-brand-900/95 via-brand-900/50 to-transparent -z-0"></div>
         <div class="absolute inset-0 bg-gradient-to-r from-brand-900/80 via-transparent to-brand-900/40 -z-0"></div>
 
@@ -121,7 +121,7 @@
                 </p>
             </div>
 
-            <!-- Action Toolbar (Section 8.7) -->
+            <!-- Action Toolbar -->
             <div class="relative z-10 flex flex-wrap items-center gap-2">
                 
                 <!-- Version Dropdown -->
@@ -264,7 +264,7 @@
         </div>
     </div>
 
-    <!-- ================= TAB 1: ITINERARY ================= -->
+    <!-- Tab 1: Itinerary -->
     <div x-show="tab === 'itinerary'" class="space-y-6">
         <?php
             // Group itinerary items by day
@@ -524,7 +524,7 @@
         <?php endif; ?>
     </div>
 
-    <!-- ================= TAB: PETA & NAVIGASI (100% Free Google Maps Integration) ================= -->
+    <!-- Tab 2: Map & Navigation -->
     <div x-show="tab === 'map'" class="space-y-6">
         <div class="bg-surface rounded-card border border-line p-6 shadow-soft space-y-6">
             
@@ -667,7 +667,7 @@
         </div>
     </div>
 
-    <!-- ================= TAB 3: WORST CASE ================= -->
+    <!-- Tab 3: Worst Case Scenarios -->
     <div x-show="tab === 'worst_case'" class="space-y-4">
         <div class="bg-surface rounded-card border border-line p-6 shadow-soft space-y-4">
             <div>
@@ -716,7 +716,7 @@
         </div>
     </div>
 
-    <!-- ================= TAB 3: SMART PACKING ================= -->
+    <!-- Tab 4: Packing List -->
     <div x-show="tab === 'packing'" class="space-y-6">
         <?php
             // Group packing by category
@@ -740,7 +740,7 @@
             }
         ?>
 
-        <!-- Dark Progress Card (Section 8.7) -->
+        <!-- Progress Card -->
         <div class="bg-ink text-white rounded-card p-6 sm:p-8 shadow-lift border border-line/20 space-y-4">
             <div class="flex justify-between items-center flex-wrap gap-4">
                 <div>
@@ -843,7 +843,7 @@
         </div>
     </div>
 
-    <!-- ================= TAB 4: SPENDING BREAKDOWN ================= -->
+    <!-- Tab 5: Spending Breakdown -->
     <div x-show="tab === 'spending'" class="space-y-6">
         <div class="bg-surface rounded-card border border-line p-6 sm:p-8 shadow-soft space-y-6">
             <div>
@@ -906,7 +906,7 @@
         </div>
     </div>
 
-    <!-- AI REVISION PREVIEW MODAL (Section 8.7) -->
+    <!-- AI Revision Preview Modal -->
     <div x-show="revisionModal" x-transition x-cloak
          class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
         <div class="bg-surface rounded-card border border-line max-w-lg w-full p-6 shadow-lift space-y-4"

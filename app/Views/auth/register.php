@@ -57,7 +57,7 @@
 <body class="h-full font-sans bg-canvas text-ink antialiased">
 <div class="min-h-full flex" x-data="{ showPass: false, showConfPass: false, step: 1 }">
 
-    <!-- ═══════════════════════════════════════════════════ LEFT PANEL — Hero ═══ -->
+    <!-- Left Hero Panel -->
     <div class="hidden lg:flex lg:w-1/2 xl:w-[55%] relative overflow-hidden">
         <!-- Background Image -->
         <img src="<?= base_url('img/destinations/labuan-bajo.jpg') ?>"
@@ -132,7 +132,7 @@
         </div>
     </div>
 
-    <!-- ═══════════════════════════════════════════════════ RIGHT PANEL — Form ═══ -->
+    <!-- Right Form Panel -->
     <div class="flex-1 flex items-center justify-center px-6 py-10 sm:px-12 lg:px-16 xl:px-20">
         <div class="w-full max-w-md">
             <!-- Mobile logo -->

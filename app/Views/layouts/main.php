@@ -278,7 +278,7 @@
         <?= $this->renderSection('content') ?>
     </main>
 
-    <!-- Mobile Floating Bottom Navigation Bar (Design Token Section 8.6) -->
+    <!-- Mobile Floating Bottom Navigation Bar -->
     <div class="md:hidden fixed bottom-4 inset-x-4 max-w-md mx-auto z-40 bg-surface/95 backdrop-blur-md rounded-full border border-line shadow-lift px-5 py-2.5 flex justify-between items-center text-xs font-bold text-ink-soft">
         <?php if (auth()->loggedIn()): ?>
             <a href="<?= site_url('/dashboard') ?>" class="flex flex-col items-center gap-0.5 <?= url_is('dashboard*') ? 'text-brand-500' : 'hover:text-brand-500' ?>">

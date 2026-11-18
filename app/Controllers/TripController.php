@@ -99,13 +99,11 @@ class TripController extends BaseController
     {
         $userId = auth()->id();
 
-        // 1. Quota check
         $quota = $this->llmService->getQuotaStatus($userId);
         if ($quota['remaining'] <= 0) {
             return redirect()->back()->withInput()->with('error', "Kuota harian Anda habis ({$quota['used']}/{$quota['quota_limit']}). Reset kuota pada {$quota['resets_at']}.");
         }
 
-        // 2. Validation
         $rules = [
             'destination'  => 'required|min_length[2]|max_length[100]',
             'start_date'   => 'required|valid_date[Y-m-d]',
@@ -172,7 +170,6 @@ class TripController extends BaseController
     {
         $userId = auth()->id();
 
-        // 1. Quota check
         $quota = $this->llmService->getQuotaStatus($userId);
         if ($quota['remaining'] <= 0) {
             return redirect()->back()->withInput()->with('error', "Kuota harian Anda habis ({$quota['used']}/{$quota['quota_limit']}). Reset kuota pada {$quota['resets_at']}.");
@@ -261,7 +258,6 @@ class TripController extends BaseController
             ]);
         }
 
-        // Save generated version in database transaction
         $db = \Config\Database::connect();
         $db->transStart();
 
@@ -273,7 +269,6 @@ class TripController extends BaseController
             'model'      => $result['model'],
         ]);
 
-        // Itinerary Items
         if (! empty($result['data']['itinerary'])) {
             foreach ($result['data']['itinerary'] as $item) {
                 $this->itineraryModel->insert([
@@ -289,7 +284,6 @@ class TripController extends BaseController
             }
         }
 
-        // Worst Cases
         if (! empty($result['data']['worst_cases'])) {
             foreach ($result['data']['worst_cases'] as $wc) {
                 $this->worstCaseModel->insert([
@@ -301,7 +295,6 @@ class TripController extends BaseController
             }
         }
 
-        // Smart Packing
         if (! empty($result['data']['packing'])) {
             foreach ($result['data']['packing'] as $pi) {
                 $this->packingModel->insert([
@@ -312,7 +305,6 @@ class TripController extends BaseController
             }
         }
 
-        // Recalculated Spending Items
         if (! empty($result['spending']['categories'])) {
             foreach ($result['spending']['categories'] as $cat => $total) {
                 $this->spendingModel->insert([
@@ -323,7 +315,6 @@ class TripController extends BaseController
             }
         }
 
-        // Update trip status to done
         $this->tripModel->update($id, ['status' => 'done']);
 
         $db->transComplete();
@@ -782,7 +773,6 @@ class TripController extends BaseController
         $db = \Config\Database::connect();
         $db->transStart();
 
-        // 1. Duplicate Trip
         $newTripId = $this->tripModel->insert([
             'user_id'        => $userId,
             'destination'    => $sourceTrip['destination'],
@@ -800,7 +790,6 @@ class TripController extends BaseController
             'forked_from_id' => $id,
         ]);
 
-        // 2. Duplicate Version
         $newVersionId = $this->versionModel->insert([
             'trip_id'    => $newTripId,
             'version_no' => 1,
@@ -809,7 +798,6 @@ class TripController extends BaseController
             'model'      => $sourceVersion['model'] ?? 'system',
         ]);
 
-        // 3. Duplicate Itinerary Items
         $sourceItinerary = $this->itineraryModel->getByVersion($sourceVersion['id']);
         foreach ($sourceItinerary as $item) {
             $this->itineraryModel->insert([
@@ -826,7 +814,6 @@ class TripController extends BaseController
             ]);
         }
 
-        // 4. Duplicate Worst Cases
         $sourceWorstCases = $this->worstCaseModel->getByVersion($sourceVersion['id']);
         foreach ($sourceWorstCases as $wc) {
             $this->worstCaseModel->insert([
@@ -837,7 +824,6 @@ class TripController extends BaseController
             ]);
         }
 
-        // 5. Duplicate Packing Items
         $sourcePacking = $this->packingModel->getByVersion($sourceVersion['id']);
         foreach ($sourcePacking as $pi) {
             $this->packingModel->insert([
@@ -847,7 +833,6 @@ class TripController extends BaseController
             ]);
         }
 
-        // 6. Duplicate Spending Items
         $sourceSpending = $this->spendingModel->getByVersion($sourceVersion['id']);
         foreach ($sourceSpending as $sp) {
             $this->spendingModel->insert([
@@ -857,7 +842,6 @@ class TripController extends BaseController
             ]);
         }
 
-        // Increment fork count on source trip
         $this->tripModel->builder()->where('id', $id)->increment('fork_count', 1);
 
         $db->transComplete();

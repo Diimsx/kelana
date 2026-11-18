@@ -44,7 +44,7 @@
         clearInterval(this.storyTimer);
         this.storyTimer = setTimeout(() => {
             this.nextStory();
-        }, 4500); // 4.5 seconds per design.md Section 8.7
+        }, 4500);
     },
     nextStory() {
         if (this.currentStoryIdx < this.currentStories.length - 1) {
@@ -66,13 +66,13 @@
     }
 }">
 
-    <!-- 2-COLUMN LAYOUT: Content (2/3) + Sidebar (1/3) per design.md Section 8.7 -->
+    <!-- Feed Content & Sidebar Layout -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
-        <!-- Left Column: Stories Bar & Posts Stream (8 Columns) -->
+        <!-- Left Column: Stories Bar & Posts Stream -->
         <div class="lg:col-span-8 space-y-6">
 
-            <!-- Stories Bar (Rotating orange ring for unviewed stories per Section 8.7) -->
+            <!-- Stories Bar -->
             <div class="bg-surface rounded-card border border-line shadow-soft p-4">
                 <div class="flex items-center gap-4 overflow-x-auto pb-1 scrollbar-thin">
                     
@@ -531,7 +531,7 @@
                                 </div>
                             <?php endif; ?>
 
-                            <!-- Itinerary Snapshot Card with Instant Copy (Section 8.7) -->
+                            <!-- Itinerary Snapshot Card -->
                             <?php if ($snapshot && ! empty($snapshot['trip'])): ?>
                                 <div class="mx-5 p-4 rounded-2xl bg-brand-50/70 border border-brand-200/80 space-y-3">
                                     <div class="flex justify-between items-start gap-3">
@@ -552,7 +552,7 @@
                                             <?php endif; ?>
                                         </div>
 
-                                        <!-- Copy button (No LLM, No Quota consumed per Section 8.7) -->
+                                        <!-- Copy button -->
                                         <form action="<?= site_url('/posts/' . $p['id'] . '/copy') ?>" method="post">
                                             <?= csrf_field() ?>
                                             <button type="submit" 
@@ -612,7 +612,7 @@
 
         </div>
 
-        <!-- Right Column: Sidebar (1/3 - 4 Columns) per design.md Section 8.7 -->
+        <!-- Right Column: Sidebar -->
         <div class="lg:col-span-4 space-y-6 sticky top-28">
             
             <!-- Trending Destinations Box -->
@@ -711,7 +711,7 @@
     </div>
 </div>
 
-<!-- Story Fullscreen 9:16 Modal Viewer (Section 8.7) -->
+<!-- Story Fullscreen Modal Viewer -->
 <div x-show="storyModal" x-transition x-cloak
      class="fixed inset-0 z-50 bg-black/95 flex items-center justify-center"
      @keydown.escape.window="closeStory()"
@@ -746,7 +746,7 @@
                     </div>
                 </div>
 
-                <!-- Image with subtle Ken Burns zoom (Section 8.3 & 8.7) -->
+                <!-- Story Image Preview -->
                 <div class="relative aspect-[9/16] max-h-[75vh] bg-black flex items-center justify-center overflow-hidden">
                     <img :src="'<?= site_url('/stories/photo/') ?>' + currentStories[currentStoryIdx]?.photo"
                          class="w-full h-full object-cover transition-transform duration-5000 scale-105" alt="Story">

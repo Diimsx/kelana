@@ -3,7 +3,7 @@
 <?= $this->section('content') ?>
 <div class="space-y-10" x-data="{ reviewModal: false }">
 
-    <!-- ═══════════════════════════════════════════════════ TOP HERO BANNER ═══ -->
+    <!-- Top Hero Banner -->
     <div class="relative rounded-card overflow-hidden bg-ink text-white shadow-soft">
         <div class="relative h-80 sm:h-96 w-full">
             <img src="<?= base_url(esc($destination['photo'])) ?>"
@@ -88,7 +88,7 @@
         </div>
     </div>
 
-    <!-- ═══════════════════════════════════════════════════ QUICK FACTS BAR ═══ -->
+    <!-- Quick Facts Bar -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div class="bg-surface rounded-card p-4 sm:p-5 border border-line shadow-soft flex items-center gap-3.5">
             <div class="w-10 h-10 rounded-full bg-brand-50 text-brand-500 flex items-center justify-center text-lg shrink-0">
@@ -131,7 +131,7 @@
         </div>
     </div>
 
-    <!-- ═══════════════════════════════════════════════════ 2-COLUMN CONTENT ═══ -->
+    <!-- Content Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
         <!-- LEFT COLUMN (8 cols): Overview, Highlights, Tips, Reviews -->
@@ -196,7 +196,7 @@
             </div>
             <?php endif; ?>
 
-            <!-- ═══════════════════════════════════════ REVIEWS SECTION (TripAdvisor Style) ═══ -->
+            <!-- Reviews Section -->
             <div id="reviews" class="bg-surface rounded-card p-6 sm:p-8 border border-line shadow-soft space-y-8">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-6">
                     <div>

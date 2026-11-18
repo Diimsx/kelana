@@ -11,7 +11,7 @@
     confirmDeleteId: null
 }">
 
-    <!-- Top Navigation Tabs (Trip Saya vs Sampah) per Section 8.7 -->
+    <!-- Top Navigation Tabs -->
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-line pb-4">
         <div class="flex items-center gap-3">
             <a href="<?= site_url('/trips') ?>"
@@ -85,7 +85,7 @@
         </div>
     <?php endif; ?>
 
-    <!-- Search & Status Filter Chips Bar (Section 8.7) -->
+    <!-- Search & Status Filter Chips Bar -->
     <form action="<?= site_url('/trips') ?>" method="get" class="bg-surface p-4 rounded-2xl border border-line shadow-soft flex flex-col md:flex-row items-center justify-between gap-3">
         <!-- Search Input -->
         <div class="relative w-full md:w-80">
@@ -123,7 +123,7 @@
         </div>
     </form>
 
-    <!-- Trips Grid with Destination Photos (Section 8.7) -->
+    <!-- Trips Grid -->
     <?php if (empty($trips)): ?>
         <div class="bg-surface rounded-card p-12 text-center border border-dashed border-line space-y-3">
             <div class="w-14 h-14 rounded-full bg-brand-50 text-brand-500 flex items-center justify-center text-2xl mx-auto shadow-sm">
@@ -208,7 +208,7 @@
                         </div>
                     </div>
 
-                    <!-- In-Card Action Toolbar & In-Card Delete Confirmation (Section 8.7) -->
+                    <!-- In-Card Action Toolbar -->
                     <div class="p-5 pt-0">
                         <!-- Normal Actions -->
                         <div x-show="confirmDeleteId !== <?= $t['id'] ?>" class="flex items-center justify-between gap-2 pt-3 border-t border-line">
@@ -230,7 +230,7 @@
                             </button>
                         </div>
 
-                        <!-- In-Card Inline Confirmation per Section 8.7 -->
+                        <!-- In-Card Inline Confirmation -->
                         <div x-show="confirmDeleteId === <?= $t['id'] ?>" x-cloak 
                              class="p-3 rounded-2xl bg-danger-50 border border-danger-500/20 text-xs space-y-2">
                             <p class="font-bold text-danger-500 text-center">Pindahkan ke Sampah?</p>
