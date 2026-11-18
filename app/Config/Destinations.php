@@ -418,7 +418,7 @@ class Destinations extends BaseConfig
             return '/img/destinations/yogyakarta.jpg';
         }
 
-        return '/img/destinations/bali.jpg';
+        return '/img/destinations/yogyakarta.jpg';
     }
 
     /**
@@ -432,6 +432,30 @@ class Destinations extends BaseConfig
                 return $data;
             }
         }
+
+        $knownObjects = [
+            'depok'     => 'Masjid Dian Al-Mahri & Danau UI, Depok',
+            'jakarta'   => 'Monas & Kawasan Batavia, Jakarta',
+            'bogor'     => 'Kebun Raya & Lembah Hijau Puncak, Bogor',
+            'bekasi'    => 'Pusat Kota & Landmark Summarecon, Bekasi',
+            'tangerang' => 'Kawasan BSD City & Alam Sutera, Tangerang',
+            'surabaya'  => 'Jembatan Suramadu & Tugu Pahlawan, Surabaya',
+            'semarang'  => 'Lawang Sewu & Kawasan Kota Lama Semarang',
+            'solo'      => 'Kraton Kasunanan & Kampung Batik Laweyan, Solo',
+        ];
+        $destLower = strtolower($destination);
+        foreach ($knownObjects as $k => $obj) {
+            if (strpos($destLower, $k) !== false) {
+                return [
+                    'name'    => $destination,
+                    'object'  => $obj,
+                    'photo'   => self::getPhoto($destination),
+                    'tagline' => 'Destinasi wisata memikat di nusantara',
+                    'credit'  => 'Kelana Indonesia',
+                ];
+            }
+        }
+
         return [
             'name'    => $destination,
             'object'  => $destination . ', Indonesia',

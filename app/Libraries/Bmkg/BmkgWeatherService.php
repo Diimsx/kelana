@@ -9,6 +9,17 @@ class BmkgWeatherService
      */
     protected array $destinationAdm4Map = [
         'jakarta'       => '31.71.03.1001', // Kemayoran, Jakarta Pusat
+        'depok'         => '32.76.01.1001', // Pancoran Mas, Kota Depok
+        'sawangan'      => '32.76.04.1001', // Sawangan, Kota Depok
+        'bogor'         => '32.71.01.1001', // Bogor Tengah, Kota Bogor
+        'puncak'        => '32.01.25.2001', // Cisarua Puncak, Kab. Bogor
+        'bekasi'        => '32.75.01.1001', // Bekasi Timur, Kota Bekasi
+        'tangerang'     => '36.71.01.1001', // Kota Tangerang
+        'tangsel'       => '36.74.01.1001', // Kota Tangerang Selatan
+        'serpong'       => '36.74.03.1001', // Serpong / BSD
+        'bsd'           => '36.74.03.1001',
+        'cirebon'       => '32.74.01.1001',
+        'sukabumi'      => '32.72.01.1001',
         'bali'          => '51.71.01.1001', // Denpasar Selatan, Bali
         'denpasar'      => '51.71.01.1001',
         'kuta'          => '51.03.01.1001', // Kuta, Badung
@@ -72,14 +83,14 @@ class BmkgWeatherService
         $cached = cache($cacheKey);
 
         if ($cached !== null && is_array($cached)) {
-            return $this->formatDays($cached, $days);
+            return $this->formatDays($cached, $days, $destination);
         }
 
         $rawData = $this->fetchFromBmkg($adm4);
 
         if ($rawData !== null) {
             cache()->save($cacheKey, $rawData, 3600 * 2); // Cache for 2 hours
-            return $this->formatDays($rawData, $days);
+            return $this->formatDays($rawData, $days, $destination);
         }
 
         // Return fallback simulation based on destination if network is down
@@ -100,8 +111,11 @@ class BmkgWeatherService
         }
 
         // Regional fallbacks
-        if (preg_match('/(jawa barat|bogor|bekasi|depok|tasik|cirebon)/i', $lower)) {
+        if (preg_match('/(jawa barat|tasik|garut|cianjur|subang)/i', $lower)) {
             return '32.73.01.1001';
+        }
+        if (preg_match('/(banten|lebak|pandeglang|cilegon)/i', $lower)) {
+            return '36.71.01.1001';
         }
         if (preg_match('/(jawa timur|kediri|jember|madiun)/i', $lower)) {
             return '35.73.01.1001';
@@ -122,8 +136,8 @@ class BmkgWeatherService
             return '64.71.01.1001';
         }
 
-        // Default to Bali / Jakarta
-        return '51.71.01.1001';
+        // Default to Jakarta
+        return '31.71.03.1001';
     }
 
     /**
@@ -159,11 +173,18 @@ class BmkgWeatherService
     /**
      * Format BMKG raw multi-hour data into clean day-by-day traveler forecast.
      */
-    protected function formatDays(array $bmkgJson, int $days): array
+    protected function formatDays(array $bmkgJson, int $days, string $destination = ''): array
     {
         $cuacaGroups = $bmkgJson['data'][0]['cuaca'] ?? [];
         $lokasi = $bmkgJson['lokasi'] ?? [];
-        $lokasiStr = ($lokasi['desa'] ?? '') . ', ' . ($lokasi['kotkab'] ?? '') . ' (' . ($lokasi['provinsi'] ?? 'Indonesia') . ')';
+        $kotkab = $lokasi['kotkab'] ?? '';
+        $provinsi = $lokasi['provinsi'] ?? 'Indonesia';
+        
+        if (! empty($destination)) {
+            $lokasiStr = $destination . ' (' . (!empty($kotkab) ? $kotkab . ', ' : '') . $provinsi . ')';
+        } else {
+            $lokasiStr = ($lokasi['desa'] ?? '') . ', ' . $kotkab . ' (' . $provinsi . ')';
+        }
 
         $formattedDays = [];
         $dayIndex = 1;

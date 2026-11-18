@@ -160,7 +160,7 @@
                 <div class="group bg-surface rounded-card border border-line overflow-hidden shadow-soft hover:shadow-lift transition-all duration-300 flex flex-col">
                     <!-- Photo Header -->
                     <div class="relative h-56 overflow-hidden bg-brand-100">
-                        <img src="<?= esc($dest['photo']) ?>"
+                        <img src="<?= base_url(esc($dest['photo'])) ?>"
                              alt="<?= esc($dest['name']) ?>"
                              loading="lazy"
                              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">

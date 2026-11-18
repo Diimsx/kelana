@@ -77,7 +77,7 @@
 
                     <!-- Card 1: Wayag, Raja Ampat Photo Card (Top Left) -->
                     <div class="absolute top-4 left-2 sm:left-4 w-44 sm:w-48 bg-white rounded-2xl p-2 shadow-soft border border-line/60 z-10 transition hover:scale-105 duration-300">
-                        <img src="/img/destinations/raja-ampat.jpg" alt="Wayag, Raja Ampat" class="w-full h-24 sm:h-28 object-cover rounded-xl">
+                        <img src="<?= base_url('img/destinations/raja-ampat.jpg') ?>" alt="Wayag, Raja Ampat" class="w-full h-24 sm:h-28 object-cover rounded-xl">
                         <div class="pt-2 px-1 flex items-center gap-1.5 text-[11px] font-semibold text-ink">
                             <i class="fa-solid fa-location-dot text-brand-500 text-[10px]"></i>
                             <span class="truncate">Wayag, Raja Am...</span>
@@ -151,7 +151,7 @@
                 <div class="flex items-center gap-3 min-w-max mx-auto px-1">
                     <!-- Yogyakarta -->
                     <a href="<?= site_url('/trips/new?destination=Yogyakarta') ?>" class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/90 hover:bg-white border border-line/80 hover:border-brand-300 shadow-2xs transition group">
-                        <img src="/img/destinations/yogyakarta.jpg" alt="Yogyakarta" class="w-5 h-5 rounded-full object-cover">
+                        <img src="<?= base_url('img/destinations/yogyakarta.jpg') ?>" alt="Yogyakarta" class="w-5 h-5 rounded-full object-cover">
                         <span class="text-xs font-semibold text-ink group-hover:text-brand-600 transition">Yogyakarta</span>
                         <span class="text-xs text-ink-faint">&bull; Budaya</span>
                     </a>
@@ -167,7 +167,7 @@
                     </a>
                     <!-- Bandung -->
                     <a href="<?= site_url('/trips/new?destination=Bandung') ?>" class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/90 hover:bg-white border border-line/80 hover:border-brand-300 shadow-2xs transition group">
-                        <img src="/img/destinations/bandung.jpg" alt="Bandung" class="w-5 h-5 rounded-full object-cover">
+                        <img src="<?= base_url('img/destinations/bandung.jpg') ?>" alt="Bandung" class="w-5 h-5 rounded-full object-cover">
                         <span class="text-xs font-semibold text-ink group-hover:text-brand-600 transition">Bandung</span>
                         <span class="text-xs text-ink-faint">&bull; Kawah</span>
                     </a>
@@ -208,7 +208,7 @@
             <!-- Raja Ampat (2x2 Grid Bento) -->
             <a href="<?= site_url('/trips/new?destination=Raja+Ampat') ?>"
                class="sm:col-span-2 sm:row-span-2 relative rounded-card overflow-hidden group min-h-[340px] sm:min-h-[420px] shadow-lift">
-                <img src="/img/destinations/raja-ampat.jpg" alt="Kepulauan Wayag, Raja Ampat" 
+                <img src="<?= base_url('img/destinations/raja-ampat.jpg') ?>" alt="Kepulauan Wayag, Raja Ampat" 
                      class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
                 <div class="absolute inset-0 bg-gradient-to-t from-brand-900/90 via-brand-900/40 to-transparent"></div>
                 <div class="absolute bottom-0 inset-x-0 p-6 text-white space-y-1">
@@ -221,7 +221,7 @@
             <!-- Danau Toba (2x1 Grid Bento) -->
             <a href="<?= site_url('/trips/new?destination=Danau+Toba') ?>"
                class="sm:col-span-2 relative rounded-card overflow-hidden group min-h-[200px] shadow-soft hover:shadow-lift transition">
-                <img src="/img/destinations/danau-toba.jpg" alt="Danau Toba & Samosir" 
+                <img src="<?= base_url('img/destinations/danau-toba.jpg') ?>" alt="Danau Toba & Samosir" 
                      class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
                 <div class="absolute inset-0 bg-gradient-to-t from-brand-900/85 via-brand-900/30 to-transparent"></div>
                 <div class="absolute bottom-0 inset-x-0 p-5 text-white">
@@ -234,7 +234,7 @@
             <!-- Bali (1x1) -->
             <a href="<?= site_url('/trips/new?destination=Bali') ?>"
                class="relative rounded-card overflow-hidden group min-h-[200px] shadow-soft hover:shadow-lift transition">
-                <img src="/img/destinations/bali.jpg" alt="Pura Ulun Danu Beratan, Bali" 
+                <img src="<?= base_url('img/destinations/bali.jpg') ?>" alt="Pura Ulun Danu Beratan, Bali" 
                      class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
                 <div class="absolute inset-0 bg-gradient-to-t from-brand-900/85 via-brand-900/30 to-transparent"></div>
                 <div class="absolute bottom-0 inset-x-0 p-4 text-white">
@@ -246,7 +246,7 @@
             <!-- Labuan Bajo (1x1) -->
             <a href="<?= site_url('/trips/new?destination=Labuan+Bajo') ?>"
                class="relative rounded-card overflow-hidden group min-h-[200px] shadow-soft hover:shadow-lift transition">
-                <img src="/img/destinations/labuan-bajo.jpg" alt="Pulau Padar, Labuan Bajo" 
+                <img src="<?= base_url('img/destinations/labuan-bajo.jpg') ?>" alt="Pulau Padar, Labuan Bajo" 
                      class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
                 <div class="absolute inset-0 bg-gradient-to-t from-brand-900/85 via-brand-900/30 to-transparent"></div>
                 <div class="absolute bottom-0 inset-x-0 p-4 text-white">
@@ -258,7 +258,7 @@
             <!-- Yogyakarta (1x1) -->
             <a href="<?= site_url('/trips/new?destination=Yogyakarta') ?>"
                class="relative rounded-card overflow-hidden group min-h-[200px] shadow-soft hover:shadow-lift transition">
-                <img src="/img/destinations/yogyakarta.jpg" alt="Tugu Yogyakarta" 
+                <img src="<?= base_url('img/destinations/yogyakarta.jpg') ?>" alt="Tugu Yogyakarta" 
                      class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
                 <div class="absolute inset-0 bg-gradient-to-t from-brand-900/85 via-brand-900/30 to-transparent"></div>
                 <div class="absolute bottom-0 inset-x-0 p-4 text-white">
@@ -270,7 +270,7 @@
             <!-- Bandung (1x1) -->
             <a href="<?= site_url('/trips/new?destination=Bandung') ?>"
                class="relative rounded-card overflow-hidden group min-h-[200px] shadow-soft hover:shadow-lift transition">
-                <img src="/img/destinations/bandung.jpg" alt="Kawah Putih, Bandung" 
+                <img src="<?= base_url('img/destinations/bandung.jpg') ?>" alt="Kawah Putih, Bandung" 
                      class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
                 <div class="absolute inset-0 bg-gradient-to-t from-brand-900/85 via-brand-900/30 to-transparent"></div>
                 <div class="absolute bottom-0 inset-x-0 p-4 text-white">
@@ -282,7 +282,7 @@
             <!-- Malang (1x1) -->
             <a href="<?= site_url('/trips/new?destination=Malang') ?>"
                class="relative rounded-card overflow-hidden group min-h-[200px] shadow-soft hover:shadow-lift transition">
-                <img src="/img/destinations/malang.jpg" alt="Bromo, Malang" 
+                <img src="<?= base_url('img/destinations/malang.jpg') ?>" alt="Bromo, Malang" 
                      class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
                 <div class="absolute inset-0 bg-gradient-to-t from-brand-900/85 via-brand-900/30 to-transparent"></div>
                 <div class="absolute bottom-0 inset-x-0 p-4 text-white">
@@ -294,7 +294,7 @@
             <!-- Lombok (1x1) -->
             <a href="<?= site_url('/trips/new?destination=Lombok') ?>"
                class="relative rounded-card overflow-hidden group min-h-[200px] shadow-soft hover:shadow-lift transition">
-                <img src="/img/destinations/lombok.jpg" alt="Segara Anak, Lombok" 
+                <img src="<?= base_url('img/destinations/lombok.jpg') ?>" alt="Segara Anak, Lombok" 
                      class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
                 <div class="absolute inset-0 bg-gradient-to-t from-brand-900/85 via-brand-900/30 to-transparent"></div>
                 <div class="absolute bottom-0 inset-x-0 p-4 text-white">

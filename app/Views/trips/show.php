@@ -46,7 +46,7 @@
     <div class="relative rounded-card overflow-hidden bg-gradient-to-tr from-brand-900 to-ink shadow-lift min-h-[300px] flex flex-col justify-end p-6 sm:p-10 text-white">
         
         <?php if (! empty($photoUrl)): ?>
-            <img src="<?= esc($photoUrl) ?>" alt="<?= esc($trip['destination']) ?>" 
+            <img src="<?= base_url(esc($photoUrl)) ?>" alt="<?= esc($trip['destination']) ?>" 
                  class="absolute inset-0 w-full h-full object-cover -z-0 scale-105 transition duration-1000">
         <?php endif; ?>
 

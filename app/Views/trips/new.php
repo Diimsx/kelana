@@ -13,49 +13,49 @@
             'name'     => 'Yogyakarta',
             'subtitle' => 'Budaya · DI Yogyakarta',
             'landmark' => 'Tugu Yogyakarta',
-            'photo'    => '/img/destinations/yogyakarta.jpg',
+            'photo'    => base_url('img/destinations/yogyakarta.jpg'),
         ],
         [
             'name'     => 'Bali',
             'subtitle' => 'Pura · Bali',
             'landmark' => 'Pura Ulun Danu Beratan',
-            'photo'    => '/img/destinations/bali.jpg',
+            'photo'    => base_url('img/destinations/bali.jpg'),
         ],
         [
             'name'     => 'Labuan Bajo',
             'subtitle' => 'Petualangan · Nusa Tenggara Timur',
             'landmark' => 'Pulau Padar',
-            'photo'    => '/img/destinations/labuan-bajo.jpg',
+            'photo'    => base_url('img/destinations/labuan-bajo.jpg'),
         ],
         [
             'name'     => 'Bandung',
             'subtitle' => 'Kawah · Jawa Barat',
             'landmark' => 'Kawah Putih',
-            'photo'    => '/img/destinations/bandung.jpg',
+            'photo'    => base_url('img/destinations/bandung.jpg'),
         ],
         [
             'name'     => 'Malang',
             'subtitle' => 'Kota sejuk · Jawa Timur',
             'landmark' => 'Gunung Bromo & Tugu',
-            'photo'    => '/img/destinations/malang.jpg',
+            'photo'    => base_url('img/destinations/malang.jpg'),
         ],
         [
             'name'     => 'Lombok',
             'subtitle' => 'Gunung · Nusa Tenggara Barat',
             'landmark' => 'Segara Anak, Rinjani',
-            'photo'    => '/img/destinations/lombok.jpg',
+            'photo'    => base_url('img/destinations/lombok.jpg'),
         ],
         [
             'name'     => 'Danau Toba',
             'subtitle' => 'Danau · Sumatera Utara',
             'landmark' => 'Danau Toba & Samosir',
-            'photo'    => '/img/destinations/danau-toba.jpg',
+            'photo'    => base_url('img/destinations/danau-toba.jpg'),
         ],
         [
             'name'     => 'Raja Ampat',
             'subtitle' => 'Bahari · Papua Barat Daya',
             'landmark' => 'Kepulauan Wayag',
-            'photo'    => '/img/destinations/raja-ampat.jpg',
+            'photo'    => base_url('img/destinations/raja-ampat.jpg'),
         ],
     ];
 ?>
@@ -777,7 +777,15 @@ function tripWizard() {
             'Malang': 'Gunung Bromo & Tugu',
             'Lombok': 'Segara Anak, Rinjani',
             'Danau Toba': 'Danau Toba & Samosir',
-            'Raja Ampat': 'Kepulauan Wayag'
+            'Raja Ampat': 'Kepulauan Wayag',
+            'Depok': 'Masjid Kubah Emas & Danau UI',
+            'Bogor': 'Kebun Raya & Puncak',
+            'Jakarta': 'Monumen Nasional (Monas)',
+            'Bekasi': 'Pusat Kota & Summarecon',
+            'Tangerang': 'BSD City & Alam Sutera',
+            'Surabaya': 'Jembatan Suramadu',
+            'Semarang': 'Lawang Sewu & Simpang Lima',
+            'Solo': 'Kraton Kasunanan Surakarta'
         },
 
         get currentLandmark() {
@@ -886,7 +894,7 @@ function tripWizard() {
             if (/(sumatera|toba|samosir|padang|aceh|sabang|belitung|medan|palembang|lampung)/.test(d)) return this.destPhotos['Danau Toba'];
             if (/(lombok|rinjani|gili|mandalika)/.test(d)) return this.destPhotos['Lombok'];
             if (/(bali|ubud|kuta|sanur|uluwatu|penida)/.test(d)) return this.destPhotos['Bali'];
-            if (/(bandung|lembang|ciwidey|bogor|kawah|jakarta)/.test(d)) return this.destPhotos['Bandung'];
+            if (/(bandung|lembang|ciwidey|bogor|depok|sawangan|bekasi|tangerang|jakarta|puncak|sukabumi|cianjur|cirebon|kawah)/.test(d)) return this.destPhotos['Bandung'];
             if (/(malang|bromo|surabaya|banyuwangi|ijen|baluran)/.test(d)) return this.destPhotos['Malang'];
             if (/(jogja|yogya|solo|semarang|dieng|borobudur|prambanan)/.test(d)) return this.destPhotos['Yogyakarta'];
             return this.destPhotos['Yogyakarta'];

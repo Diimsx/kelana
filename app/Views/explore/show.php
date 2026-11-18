@@ -6,7 +6,7 @@
     <!-- ═══════════════════════════════════════════════════ TOP HERO BANNER ═══ -->
     <div class="relative rounded-card overflow-hidden bg-ink text-white shadow-soft">
         <div class="relative h-80 sm:h-96 w-full">
-            <img src="<?= esc($destination['photo']) ?>"
+            <img src="<?= base_url(esc($destination['photo'])) ?>"
                  alt="<?= esc($destination['name']) ?>"
                  class="w-full h-full object-cover">
             <div class="absolute inset-0 bg-gradient-to-t from-ink via-ink/40 to-transparent"></div>
@@ -440,7 +440,7 @@
                     <?php foreach ($otherDests as $od): ?>
                         <a href="<?= site_url('/explore/' . $od['slug']) ?>"
                            class="flex items-center gap-3 p-2 rounded-xl hover:bg-canvas transition border border-transparent hover:border-line group">
-                            <img src="<?= esc($od['photo']) ?>"
+                            <img src="<?= base_url(esc($od['photo'])) ?>"
                                  alt="<?= esc($od['name']) ?>"
                                  class="w-12 h-12 rounded-lg object-cover shrink-0">
                             <div class="flex-1 min-w-0">

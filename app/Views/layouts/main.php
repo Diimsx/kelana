@@ -11,9 +11,9 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 
     <!-- Font Awesome Icons (Local Webfonts & CDN Fallback) -->
-    <link rel="stylesheet" href="/assets/css/fontawesome.min.css">
+    <link rel="stylesheet" href="<?= base_url('assets/css/fontawesome.min.css') ?>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <script src="/assets/js/tailwind.js"></script>
+    <script src="<?= base_url('assets/js/tailwind.js') ?>"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -88,8 +88,8 @@
             animation: shimmer 2s infinite;
         }
     </style>
-    <script defer src="/assets/js/alpine.min.js"></script>
-    <script src="/assets/js/htmx.min.js"></script>
+    <script defer src="<?= base_url('assets/js/alpine.min.js') ?>"></script>
+    <script src="<?= base_url('assets/js/htmx.min.js') ?>"></script>
     <?= csrf_meta() ?>
 </head>
 <body class="flex flex-col min-h-full text-ink antialiased bg-canvas selection:bg-brand-500 selection:text-white"
@@ -230,14 +230,14 @@
                             </div>
                         </div>
                     <?php else: ?>
-                        <!-- Figma style 4/5 or 5/5 preview & login for guests -->
+                        <!-- Figma style 5/5 generate preview & login for guests -->
                         <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-brand-50/60 border border-brand-200/60 rounded-full text-xs font-semibold text-brand-700">
                             <i class="fa-solid fa-bolt text-brand-500 text-xs"></i>
                             <span>5/5 generate</span>
                         </div>
-                        <a href="<?= site_url('/login') ?>" class="text-xs font-bold text-ink-soft hover:text-brand-600 transition px-3 py-2">Masuk</a>
-                        <a href="<?= site_url('/register') ?>" class="w-8 h-8 rounded-full bg-[#9c4a24] text-white flex items-center justify-center font-bold text-xs shadow-soft hover:opacity-90 transition" title="Daftar Akun">
-                            KK
+                        <a href="<?= site_url('/login') ?>" class="text-xs font-bold text-ink-soft hover:text-brand-600 transition px-3.5 py-2">Masuk</a>
+                        <a href="<?= site_url('/register') ?>" class="px-4 py-2 rounded-full bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-soft transition" title="Daftar Akun Baru">
+                            Daftar
                         </a>
                     <?php endif; ?>
                 </div>
@@ -279,32 +279,55 @@
     </main>
 
     <!-- Mobile Floating Bottom Navigation Bar (Design Token Section 8.6) -->
-    <?php if (auth()->loggedIn()): ?>
     <div class="md:hidden fixed bottom-4 inset-x-4 max-w-md mx-auto z-40 bg-surface/95 backdrop-blur-md rounded-full border border-line shadow-lift px-5 py-2.5 flex justify-between items-center text-xs font-bold text-ink-soft">
-        <a href="<?= site_url('/dashboard') ?>" class="flex flex-col items-center gap-0.5 <?= url_is('dashboard*') ? 'text-brand-500' : 'hover:text-brand-500' ?>">
-            <i class="fa-solid fa-house text-sm"></i>
-            <span class="text-[9px]">Beranda</span>
-        </a>
-        <a href="<?= site_url('/explore') ?>" class="flex flex-col items-center gap-0.5 <?= url_is('explore*') || url_is('destinations*') ? 'text-brand-500' : 'hover:text-brand-500' ?>">
-            <i class="fa-solid fa-compass text-sm"></i>
-            <span class="text-[9px]">Jelajah</span>
-        </a>
-        <a href="<?= site_url('/trips/new') ?>" class="flex flex-col items-center gap-0.5 <?= url_is('trips/new*') ? 'text-brand-500' : 'hover:text-brand-500' ?>">
-            <div class="w-8 h-8 rounded-full bg-brand-500 text-white flex items-center justify-center -mt-4 shadow-lift">
-                <i class="fa-solid fa-plus text-sm"></i>
-            </div>
-            <span class="text-[9px]">Planner</span>
-        </a>
-        <a href="<?= site_url('/trips') ?>" class="flex flex-col items-center gap-0.5 <?= url_is('trips') && !url_is('trips/new*') ? 'text-brand-500' : 'hover:text-brand-500' ?>">
-            <i class="fa-solid fa-map-location-dot text-sm"></i>
-            <span class="text-[9px]">Riwayat</span>
-        </a>
-        <a href="<?= site_url('/feed') ?>" class="flex flex-col items-center gap-0.5 <?= url_is('feed*') || url_is('posts*') ? 'text-brand-500' : 'hover:text-brand-500' ?>">
-            <i class="fa-regular fa-newspaper text-sm"></i>
-            <span class="text-[9px]">Feed</span>
-        </a>
+        <?php if (auth()->loggedIn()): ?>
+            <a href="<?= site_url('/dashboard') ?>" class="flex flex-col items-center gap-0.5 <?= url_is('dashboard*') ? 'text-brand-500' : 'hover:text-brand-500' ?>">
+                <i class="fa-solid fa-house text-sm"></i>
+                <span class="text-[9px]">Beranda</span>
+            </a>
+            <a href="<?= site_url('/explore') ?>" class="flex flex-col items-center gap-0.5 <?= url_is('explore*') || url_is('destinations*') ? 'text-brand-500' : 'hover:text-brand-500' ?>">
+                <i class="fa-solid fa-compass text-sm"></i>
+                <span class="text-[9px]">Jelajah</span>
+            </a>
+            <a href="<?= site_url('/trips/new') ?>" class="flex flex-col items-center gap-0.5 <?= url_is('trips/new*') ? 'text-brand-500' : 'hover:text-brand-500' ?>">
+                <div class="w-8 h-8 rounded-full bg-brand-500 text-white flex items-center justify-center -mt-4 shadow-lift">
+                    <i class="fa-solid fa-plus text-sm"></i>
+                </div>
+                <span class="text-[9px]">Planner</span>
+            </a>
+            <a href="<?= site_url('/trips') ?>" class="flex flex-col items-center gap-0.5 <?= url_is('trips') && !url_is('trips/new*') ? 'text-brand-500' : 'hover:text-brand-500' ?>">
+                <i class="fa-solid fa-map-location-dot text-sm"></i>
+                <span class="text-[9px]">Riwayat</span>
+            </a>
+            <a href="<?= site_url('/feed') ?>" class="flex flex-col items-center gap-0.5 <?= url_is('feed*') || url_is('posts*') ? 'text-brand-500' : 'hover:text-brand-500' ?>">
+                <i class="fa-regular fa-newspaper text-sm"></i>
+                <span class="text-[9px]">Feed</span>
+            </a>
+        <?php else: ?>
+            <a href="<?= site_url('/') ?>" class="flex flex-col items-center gap-0.5 <?= url_is('/') ? 'text-brand-500' : 'hover:text-brand-500' ?>">
+                <i class="fa-solid fa-house text-sm"></i>
+                <span class="text-[9px]">Beranda</span>
+            </a>
+            <a href="<?= site_url('/explore') ?>" class="flex flex-col items-center gap-0.5 <?= url_is('explore*') || url_is('destinations*') ? 'text-brand-500' : 'hover:text-brand-500' ?>">
+                <i class="fa-solid fa-compass text-sm"></i>
+                <span class="text-[9px]">Jelajah</span>
+            </a>
+            <a href="<?= site_url('/trips/new') ?>" class="flex flex-col items-center gap-0.5 <?= url_is('trips/new*') ? 'text-brand-500' : 'hover:text-brand-500' ?>">
+                <div class="w-8 h-8 rounded-full bg-brand-500 text-white flex items-center justify-center -mt-4 shadow-lift">
+                    <i class="fa-solid fa-plus text-sm"></i>
+                </div>
+                <span class="text-[9px]">Planner</span>
+            </a>
+            <a href="<?= site_url('/feed') ?>" class="flex flex-col items-center gap-0.5 <?= url_is('feed*') || url_is('posts*') ? 'text-brand-500' : 'hover:text-brand-500' ?>">
+                <i class="fa-regular fa-newspaper text-sm"></i>
+                <span class="text-[9px]">Feed</span>
+            </a>
+            <a href="<?= site_url('/login') ?>" class="flex flex-col items-center gap-0.5 <?= url_is('login*') ? 'text-brand-500' : 'hover:text-brand-500' ?>">
+                <i class="fa-solid fa-arrow-right-to-bracket text-sm"></i>
+                <span class="text-[9px]">Masuk</span>
+            </a>
+        <?php endif; ?>
     </div>
-    <?php endif; ?>
 
     <!-- Footer (Shadcn UI Blocks Minimalist Style) -->
     <footer class="bg-surface border-t border-line mt-auto pt-16 pb-12">

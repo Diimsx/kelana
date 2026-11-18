@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Terjadi Kesalahan | KELANA</title>
-    <script src="/assets/js/tailwind.js"></script>
+    <script src="<?= base_url('assets/js/tailwind.js') ?>"></script>
 </head>
 <body class="h-full bg-slate-50 flex items-center justify-center">
     <div class="text-center px-6 py-16 max-w-lg">
@@ -15,7 +15,7 @@
             Maaf, terjadi kesalahan teknis saat memproses permintaan Anda. Tim kami sudah diberitahu. Silakan coba lagi dalam beberapa saat.
         </p>
         <div class="flex items-center justify-center gap-3">
-            <a href="/" class="px-6 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm rounded-xl shadow-sm transition">
+            <a href="<?= site_url('/') ?>" class="px-6 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm rounded-xl shadow-sm transition">
                 Kembali ke Beranda
             </a>
             <button onclick="location.reload()" class="px-6 py-2.5 border border-slate-300 text-slate-600 hover:bg-slate-100 font-semibold text-sm rounded-xl transition">

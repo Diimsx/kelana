@@ -66,22 +66,59 @@ class MockProvider implements LlmProviderInterface
                     ['time' => '19:00', 'title' => 'Makan Malam & Nongkrong di Artivator Cafe Depok', 'category' => 'food', 'loc' => 'Jl. Pemuda No. 86, Depok Lama, Pancoran Mas, Depok', 'cost' => 50000, 'notes' => 'Menu: Pasta aglio olio cakalang, singkong goreng sambal roa, serta mocktail segar di galeri seni bernuansa vintage kolonial.'],
                 ],
             ];
-        } else {
-            // Default to Bali & authentic Indonesian destinations
+        } elseif (strpos($destLower, 'bali') !== false || strpos($destLower, 'ubud') !== false || strpos($destLower, 'kuta') !== false || strpos($destLower, 'sanur') !== false) {
             $pool = [
                 1 => [
-                    ['time' => '08:00', 'title' => 'Sarapan di Warung Mak Beng Sanur', 'category' => 'food', 'loc' => 'Pantai Sanur, Jl. Hang Tuah No.45, Denpasar Selatan', 'cost' => 55000, 'notes' => 'Menu: Sup kepala ikan laut kuah kuning pedas gurih, ikan laut goreng tepung renyah, sambal terasi bejek & es jeruk nipis.'],
-                    ['time' => '10:00', 'title' => 'Kunjungan & Ritual Melukat di Pura Tirta Empul', 'category' => 'attraction', 'loc' => 'Tampaksiring, Kabupaten Gianyar, Bali', 'cost' => 50000, 'notes' => 'Mengenakan kain sarung tradisional, mengikuti ritual penyucian diri di pancuran mata air suci kuno peninggalan abad ke-10.'],
-                    ['time' => '12:45', 'title' => 'Makan Siang di Nasi Ayam Kedewatan Ibu Mangku Ubud', 'category' => 'food', 'loc' => 'Jl. Raya Kedewatan No.18, Ubud, Gianyar', 'cost' => 45000, 'notes' => 'Menu: Nasi campur ayam suwir bumbu betutu pedas, sate lilit ikan tenggiri, sayur urap lawar kacang panjang & es teh leci.'],
-                    ['time' => '15:00', 'title' => 'Jelajah Teras Sawah Hijau Tegalalang & Aloha Swing', 'category' => 'activity', 'loc' => 'Tegalalang, Ubud, Kabupaten Gianyar', 'cost' => 60000, 'notes' => 'Menyusuri jalan setapak pematang sawah terasering berundak, menikmati udara sejuk pedesaan, dan sesi foto ayunan berlatar lembah.'],
-                    ['time' => '18:30', 'title' => 'Makan Malam Seafood Bakar Jimbaran di Menega Cafe', 'category' => 'food', 'loc' => 'Pantai Muaya, Jimbaran, Kuta Selatan', 'cost' => 125000, 'notes' => 'Menu: Udang windu bakar saus madu, ikan kerapu bakar arang, kerang saus tiram, sambal matah Bali & air kelapa muda batok.'],
+                    ['time' => '08:00', 'title' => 'Sarapan di Warung Mak Beng Sanur', 'category' => 'food', 'loc' => 'Pantai Sanur, Jl. Hang Tuah No. 45, Denpasar Selatan, Bali', 'cost' => 55000, 'notes' => 'Menu: Sup kepala ikan laut kuah kuning pedas gurih, ikan laut goreng tepung renyah, sambal terasi bejek & es jeruk nipis.'],
+                    ['time' => '10:00', 'title' => 'Kunjungan & Ritual Melukat di Pura Tirta Empul', 'category' => 'attraction', 'loc' => 'Jl. Tirta, Manukaya, Tampaksiring, Kabupaten Gianyar, Bali', 'cost' => 50000, 'notes' => 'Mengenakan kain sarung tradisional, mengikuti ritual penyucian diri di pancuran mata air suci kuno peninggalan abad ke-10.'],
+                    ['time' => '12:45', 'title' => 'Makan Siang di Nasi Ayam Kedewatan Ibu Mangku Ubud', 'category' => 'food', 'loc' => 'Jl. Raya Kedewatan No. 18, Kedewatan, Kecamatan Ubud, Gianyar, Bali', 'cost' => 45000, 'notes' => 'Menu: Nasi campur ayam suwir bumbu betutu pedas, sate lilit ikan tenggiri, sayur urap lawar kacang panjang & es teh leci.'],
+                    ['time' => '15:00', 'title' => 'Jelajah Teras Sawah Hijau Tegalalang & Aloha Swing', 'category' => 'activity', 'loc' => 'Jl. Raya Tegallalang, Tegallalang, Kabupaten Gianyar, Bali', 'cost' => 60000, 'notes' => 'Menyusuri jalan setapak pematang sawah terasering berundak, menikmati udara sejuk pedesaan, dan sesi foto ayunan berlatar lembah.'],
+                    ['time' => '18:30', 'title' => 'Makan Malam Seafood Bakar Jimbaran di Menega Cafe', 'category' => 'food', 'loc' => 'Pantai Muaya, Jl. Four Seasons Resort, Jimbaran, Kuta Selatan, Badung, Bali', 'cost' => 125000, 'notes' => 'Menu: Udang windu bakar saus madu, ikan kerapu bakar arang, kerang saus tiram, sambal matah Bali & air kelapa muda batok.'],
                 ],
                 2 => [
-                    ['time' => '08:30', 'title' => 'Sarapan Sehat di Crumb & Coaster Kuta', 'category' => 'food', 'loc' => 'Jl. Benesari No.2E, Kuta, Badung', 'cost' => 65000, 'notes' => 'Menu: Smoothie bowl buah naga tropis dengan topping chia seeds, granola panggang, roti panggang alpukat & kopi latte.'],
-                    ['time' => '10:30', 'title' => 'Wisata Tebing Karang & Pantai Pasir Putih Melasti', 'category' => 'attraction', 'loc' => 'Ungasan, Kuta Selatan, Kabupaten Badung', 'cost' => 40000, 'notes' => 'Melintasi jalan tebing kapur terbelah yang megah, berenang di air laut toska berombak tenang, dan relaksasi di tepi pantai.'],
-                    ['time' => '13:00', 'title' => 'Makan Siang di Warung Nasi Pedas Ibu Andika', 'category' => 'food', 'loc' => 'Jl. Blambangan No.55, Kuta, Badung', 'cost' => 40000, 'notes' => 'Menu: Nasi campur pilihan mandiri dengan sambal setan pedas nampol, usus goreng krispi, kulit ayam renyah & tumis tempe manis.'],
-                    ['time' => '16:30', 'title' => 'Sunset & Pertunjukan Tari Kecak di Tebing Uluwatu', 'category' => 'attraction', 'loc' => 'Pura Luhur Uluwatu, Pecatu, Kuta Selatan', 'cost' => 150000, 'notes' => 'Menyaksikan pertunjukan magis drama tari Kecak kolosal berlatar senja matahari tenggelam di cakrawala Samudra Hindia.'],
-                    ['time' => '19:30', 'title' => 'Nongkrong Santai di Single Fin Sunset Bar', 'category' => 'food', 'loc' => 'Pantai Suluban, Pecatu, Kuta Selatan', 'cost' => 75000, 'notes' => 'Menu: Pizza tipis panggang kayu bakar, nachos keju mozarella meleleh, mocktail mojito markisa segar & alunan musik akustik.'],
+                    ['time' => '08:30', 'title' => 'Sarapan Sehat di Crumb & Coaster Kuta', 'category' => 'food', 'loc' => 'Jl. Benesari No. 2E, Kuta, Kabupaten Badung, Bali', 'cost' => 65000, 'notes' => 'Menu: Smoothie bowl buah naga tropis dengan topping chia seeds, granola panggang, roti panggang alpukat & kopi latte.'],
+                    ['time' => '10:30', 'title' => 'Wisata Tebing Karang & Pantai Pasir Putih Melasti', 'category' => 'attraction', 'loc' => 'Jl. Melasti, Ungasan, Kuta Selatan, Kabupaten Badung, Bali', 'cost' => 40000, 'notes' => 'Melintasi jalan tebing kapur terbelah yang megah, berenang di air laut toska berombak tenang, dan relaksasi di tepi pantai.'],
+                    ['time' => '13:00', 'title' => 'Makan Siang di Warung Nasi Pedas Ibu Andika', 'category' => 'food', 'loc' => 'Jl. Blambangan No. 55, Kuta, Kabupaten Badung, Bali', 'cost' => 40000, 'notes' => 'Menu: Nasi campur pilihan mandiri dengan sambal setan pedas nampol, usus goreng krispi, kulit ayam renyah & tumis tempe manis.'],
+                    ['time' => '16:30', 'title' => 'Sunset & Pertunjukan Tari Kecak di Tebing Uluwatu', 'category' => 'attraction', 'loc' => 'Pura Luhur Uluwatu, Pecatu, Kuta Selatan, Kabupaten Badung, Bali', 'cost' => 150000, 'notes' => 'Menyaksikan pertunjukan magis drama tari Kecak kolosal berlatar senja matahari tenggelam di cakrawala Samudra Hindia.'],
+                    ['time' => '19:30', 'title' => 'Nongkrong Santai di Single Fin Sunset Bar', 'category' => 'food', 'loc' => 'Pantai Suluban, Jl. Mamo, Pecatu, Kuta Selatan, Badung, Bali', 'cost' => 75000, 'notes' => 'Menu: Pizza tipis panggang kayu bakar, nachos keju mozarella meleleh, mocktail mojito markisa segar & alunan musik akustik.'],
+                ],
+            ];
+        } elseif (strpos($destLower, 'bandung') !== false || strpos($destLower, 'lembang') !== false) {
+            $pool = [
+                1 => [
+                    ['time' => '08:00', 'title' => 'Sarapan Roti Bakar & Kopi di Kopi Toko Djawa', 'category' => 'food', 'loc' => 'Jl. Braga No. 81, Braga, Sumur Bandung, Kota Bandung', 'cost' => 35000, 'notes' => 'Menu: Roti panggang kaya butter gurih, donat gula aren klasik & es kopi toko djawa susu kental manis.'],
+                    ['time' => '10:00', 'title' => 'Eksplorasi Sejuk Kawah Putih Ciwidey', 'category' => 'attraction', 'loc' => 'Jl. Raya Ciwidey Patengan KM 11, Lebakmuncang, Pasirjambu, Bandung', 'cost' => 75000, 'notes' => 'Menikmati keajaiban danau kawah vulkanik belerang berwarna putih kehijauan di ketinggian 2.430 mdpl.'],
+                    ['time' => '13:00', 'title' => 'Makan Siang Nasi Timbel Komplit di Warung Bu Eha', 'category' => 'food', 'loc' => 'Pasar Cihapit, Jl. Cihapit No. 8A, Bandung Wetan, Bandung', 'cost' => 45000, 'notes' => 'Menu: Nasi timbel daun pisang, ayam goreng lengkuas basah, perkedel kentang, lalapan segar & sambal dadak terasi.'],
+                    ['time' => '15:30', 'title' => 'Wisata Estetik & Arsitektur di NuArt Sculpture Park', 'category' => 'attraction', 'loc' => 'Jl. Setra Duta Raya No. L6, Ciwaruga, Parongpong, Bandung Barat', 'cost' => 50000, 'notes' => 'Menjelajahi galeri karya maestro Nyoman Nuarta, instalasi GWK skala miniatur, dan taman rindang terbuka.'],
+                    ['time' => '19:00', 'title' => 'Makan Malam Kuliner Iga Bakar Si Jangkung', 'category' => 'food', 'loc' => 'Jl. Cipaganti No. 75G, Pasteur, Sukajadi, Kota Bandung', 'cost' => 60000, 'notes' => 'Menu: Iga bakar kambing/sapi empuk disajikan panas dalam cobek tanah liat bumbu kecap pedas irisan tomat.'],
+                ],
+            ];
+        } elseif (strpos($destLower, 'jakarta') !== false) {
+            $pool = [
+                1 => [
+                    ['time' => '08:00', 'title' => 'Sarapan Bubur Cikini H.R. Suleman', 'category' => 'food', 'loc' => 'Jl. Cisadane No. 121, Cikini, Menteng, Jakarta Pusat', 'cost' => 35000, 'notes' => 'Menu: Bubur ayam aroma minyak wijen khas dengan kuning telur ayam kampung mentah terbenam panas.'],
+                    ['time' => '09:30', 'title' => 'Kunjungan Cagar Budaya Monas & Museum Nasional', 'category' => 'attraction', 'loc' => 'Kawasan Medan Merdeka Barat No. 12, Gambir, Jakarta Pusat', 'cost' => 25000, 'notes' => 'Menyusuri pelataran Monumen Nasional (Monas), pameran sejarah kemerdekaan RI, dan arca Museum Gajah.'],
+                    ['time' => '12:30', 'title' => 'Makan Siang Nasi Padang Garuda Sabang', 'category' => 'food', 'loc' => 'Jl. H. Agus Salim No. 59, Menteng, Jakarta Pusat', 'cost' => 70000, 'notes' => 'Menu: Ayam pop gurih sambal merah asam manis, rendang daging sapi empuk legit & jus alpukat kental.'],
+                    ['time' => '15:00', 'title' => 'Jelajah Heritage Kawasan Kota Tua & Museum Fatahillah', 'category' => 'attraction', 'loc' => 'Jl. Taman Fatahillah No. 1, Pinangsia, Taman Sari, Jakarta Barat', 'cost' => 15000, 'notes' => 'Bersepeda ontel warna-warni di pelataran Fatahillah, melihat ruang pengadilan era VOC, dan santai sore.'],
+                    ['time' => '18:30', 'title' => 'Makan Malam Seafood & Senja di Pantai Pasir Putih PIK 2', 'category' => 'food', 'loc' => 'Jl. Pantai Indah Kapuk, Kamal Muara, Penjaringan, Jakarta Utara', 'cost' => 110000, 'notes' => 'Menu: Cumi bakar bumbu madu, kepiting saus padang, kelapa muda batok sambil menikmati semilir angin laut.'],
+                ],
+            ];
+        } else {
+            // Curated authentic Indonesian itinerary dynamically mapped to the requested destination
+            $pool = [
+                1 => [
+                    ['time' => '08:00', 'title' => "Sarapan Kuliner Tradisional Legendaris di Pusat {$destination}", 'category' => 'food', 'loc' => "Jl. Sudirman No. 15, Sentra Kuliner Pagi, {$destination}", 'cost' => 35000, 'notes' => "Menu: Sarapan sarat rempah khas {$destination}, sajian hangat teh melati lokal & kudapan tradisional."],
+                    ['time' => '10:00', 'title' => "Eksplorasi Ikon Sejarah & Lanskap Kota {$destination}", 'category' => 'attraction', 'loc' => "Kawasan Alun-Alun & Cagar Budaya Utama, {$destination}", 'cost' => 25000, 'notes' => "Menelusuri sejarah lokal, keunikan arsitektur daerah {$destination}, serta spot foto cagar budaya terawat."],
+                    ['time' => '12:45', 'title' => "Makan Siang Rumah Makan Khas Autentik {$destination}", 'category' => 'food', 'loc' => "Jl. Pemuda No. 45, Sentra Kuliner Tradisional, {$destination}", 'cost' => 55000, 'notes' => "Menu: Lauk utama bumbu rempah warisan leluhur {$destination}, lalapan segar, sambal ulek dadak & es kelapa muda."],
+                    ['time' => '15:15', 'title' => "Wisata Alam & Ruang Terbuka Hijau Rekreasi {$destination}", 'category' => 'activity', 'loc' => "Taman Wisata Alam & Rekreasi Terpadu, {$destination}", 'cost' => 30000, 'notes' => "Berjalan santai di jalur pedestrian asri, menikmati udara segar dan keindahan panorama sekitar {$destination}."],
+                    ['time' => '18:45', 'title' => "Makan Malam & Ngopi Santai di Kafe Nuansa Senja {$destination}", 'category' => 'food', 'loc' => "Jl. Merdeka No. 88, Kawasan Heritage, {$destination}", 'cost' => 50000, 'notes' => "Menu: Sajian makan malam favorit lokal {$destination}, camilan pisang bakar keju aren & seduhan kopi khas nusantara."],
+                ],
+                2 => [
+                    ['time' => '08:30', 'title' => "Sarapan Pagi Menu Favorit Warga Lokal {$destination}", 'category' => 'food', 'loc' => "Jl. Kartini No. 22, {$destination}", 'cost' => 30000, 'notes' => "Menu: Hidangan sarapan kuah rempah gurih hangat komplit dengan telur rebus dan kerupuk renyah."],
+                    ['time' => '10:30', 'title' => "Kunjungan Destinasi Wisata Unggulan & Edukasi {$destination}", 'category' => 'attraction', 'loc' => "Kompleks Wisata Unggulan Daerah, {$destination}", 'cost' => 35000, 'notes' => "Mengenal kekayaan hayati, kerajinan lokal, dan atraksi budaya khas {$destination}."],
+                    ['time' => '13:00', 'title' => "Makan Siang Masakan Nusantara & Ikan Bakar {$destination}", 'category' => 'food', 'loc' => "Jl. Diponegoro No. 10, {$destination}", 'cost' => 60000, 'notes' => "Menu: Ikan bakar bumbu rica/kecap pedas, cah kangkung terasi segar & jus buah musiman."],
+                    ['time' => '15:30', 'title' => "Belanja Oleh-oleh & Kerajinan Tangan Khas {$destination}", 'category' => 'shopping', 'loc' => "Sentra Kerajinan & Pusat Oleh-Oleh Utama, {$destination}", 'cost' => 50000, 'notes' => "Berbelanja cinderamata batik/tenun lokal, makanan ringan khas olahan {$destination} langsung dari perajin."],
+                    ['time' => '19:00', 'title' => "Makan Malam Penutup & Menikmati Suasana Malam {$destination}", 'category' => 'food', 'loc' => "Kawasan Kuliner Malam, Jl. Veteran, {$destination}", 'cost' => 45000, 'notes' => "Menu: Bakmi godhog / nasi goreng arang khas daerah, sate bumbu kacang & wedang jahe hangat."],
                 ],
             ];
         }
@@ -104,18 +141,18 @@ class MockProvider implements LlmProviderInterface
         $worstCases = [
             [
                 'scenario'    => 'Cuaca ekstrem / hujan lebat di area wisata luar ruangan',
-                'impact'      => 'Aktivitas pantai, trekking bukit, atau snorkeling menjadi tidak aman',
-                'backup_plan' => 'Beralih ke kunjungan Museum Blanco Renaissance & Galeri Seni Neka di Ubud yang bertema budaya indoor',
+                'impact'      => 'Aktivitas eksplorasi luar ruangan, jalan santai, atau tur luar ruang terganggu',
+                'backup_plan' => "Beralih ke wisata museum lokal, galeri seni dalam ruangan, atau kafe estetik terdekat di {$destination}",
             ],
             [
-                'scenario'    => 'Kemacetan parah di jalur utama wisata saat sore hari',
-                'impact'      => 'Waktu tempuh molor dan berpotensi terlambat menyaksikan sunset',
-                'backup_plan' => 'Gunakan rute alternatif pedesaan atau singgah santai di kafe panorama terdekat sambil menunggu jam macet mereda',
+                'scenario'    => 'Kemacetan parah di jalur utama transportasi saat jam sibuk sore hari',
+                'impact'      => 'Waktu tempuh molor dan berpotensi terlambat menuju agenda berikutnya',
+                'backup_plan' => "Gunakan rute alternatif atau singgah istirahat di sentra kuliner terdekat sambil menunggu jam sibuk mereda di {$destination}",
             ],
             [
-                'scenario'    => 'Warung makan legendaris kehabisan stok menu favorit',
-                'impact'      => 'Tidak dapat menikmati menu utama yang direncanakan',
-                'backup_plan' => 'Kunjungi warung kuliner autentik cabang terdekat atau pusat jajanan pasar malam tradisional dengan rating tinggi',
+                'scenario'    => 'Rumah makan atau destinasi tujuan kehabisan stok / tiket masuk',
+                'impact'      => 'Tidak dapat menikmati agenda kuliner atau aktivitas utama yang dijadwalkan',
+                'backup_plan' => "Kunjungi opsi kuliner autentik alternatif berjarak dekat dengan rating ulasan tertinggi di sekitar {$destination}",
             ],
         ];
 

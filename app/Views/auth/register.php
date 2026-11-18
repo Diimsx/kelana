@@ -11,10 +11,10 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 
     <!-- Font Awesome -->
-    <link rel="stylesheet" href="/assets/css/fontawesome.min.css">
+    <link rel="stylesheet" href="<?= base_url('assets/css/fontawesome.min.css') ?>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
 
-    <script src="/assets/js/tailwind.js"></script>
+    <script src="<?= base_url('assets/js/tailwind.js') ?>"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -60,7 +60,7 @@
     <!-- ═══════════════════════════════════════════════════ LEFT PANEL — Hero ═══ -->
     <div class="hidden lg:flex lg:w-1/2 xl:w-[55%] relative overflow-hidden">
         <!-- Background Image -->
-        <img src="/img/destinations/labuan-bajo.jpg"
+        <img src="<?= base_url('img/destinations/labuan-bajo.jpg') ?>"
              alt="Labuan Bajo"
              class="absolute inset-0 w-full h-full object-cover">
 
