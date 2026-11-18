@@ -496,9 +496,13 @@
                             <!-- Post Author Header -->
                             <div class="p-5 pb-0 flex justify-between items-center">
                                 <a href="<?= site_url('/u/' . $p['username']) ?>" class="flex items-center gap-3 group">
-                                    <span class="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-xs shadow-sm">
-                                        <?= strtoupper(substr($p['username'], 0, 1)) ?>
-                                    </span>
+                                    <?php if (! empty($p['avatar'])): ?>
+                                        <img src="<?= site_url('/uploads/avatars/' . $p['avatar']) ?>" alt="" class="w-10 h-10 rounded-full object-cover border border-brand-200 shadow-sm flex-shrink-0">
+                                    <?php else: ?>
+                                        <span class="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-xs shadow-sm">
+                                            <?= strtoupper(substr($p['username'], 0, 1)) ?>
+                                        </span>
+                                    <?php endif; ?>
                                     <div>
                                         <h4 class="font-bold text-xs text-ink group-hover:text-brand-600 transition">
                                             <?= esc($p['display_name'] ?? $p['username']) ?>
@@ -626,7 +630,7 @@
                     <?php foreach ($trendingDests as $td): ?>
                         <a href="<?= site_url('/trips/new?destination=' . urlencode($td['name'])) ?>"
                            class="flex items-center gap-3 p-2 rounded-2xl hover:bg-canvas transition group">
-                            <img src="<?= esc($td['photo']) ?>" alt="<?= esc($td['name']) ?>" class="w-10 h-10 rounded-xl object-cover">
+                            <img src="<?= base_url(esc($td['photo'])) ?>" alt="<?= esc($td['name']) ?>" class="w-10 h-10 rounded-xl object-cover">
                             <div class="min-w-0 flex-1">
                                 <p class="text-xs font-bold text-ink group-hover:text-brand-600 truncate transition"><?= esc($td['name']) ?></p>
                                 <p class="text-[10px] text-ink-faint truncate"><?= esc($td['object']) ?></p>

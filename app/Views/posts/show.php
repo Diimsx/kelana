@@ -7,7 +7,40 @@
         : null;
 ?>
 
-<div class="max-w-2xl mx-auto space-y-6">
+<div class="max-w-2xl mx-auto space-y-6" x-data="{
+    likePost(postId, btn) {
+        fetch('<?= site_url('/posts/') ?>' + postId + '/like', {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': document.querySelector('meta[name=X-CSRF-TOKEN]').content
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                let icon = btn.querySelector('i');
+                let countSpan = btn.querySelector('.like-count');
+                countSpan.innerText = data.likes_count;
+                if (data.liked) {
+                    icon.classList.remove('fa-regular', 'text-ink-soft');
+                    icon.classList.add('fa-solid', 'text-rose-500', 'scale-125');
+                    setTimeout(() => icon.classList.remove('scale-125'), 300);
+                } else {
+                    icon.classList.remove('fa-solid', 'text-rose-500');
+                    icon.classList.add('fa-regular', 'text-ink-soft');
+                }
+            }
+        });
+    },
+    copyLink() {
+        navigator.clipboard.writeText(window.location.href).then(() => {
+            this.copied = true;
+            setTimeout(() => this.copied = false, 2000);
+        });
+    },
+    copied: false
+}">
     <a href="<?= site_url('/feed') ?>" class="text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center gap-1.5 transition">
         <i class="fa-solid fa-arrow-left text-[11px]"></i>
         <span>Kembali ke Feed Komunitas</span>
@@ -17,9 +50,13 @@
     <div class="bg-surface rounded-card border border-line shadow-soft overflow-hidden">
         <div class="p-6 flex justify-between items-center border-b border-line/60">
             <a href="<?= site_url('/u/' . $post['username']) ?>" class="flex items-center gap-3 group">
-                <span class="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-sm shadow-soft">
-                    <?= strtoupper(substr($post['username'], 0, 1)) ?>
-                </span>
+                <?php if (! empty($post['avatar'])): ?>
+                    <img src="<?= site_url('/uploads/avatars/' . $post['avatar']) ?>" alt="" class="w-10 h-10 rounded-full object-cover border border-brand-200 shadow-soft flex-shrink-0">
+                <?php else: ?>
+                    <span class="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-sm shadow-soft">
+                        <?= strtoupper(substr($post['username'], 0, 1)) ?>
+                    </span>
+                <?php endif; ?>
                 <div>
                     <h4 class="font-bold text-xs text-ink group-hover:text-brand-600 transition"><?= esc($post['display_name'] ?? $post['username']) ?></h4>
                     <p class="text-[10px] text-ink-faint">@<?= esc($post['username']) ?> &bull; <?= date('d M Y H:i', strtotime($post['created_at'])) ?></p>
@@ -43,7 +80,7 @@
             <div class="relative mx-6 mb-6 rounded-2xl overflow-hidden border border-brand-200/80 shadow-soft">
                 <?php if ($destPhoto): ?>
                     <div class="relative h-28 overflow-hidden">
-                        <img src="<?= esc($destPhoto) ?>" alt="<?= esc($snapshot['trip']['destination']) ?>" class="w-full h-full object-cover">
+                        <img src="<?= base_url(esc($destPhoto)) ?>" alt="<?= esc($snapshot['trip']['destination']) ?>" class="w-full h-full object-cover">
                         <div class="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/40 to-transparent"></div>
                         <div class="absolute bottom-3 left-4 right-4 flex justify-between items-end text-white">
                             <div>
@@ -113,6 +150,56 @@
                 </div>
             </div>
         <?php endif; ?>
+
+        <!-- Action Bar: Like, Comment, Share, Report -->
+        <?php
+            $isLiked = false;
+            $likesCount = 0;
+            $commentsCount = count($comments);
+            $viewerId = auth()->id();
+            // Check if already liked
+            $likeModel = model('App\Models\LikeModel');
+            if ($likeModel) {
+                $isLiked = (bool) $likeModel->where('post_id', $post['id'])->where('user_id', $viewerId)->countAllResults();
+                $likesCount = $likeModel->where('post_id', $post['id'])->countAllResults();
+            }
+        ?>
+        <div class="px-6 py-4 border-t border-line flex items-center justify-between text-xs text-ink-soft">
+            <div class="flex items-center gap-6">
+                <!-- Like Button -->
+                <button type="button" @click="likePost(<?= $post['id'] ?>, $el)"
+                        class="flex items-center gap-1.5 hover:text-rose-500 transition font-bold">
+                    <i class="<?= $isLiked ? 'fa-solid text-rose-500' : 'fa-regular text-ink-soft' ?> fa-heart text-base transition transform"></i>
+                    <span class="like-count"><?= $likesCount ?></span>
+                </button>
+
+                <!-- Comments Count -->
+                <span class="flex items-center gap-1.5 font-bold">
+                    <i class="fa-regular fa-comment text-base text-ink-soft"></i>
+                    <span><?= $commentsCount ?> Komentar</span>
+                </span>
+
+                <!-- Share / Copy Link -->
+                <button type="button" @click="copyLink()"
+                        class="flex items-center gap-1.5 hover:text-brand-600 transition font-bold"
+                        :title="copied ? 'Tautan disalin!' : 'Salin tautan'">
+                    <i class="fa-regular fa-share-from-square text-base"></i>
+                    <span x-text="copied ? 'Tersalin!' : 'Bagikan'"></span>
+                </button>
+            </div>
+
+            <!-- Report Button -->
+            <form action="<?= site_url('/reports') ?>" method="post"
+                  onsubmit="let r = prompt('Alasan melaporkan konten ini:'); if(!r) return false; this.reason.value = r;">
+                <?= csrf_field() ?>
+                <input type="hidden" name="content_type" value="post">
+                <input type="hidden" name="content_id" value="<?= $post['id'] ?>">
+                <input type="hidden" name="reason" value="">
+                <button type="submit" class="text-ink-faint hover:text-amber-600 text-[11px] flex items-center gap-1" title="Laporkan Post">
+                    <i class="fa-regular fa-flag"></i> Laporkan
+                </button>
+            </form>
+        </div>
 
         <!-- Comments Section -->
         <div class="p-6 border-t border-line bg-canvas/60 space-y-4">

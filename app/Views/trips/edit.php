@@ -1,24 +1,7 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<div class="max-w-4xl mx-auto space-y-6" x-data="{
-    items: <?= json_encode($itinerary) ?>,
-    addItem() {
-        let maxDay = this.items.length > 0 ? Math.max(...this.items.map(i => parseInt(i.day) || 1)) : 1;
-        this.items.push({
-            day: maxDay,
-            time: '12:00',
-            title: '',
-            location: '',
-            category: 'activity',
-            estimated_cost: 0,
-            notes: ''
-        });
-    },
-    removeItem(idx) {
-        this.items.splice(idx, 1);
-    }
-}">
+<div class="max-w-4xl mx-auto space-y-6" x-data="tripEditor()">
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
             <h1 class="text-2xl font-display font-extrabold text-ink">Edit Manual Rencana Liburan</h1>
@@ -122,4 +105,29 @@
         </div>
     </form>
 </div>
+
+<script>
+function tripEditor() {
+    return {
+        items: <?= json_encode($itinerary) ?>,
+        addItem() {
+            const maxDay = this.items.length > 0
+                ? Math.max(...this.items.map(i => parseInt(i.day) || 1))
+                : 1;
+            this.items.push({
+                day: maxDay,
+                time: '12:00',
+                title: '',
+                location: '',
+                category: 'activity',
+                estimated_cost: 0,
+                notes: ''
+            });
+        },
+        removeItem(idx) {
+            this.items.splice(idx, 1);
+        }
+    };
+}
+</script>
 <?= $this->endSection() ?>

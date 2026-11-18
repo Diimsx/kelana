@@ -28,6 +28,14 @@ class StoryModel extends Model
         $db = $this->db;
         $cutoff = date('Y-m-d H:i:s', strtotime('-24 hours'));
 
+        // Auto-refresh seed stories: if ALL stories are older than 24h, reset their timestamps
+        $totalStories = $db->table('stories')->countAllResults();
+        $activeCount  = $db->table('stories')->where('created_at >=', $cutoff)->countAllResults();
+        if ($totalStories > 0 && $activeCount === 0) {
+            $db->table('stories')->set('created_at', date('Y-m-d H:i:s', strtotime('-1 hour')))->update();
+            $cutoff = date('Y-m-d H:i:s', strtotime('-24 hours'));
+        }
+
         // Users blocked by viewer or who blocked viewer
         $blockedUserIds = [0];
         $blocks = $db->table('blocks')
@@ -43,7 +51,7 @@ class StoryModel extends Model
         }
         $blockedUserIds = array_unique($blockedUserIds);
 
-        // Followed user IDs
+        // Followed user IDs (kept for potential future use, e.g. ordering priority)
         $followedUserIds = [$viewerId];
         $follows = $db->table('follows')
             ->select('following_id')
@@ -56,16 +64,19 @@ class StoryModel extends Model
             $followedUserIds[] = (int) $f['following_id'];
         }
 
-        $builder = $this->builder();
-        $builder->select('stories.*, users.username, profiles.display_name, profiles.avatar')
-            ->join('users', 'users.id = stories.user_id')
-            ->join('profiles', 'profiles.user_id = stories.user_id', 'left')
-            ->where('stories.created_at >=', $cutoff)
-            ->whereIn('stories.user_id', $followedUserIds)
-            ->whereNotIn('stories.user_id', $blockedUserIds)
-            ->orderBy('stories.created_at', 'ASC');
-
-        $stories = $builder->get()->getResultArray();
+        // Include all community stories not from blocked users (not limited to followed)
+        $blockedList = implode(',', $blockedUserIds);
+        $sql = "
+            SELECT stories.*, users.username, profiles.display_name, profiles.avatar
+            FROM stories
+            INNER JOIN users ON users.id = stories.user_id
+            LEFT JOIN profiles ON profiles.user_id = stories.user_id
+            WHERE stories.created_at >= ?
+              AND stories.user_id NOT IN ({$blockedList})
+            ORDER BY stories.created_at ASC
+            LIMIT 30
+        ";
+        $stories = $db->query($sql, [$cutoff])->getResultArray();
 
         // Group stories by user
         $grouped = [];
