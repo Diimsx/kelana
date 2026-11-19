@@ -15,6 +15,10 @@ $routes->get('/trips/share/(:segment)', 'TripController::shareView/$1');
 // Shield Auth Routes (register, login, logout, etc.)
 service('auth')->routes($routes);
 
+// Google OAuth 2.0 Single Sign-On
+$routes->get('/auth/google', 'GoogleAuthController::redirect');
+$routes->get('/auth/google/callback', 'GoogleAuthController::callback');
+
 // Static Uploads Serving
 $routes->get('/uploads/posts/(:segment)', 'PostController::photo/$1');
 $routes->get('/uploads/avatars/(:segment)', 'ProfileController::avatar/$1');
