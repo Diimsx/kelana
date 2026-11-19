@@ -1,0 +1,13 @@
+# Ignore local dev files when deploying to Railway
+.env
+.env.testing
+writable/cache/*
+writable/logs/*
+writable/session/*
+writable/uploads/*
+!writable/uploads/.gitkeep
+node_modules/
+.git/
+tests/
+phpunit.dist.xml
+*.local
