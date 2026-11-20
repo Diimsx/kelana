@@ -14,6 +14,10 @@ class MessageModel extends Model
         'sender_id',
         'receiver_id',
         'body',
+        'attachment_type',
+        'attachment_path',
+        'attachment_name',
+        'attachment_size',
         'is_read',
         'created_at',
     ];

@@ -27,42 +27,80 @@
             }
         });
     },
+    storyGroups: <?= json_encode($storyGroups ?? []) ?>,
     storyModal: false,
     currentStories: [],
     currentStoryIdx: 0,
     currentUser: '',
+    currentUserAvatar: '',
     storyTimer: null,
+    isMuted: true,
+    videoProgress: 0,
     
-    openStory(group) {
+    openStoryGroup(idx) {
+        const group = this.storyGroups[idx];
+        if (!group || !group.stories || group.stories.length === 0) return;
         this.currentStories = group.stories;
-        this.currentUser = group.display_name;
+        this.currentUser = group.display_name || group.username;
+        this.currentUserAvatar = group.avatar || '';
         this.currentStoryIdx = 0;
         this.storyModal = true;
-        this.startStoryProgress();
+        this.isMuted = true;
+        this.startStory();
     },
-    startStoryProgress() {
+    startStory() {
         clearInterval(this.storyTimer);
-        this.storyTimer = setTimeout(() => {
-            this.nextStory();
-        }, 4500);
+        this.videoProgress = 0;
+        const s = this.currentStories[this.currentStoryIdx];
+        if (!s) return;
+        
+        if (s.media_type === 'video') {
+            this.$nextTick(() => {
+                const vid = this.$refs.storyVideo;
+                if (vid) {
+                    vid.currentTime = 0;
+                    vid.muted = this.isMuted;
+                    vid.play().catch(() => {});
+                }
+            });
+        } else {
+            this.storyTimer = setTimeout(() => {
+                this.nextStory();
+            }, 4500);
+        }
     },
     nextStory() {
+        clearInterval(this.storyTimer);
         if (this.currentStoryIdx < this.currentStories.length - 1) {
             this.currentStoryIdx++;
-            this.startStoryProgress();
+            this.startStory();
         } else {
             this.closeStory();
         }
     },
     prevStory() {
+        clearInterval(this.storyTimer);
         if (this.currentStoryIdx > 0) {
             this.currentStoryIdx--;
-            this.startStoryProgress();
+            this.startStory();
         }
     },
     closeStory() {
         clearInterval(this.storyTimer);
+        const vid = this.$refs.storyVideo;
+        if (vid) { vid.pause(); }
         this.storyModal = false;
+    },
+    toggleMute() {
+        this.isMuted = !this.isMuted;
+        const vid = this.$refs.storyVideo;
+        if (vid) { vid.muted = this.isMuted; }
+    },
+    onVideoTimeUpdate(e) {
+        const vid = e.target;
+        if (vid && vid.duration) {
+            this.videoProgress = (vid.currentTime / vid.duration) * 100;
+        }
     }
 }">
 
@@ -88,7 +126,13 @@
                         <div x-show="showForm" x-transition x-cloak 
                              class="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
                              @click.outside="showForm = false">
-                            <div class="bg-surface rounded-card border border-line p-6 max-w-sm w-full shadow-lift space-y-4" @click.stop>
+                            <div class="bg-surface rounded-card border border-line p-6 max-w-sm w-full shadow-lift space-y-4" @click.stop
+                                 x-data="{ previewUrl: null, isVideo: false, handleFile(e) {
+                                     const f = e.target.files[0];
+                                     if(!f) { this.previewUrl = null; return; }
+                                     this.isVideo = f.type.startsWith('video/');
+                                     this.previewUrl = URL.createObjectURL(f);
+                                 }}">
                                 <div class="flex justify-between items-center border-b border-line pb-2">
                                     <h4 class="font-display font-bold text-sm text-ink">Unggah Story (Aktif 24 Jam)</h4>
                                     <button type="button" @click="showForm = false" class="text-ink-faint hover:text-ink text-lg">&times;</button>
@@ -96,15 +140,28 @@
                                 <form action="<?= site_url('/stories') ?>" method="post" enctype="multipart/form-data" class="space-y-3">
                                     <?= csrf_field() ?>
                                     <div>
-                                        <label class="block text-xs font-bold text-ink mb-1">Pilih Foto (JPG/PNG/WEBP maks 2MB)</label>
-                                        <input type="file" name="photo" accept="image/*" required 
-                                               class="w-full text-xs text-ink file:mr-2 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100">
+                                        <label class="block text-xs font-bold text-ink mb-1">Pilih Foto atau Video (Maks 50MB)</label>
+                                        <input type="file" name="photo" accept="image/*,video/*" required @change="handleFile($event)"
+                                               class="w-full text-xs text-ink file:mr-2 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 cursor-pointer">
                                     </div>
+
+                                    <!-- Media Preview -->
+                                    <template x-if="previewUrl">
+                                        <div class="relative rounded-xl overflow-hidden bg-black max-h-48 aspect-[9/16] mx-auto flex items-center justify-center">
+                                            <template x-if="isVideo">
+                                                <video :src="previewUrl" class="w-full h-full object-cover" controls autoplay muted playsinline></video>
+                                            </template>
+                                            <template x-if="!isVideo">
+                                                <img :src="previewUrl" class="w-full h-full object-cover" alt="Preview">
+                                            </template>
+                                        </div>
+                                    </template>
+
                                     <div>
                                         <input type="text" name="caption" placeholder="Tuliskan catatan singkat..." maxlength="200"
                                                class="w-full px-3 py-2 bg-canvas border border-line rounded-field text-xs text-ink">
                                     </div>
-                                    <button type="submit" class="w-full py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold rounded-full shadow-sm">
+                                    <button type="submit" class="w-full py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold rounded-full shadow-sm cursor-pointer">
                                         Bagikan Sekarang
                                     </button>
                                 </form>
@@ -114,13 +171,13 @@
 
                     <!-- Story Circles -->
                     <?php if (! empty($storyGroups)): ?>
-                        <?php foreach ($storyGroups as $group): ?>
+                        <?php foreach ($storyGroups as $idx => $group): ?>
                             <div class="flex flex-col items-center gap-1.5 flex-shrink-0 cursor-pointer group"
-                                 @click='openStory(<?= json_encode($group) ?>)'>
+                                 @click="openStoryGroup(<?= $idx ?>)">
                                 <div class="w-16 h-16 rounded-full p-0.5 bg-gradient-to-tr from-brand-500 via-amber-400 to-brand-600 shadow-sm group-hover:scale-105 transition">
-                                    <div class="w-full h-full rounded-full bg-surface p-0.5">
+                                    <div class="w-full h-full rounded-full bg-surface p-0.5 overflow-hidden">
                                         <?php if (! empty($group['avatar'])): ?>
-                                            <img src="<?= site_url('/uploads/avatars/' . $group['avatar']) ?>" class="w-full h-full rounded-full object-cover" alt="">
+                                            <img src="<?= str_starts_with($group['avatar'], 'http') ? esc($group['avatar']) : site_url('/uploads/avatars/' . $group['avatar']) ?>" class="w-full h-full rounded-full object-cover" alt="">
                                         <?php else: ?>
                                             <span class="w-full h-full rounded-full bg-brand-50 text-brand-700 flex items-center justify-center font-bold text-sm">
                                                 <?= strtoupper(substr($group['username'], 0, 1)) ?>
@@ -384,23 +441,60 @@
 
                     <!-- Collapsible Post Form -->
                     <form x-show="openForm" x-cloak action="<?= site_url('/posts') ?>" method="post" enctype="multipart/form-data" 
-                          class="mt-4 pt-4 border-t border-line space-y-3" x-transition>
+                          class="mt-4 pt-4 border-t border-line space-y-3" x-transition
+                          x-data="{
+                              selectedMedia: [],
+                              onSelectMedia(e) {
+                                  this.selectedMedia = Array.from(e.target.files).slice(0, 10);
+                              },
+                              clearMedia() {
+                                  this.selectedMedia = [];
+                                  const inp = document.getElementById('feed-media-input');
+                                  if (inp) inp.value = '';
+                              }
+                          }">
                         <?= csrf_field() ?>
                         <textarea name="caption" rows="3" placeholder="Tuliskan pengalaman atau tips liburan Anda..."
                                   class="w-full p-3.5 bg-canvas text-xs rounded-field border border-line focus:ring-2 focus:ring-brand-500 text-ink"></textarea>
 
+                        <!-- Selected Media Previews (Carousel preview) -->
+                        <div x-show="selectedMedia.length > 0" x-cloak class="p-3 rounded-2xl bg-canvas border border-line space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-ink"
+                                      x-text="selectedMedia.length > 1 ? selectedMedia.length + ' Media Terpilih (Carousel Instagram)' : (selectedMedia[0]?.type.startsWith('video/') ? '1 Video Terpilih' : '1 Foto Terpilih')"></span>
+                                <button type="button" @click="clearMedia()" class="text-xs text-danger-500 hover:underline font-semibold cursor-pointer">
+                                    Hapus
+                                </button>
+                            </div>
+                            <div class="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
+                                <template x-for="(f, idx) in selectedMedia" :key="idx">
+                                    <div class="w-16 h-16 rounded-xl overflow-hidden bg-surface border border-line flex-shrink-0 flex items-center justify-center relative shadow-2xs">
+                                        <template x-if="f.type.startsWith('image/')">
+                                            <img :src="URL.createObjectURL(f)" class="w-full h-full object-cover">
+                                        </template>
+                                        <template x-if="f.type.startsWith('video/')">
+                                            <div class="w-full h-full bg-ink text-white flex flex-col items-center justify-center text-[10px] gap-1">
+                                                <i class="fa-solid fa-video text-brand-400"></i>
+                                                <span class="text-[9px]">Video</span>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
                         <div class="flex items-center justify-between flex-wrap gap-2">
                             <label class="flex items-center gap-1.5 text-xs text-ink-soft hover:text-brand-600 cursor-pointer font-bold">
-                                <i class="fa-regular fa-image text-base text-brand-500"></i>
-                                <span>Tambah Foto (Maks 2MB)</span>
-                                <input type="file" name="photo" accept="image/*" class="hidden">
+                                <i class="fa-solid fa-photo-film text-base text-brand-500"></i>
+                                <span>Tambah Foto (Carousel) / Video</span>
+                                <input type="file" id="feed-media-input" name="media[]" multiple accept="image/*,video/*" class="hidden" @change="onSelectMedia($event)">
                             </label>
 
                             <div class="flex items-center gap-2">
-                                <button type="button" @click="openForm = false" class="px-4 py-2 text-xs font-bold text-ink-soft hover:text-ink">
+                                <button type="button" @click="openForm = false; clearMedia()" class="px-4 py-2 text-xs font-bold text-ink-soft hover:text-ink cursor-pointer">
                                     Batal
                                 </button>
-                                <button type="submit" class="px-6 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-full shadow-lift transition">
+                                <button type="submit" class="px-6 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-full shadow-lift transition cursor-pointer">
                                     Posting
                                 </button>
                             </div>
@@ -528,11 +622,61 @@
                                 </div>
                             <?php endif; ?>
 
-                            <!-- Photo if present -->
-                            <?php if (! empty($p['photo'])): ?>
-                                <div class="bg-canvas max-h-96 overflow-hidden flex items-center justify-center border-y border-line">
-                                    <img src="<?= site_url('/uploads/posts/' . $p['photo']) ?>" alt="Foto Post" class="w-full object-cover">
-                                </div>
+                            <!-- Media (Carousel / Single Image / Video) -->
+                            <?php
+                                $media = $p['media'] ?? [];
+                                // Fallback to legacy single photo
+                                if (empty($media) && ! empty($p['photo'])) {
+                                    $media = [['media_path' => $p['photo'], 'media_type' => 'image']];
+                                }
+                            ?>
+                            <?php if (! empty($media)): ?>
+                                <?php if (count($media) === 1): ?>
+                                    <?php $m = $media[0]; ?>
+                                    <div class="bg-canvas max-h-[32rem] overflow-hidden flex items-center justify-center border-y border-line">
+                                        <?php if ($m['media_type'] === 'video'): ?>
+                                            <video src="<?= site_url('/uploads/posts/' . $m['media_path']) ?>" controls playsinline preload="metadata" class="w-full max-h-[32rem] object-contain bg-black"></video>
+                                        <?php else: ?>
+                                            <img src="<?= site_url('/uploads/posts/' . $m['media_path']) ?>" alt="Foto Post" class="w-full object-cover cursor-pointer" @click="window.open('<?= site_url('/uploads/posts/' . $m['media_path']) ?>', '_blank')">
+                                        <?php endif; ?>
+                                    </div>
+                                <?php else: ?>
+                                    <!-- Carousel -->
+                                    <div class="relative border-y border-line" x-data="{ slide: 0, total: <?= count($media) ?> }">
+                                        <div class="overflow-hidden">
+                                            <div class="flex transition-transform duration-300 ease-out" :style="'transform: translateX(-' + (slide * 100) + '%)'">
+                                                <?php foreach ($media as $m): ?>
+                                                    <div class="w-full flex-shrink-0 bg-canvas flex items-center justify-center max-h-[32rem]">
+                                                        <?php if ($m['media_type'] === 'video'): ?>
+                                                            <video src="<?= site_url('/uploads/posts/' . $m['media_path']) ?>" controls playsinline preload="metadata" class="w-full max-h-[32rem] object-contain bg-black"></video>
+                                                        <?php else: ?>
+                                                            <img src="<?= site_url('/uploads/posts/' . $m['media_path']) ?>" alt="Foto" class="w-full object-cover">
+                                                        <?php endif; ?>
+                                                    </div>
+                                                <?php endforeach; ?>
+                                            </div>
+                                        </div>
+                                        <!-- Prev/Next Arrows -->
+                                        <template x-if="total > 1">
+                                            <div>
+                                                <button x-show="slide > 0" @click="slide--" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center text-xs z-10 backdrop-blur-sm">
+                                                    <i class="fa-solid fa-chevron-left"></i>
+                                                </button>
+                                                <button x-show="slide < total - 1" @click="slide++" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center text-xs z-10 backdrop-blur-sm">
+                                                    <i class="fa-solid fa-chevron-right"></i>
+                                                </button>
+                                            </div>
+                                        </template>
+                                        <!-- Dot Indicators -->
+                                        <template x-if="total > 1">
+                                            <div class="absolute bottom-3 inset-x-0 flex justify-center gap-1.5 z-10">
+                                                <template x-for="(_, i) in total" :key="i">
+                                                    <button @click="slide = i" class="w-1.5 h-1.5 rounded-full transition-all" :class="slide === i ? 'bg-white w-4' : 'bg-white/50'"></button>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </div>
+                                <?php endif; ?>
                             <?php endif; ?>
 
                             <!-- Itinerary Snapshot Card -->
@@ -730,12 +874,13 @@
 
         <template x-if="currentStories.length > 0">
             <div class="rounded-card overflow-hidden bg-ink shadow-2xl relative">
-                <!-- Progress Bars (4.5s per story) -->
+                <!-- Progress Bars -->
                 <div class="flex gap-1 p-3 absolute top-0 inset-x-0 z-20">
                     <template x-for="(s, i) in currentStories" :key="i">
                         <div class="flex-1 h-1 rounded-full bg-white/30 overflow-hidden">
                             <div class="h-full bg-white transition-all"
-                                 :class="i < currentStoryIdx ? 'w-full' : (i === currentStoryIdx ? 'w-full animate-shimmer' : 'w-0')"></div>
+                                 :style="i < currentStoryIdx ? 'width:100%' : (i === currentStoryIdx ? (currentStories[currentStoryIdx]?.media_type === 'video' ? 'width:' + videoProgress + '%' : '') : 'width:0%')"
+                                 :class="i === currentStoryIdx && currentStories[currentStoryIdx]?.media_type !== 'video' ? 'w-full animate-shimmer' : ''"></div>
                         </div>
                     </template>
                 </div>
@@ -750,10 +895,28 @@
                     </div>
                 </div>
 
-                <!-- Story Image Preview -->
+                <!-- Story Media (Image or Video) -->
                 <div class="relative aspect-[9/16] max-h-[75vh] bg-black flex items-center justify-center overflow-hidden">
-                    <img :src="'<?= site_url('/stories/photo/') ?>' + currentStories[currentStoryIdx]?.photo"
-                         class="w-full h-full object-cover transition-transform duration-5000 scale-105" alt="Story">
+                    <template x-if="currentStories[currentStoryIdx]?.media_type === 'video'">
+                        <video x-ref="storyVideo"
+                               :src="'<?= site_url('/stories/photo/') ?>' + currentStories[currentStoryIdx]?.photo"
+                               class="w-full h-full object-cover"
+                               playsinline
+                               :muted="isMuted"
+                               @ended="nextStory()"
+                               @timeupdate="onVideoTimeUpdate($event)"></video>
+                    </template>
+                    <template x-if="currentStories[currentStoryIdx]?.media_type !== 'video'">
+                        <img :src="'<?= site_url('/stories/photo/') ?>' + currentStories[currentStoryIdx]?.photo"
+                             class="w-full h-full object-cover transition-transform duration-5000 scale-105" alt="Story">
+                    </template>
+
+                    <!-- Mute/Unmute Toggle (video only) -->
+                    <template x-if="currentStories[currentStoryIdx]?.media_type === 'video'">
+                        <button @click="toggleMute()" class="absolute bottom-20 right-4 w-9 h-9 rounded-full bg-black/50 backdrop-blur-sm text-white flex items-center justify-center text-sm z-20 hover:bg-black/70 transition">
+                            <i :class="isMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high'"></i>
+                        </button>
+                    </template>
 
                     <!-- Tap navigation areas -->
                     <div @click="prevStory()" class="absolute left-0 top-0 w-1/3 h-full cursor-pointer z-10"></div>

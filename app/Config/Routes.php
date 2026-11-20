@@ -23,6 +23,7 @@ $routes->get('/auth/google/callback', 'GoogleAuthController::callback');
 $routes->get('/uploads/posts/(:segment)', 'PostController::photo/$1');
 $routes->get('/uploads/avatars/(:segment)', 'ProfileController::avatar/$1');
 $routes->get('/stories/photo/(:segment)', 'StoryController::photo/$1');
+$routes->get('/messages/attachment/(:segment)', 'MessageController::attachment/$1');
 
 // Sanction & Appeals (Accessible even if suspended)
 $routes->group('', ['filter' => 'session'], static function ($routes) {

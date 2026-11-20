@@ -37,6 +37,31 @@ class FeedController extends BaseController
             if (! empty($search)) {
                 $matchedUsers = $profileModel->searchUsers($search, $userId, 6);
             }
+
+            if (! empty($posts)) {
+                $postMediaModel = new \App\Models\PostMediaModel();
+                $postIds = array_column($posts, 'id');
+                $mediaMap = $postMediaModel->getMediaGroupedByPosts($postIds);
+                foreach ($posts as &$post) {
+                    $pid = (int) $post['id'];
+                    if (isset($mediaMap[$pid]) && ! empty($mediaMap[$pid])) {
+                        $post['media'] = $mediaMap[$pid];
+                    } elseif (! empty($post['photo'])) {
+                        $ext = strtolower(pathinfo($post['photo'], PATHINFO_EXTENSION));
+                        $type = in_array($ext, ['mp4', 'webm', 'mov', 'm4v'], true) ? 'video' : 'image';
+                        $post['media'] = [
+                            [
+                                'media_type' => $type,
+                                'media_path' => $post['photo'],
+                                'sort_order' => 0,
+                            ],
+                        ];
+                    } else {
+                        $post['media'] = [];
+                    }
+                }
+                unset($post);
+            }
         }
 
         $profile = $profileModel->getByUserId($userId);

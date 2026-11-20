@@ -72,26 +72,73 @@ class PostController extends BaseController
             }
         }
 
-        // 2. If uploading photo
-        $photoFile = $this->request->getFile('photo');
-        if ($photoFile && $photoFile->isValid() && ! $photoFile->hasMoved()) {
-            $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
-            if (! in_array($photoFile->getMimeType(), $allowedMimes, true) || $photoFile->getSizeByUnit('mb') > 2) {
-                return redirect()->back()->with('error', 'Upload foto gagal: hanya file JPG, PNG, WEBP maksimal 2MB.');
+        // 2. If uploading media (carousel photos / video)
+        $uploadedMedia = [];
+        $files = $this->request->getFiles();
+
+        $mediaFiles = [];
+        if (isset($files['media'])) {
+            if (is_array($files['media'])) {
+                $mediaFiles = $files['media'];
+            } else {
+                $mediaFiles = [$files['media']];
             }
-            $photoName = $photoFile->getRandomName();
-            $uploadPath = WRITEPATH . 'uploads/posts/';
-            if (! is_dir($uploadPath)) {
-                @mkdir($uploadPath, 0777, true);
-            }
-            $photoFile->move($uploadPath, $photoName);
+        } elseif (isset($files['photo'])) {
+            $mediaFiles = [$files['photo']];
         }
+
+        $allowedImageMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        $allowedVideoMimes = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v'];
+
+        $uploadPath = WRITEPATH . 'uploads/posts/';
+        if (! is_dir($uploadPath)) {
+            @mkdir($uploadPath, 0777, true);
+        }
+
+        $sortOrder = 0;
+        foreach ($mediaFiles as $file) {
+            if (! $file || ! $file->isValid() || $file->hasMoved()) {
+                continue;
+            }
+
+            if ($sortOrder >= 10) {
+                break; // Limit carousel to max 10 items
+            }
+
+            $mime = $file->getMimeType();
+            $ext = strtolower($file->getClientExtension());
+            $isVideo = str_starts_with($mime, 'video/') || in_array($ext, ['mp4', 'webm', 'mov', 'm4v'], true);
+
+            if ($isVideo) {
+                if ($file->getSizeByUnit('mb') > 50) {
+                    return redirect()->back()->with('error', 'Ukuran video maksimal 50MB.');
+                }
+                $type = 'video';
+            } else {
+                if (! in_array($mime, $allowedImageMimes, true) || $file->getSizeByUnit('mb') > 10) {
+                    return redirect()->back()->with('error', 'Format gambar tidak didukung atau ukuran melebihi 10MB.');
+                }
+                $type = 'image';
+            }
+
+            $fileName = $file->getRandomName();
+            $file->move($uploadPath, $fileName);
+
+            $uploadedMedia[] = [
+                'media_type' => $type,
+                'media_path' => $fileName,
+                'sort_order' => $sortOrder++,
+                'created_at' => date('Y-m-d H:i:s'),
+            ];
+        }
+
+        $photoName = ! empty($uploadedMedia) ? $uploadedMedia[0]['media_path'] : null;
 
         if (empty($caption) && empty($tripSnapshot) && empty($photoName)) {
             return redirect()->back()->with('error', 'Post tidak boleh kosong.');
         }
 
-        $this->postModel->insert([
+        $postId = $this->postModel->insert([
             'user_id'       => $userId,
             'caption'       => $caption,
             'photo'         => $photoName,
@@ -99,6 +146,14 @@ class PostController extends BaseController
             'hide_budget'   => $hideBudget,
             'hide_dates'    => $hideDates,
         ]);
+
+        if ($postId && ! empty($uploadedMedia)) {
+            $postMediaModel = new \App\Models\PostMediaModel();
+            foreach ($uploadedMedia as $m) {
+                $m['post_id'] = $postId;
+                $postMediaModel->insert($m);
+            }
+        }
 
         return redirect()->to('/feed')->with('message', 'Post berhasil dibagikan ke Feed.');
     }
@@ -117,6 +172,21 @@ class PostController extends BaseController
 
         $comments = $this->commentModel->getForPost($id);
         $snapshot = ! empty($post['trip_snapshot']) ? json_decode($post['trip_snapshot'], true) : null;
+
+        $postMediaModel = new \App\Models\PostMediaModel();
+        $media = $postMediaModel->getByPostId($id);
+        if (empty($media) && ! empty($post['photo'])) {
+            $ext = strtolower(pathinfo($post['photo'], PATHINFO_EXTENSION));
+            $type = in_array($ext, ['mp4', 'webm', 'mov', 'm4v'], true) ? 'video' : 'image';
+            $media = [
+                [
+                    'media_type' => $type,
+                    'media_path' => $post['photo'],
+                    'sort_order' => 0,
+                ],
+            ];
+        }
+        $post['media'] = $media;
 
         return view('posts/show', [
             'title'    => 'Post oleh ' . esc($post['display_name'] ?? $post['username']) . ' - KELANA',
@@ -356,7 +426,7 @@ class PostController extends BaseController
     }
 
     /**
-     * Secure image serving from writable/uploads/posts/.
+     * Secure image and video serving from writable/uploads/posts/.
      */
     public function photo(string $filename)
     {
@@ -364,12 +434,25 @@ class PostController extends BaseController
         $filePath = WRITEPATH . 'uploads/posts/' . $safeFile;
 
         if (! is_file($filePath)) {
-            throw PageNotFoundException::forPageNotFound('Gambar tidak ditemukan.');
+            throw PageNotFoundException::forPageNotFound('Gambar/video tidak ditemukan.');
         }
 
-        $mime = mime_content_type($filePath);
+        $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
+        if ($ext === 'mp4') {
+            $mime = 'video/mp4';
+        } elseif ($ext === 'webm') {
+            $mime = 'video/webm';
+        } elseif ($ext === 'mov') {
+            $mime = 'video/quicktime';
+        } else {
+            $mime = mime_content_type($filePath);
+        }
+
+        $size = filesize($filePath);
         return $this->response
             ->setHeader('Content-Type', $mime)
+            ->setHeader('Content-Length', (string) $size)
+            ->setHeader('Accept-Ranges', 'bytes')
             ->setBody(file_get_contents($filePath));
     }
 }

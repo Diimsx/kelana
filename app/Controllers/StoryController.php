@@ -24,12 +24,26 @@ class StoryController extends BaseController
 
         $photoFile = $this->request->getFile('photo');
         if (! $photoFile || ! $photoFile->isValid() || $photoFile->hasMoved()) {
-            return redirect()->back()->with('error', 'Silakan pilih foto untuk story Anda.');
+            return redirect()->back()->with('error', 'Silakan pilih foto atau video untuk story Anda.');
         }
 
-        $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
-        if (! in_array($photoFile->getMimeType(), $allowedMimes, true) || $photoFile->getSizeByUnit('mb') > 2) {
-            return redirect()->back()->with('error', 'Format foto tidak valid. Hanya JPG, PNG, WEBP maksimal 2MB.');
+        $allowedImageMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        $allowedVideoMimes = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v', 'video/3gpp'];
+
+        $mime = $photoFile->getMimeType();
+        $ext = strtolower($photoFile->getClientExtension());
+        $isVideo = str_starts_with($mime, 'video/') || in_array($ext, ['mp4', 'webm', 'mov', 'm4v', '3gp'], true);
+
+        if ($isVideo) {
+            if ($photoFile->getSizeByUnit('mb') > 50) {
+                return redirect()->back()->with('error', 'Ukuran video story maksimal 50MB.');
+            }
+            $mediaType = 'video';
+        } else {
+            if (! in_array($mime, $allowedImageMimes, true) || $photoFile->getSizeByUnit('mb') > 10) {
+                return redirect()->back()->with('error', 'Format file tidak valid. Unggah foto (JPG, PNG, WEBP maks 10MB) atau video (MP4, WEBM, MOV maks 50MB).');
+            }
+            $mediaType = 'image';
         }
 
         $photoName = $photoFile->getRandomName();
@@ -43,6 +57,7 @@ class StoryController extends BaseController
         $this->storyModel->insert([
             'user_id'    => $userId,
             'photo'      => $photoName,
+            'media_type' => $mediaType,
             'caption'    => mb_substr($caption, 0, 200),
             'created_at' => date('Y-m-d H:i:s'),
         ]);
@@ -96,15 +111,16 @@ class StoryController extends BaseController
             'user_id'      => $story['user_id'],
             'username'     => $story['username'],
             'display_name' => $story['display_name'] ?: $story['username'],
-            'avatar_url'   => $story['avatar'] ? base_url('uploads/avatars/' . $story['avatar']) : null,
+            'avatar_url'   => $story['avatar'] ? (str_starts_with($story['avatar'], 'http') ? $story['avatar'] : base_url('uploads/avatars/' . $story['avatar'])) : null,
             'photo_url'    => base_url('stories/photo/' . $story['photo']),
+            'media_type'   => $story['media_type'] ?? 'image',
             'caption'      => esc($story['caption']),
             'created_at'   => $story['created_at'],
         ]);
     }
 
     /**
-     * Secure photo serving from writable/uploads/stories/.
+     * Secure photo/video serving from writable/uploads/stories/.
      */
     public function photo(string $filename)
     {
@@ -112,12 +128,25 @@ class StoryController extends BaseController
         $filePath = WRITEPATH . 'uploads/stories/' . $safeFile;
 
         if (! is_file($filePath)) {
-            throw PageNotFoundException::forPageNotFound('Foto story tidak ditemukan.');
+            throw PageNotFoundException::forPageNotFound('Media story tidak ditemukan.');
         }
 
-        $mime = mime_content_type($filePath);
+        $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
+        if ($ext === 'mp4') {
+            $mime = 'video/mp4';
+        } elseif ($ext === 'webm') {
+            $mime = 'video/webm';
+        } elseif ($ext === 'mov') {
+            $mime = 'video/quicktime';
+        } else {
+            $mime = mime_content_type($filePath);
+        }
+
+        $size = filesize($filePath);
         return $this->response
             ->setHeader('Content-Type', $mime)
+            ->setHeader('Content-Length', (string) $size)
+            ->setHeader('Accept-Ranges', 'bytes')
             ->setBody(file_get_contents($filePath));
     }
 }

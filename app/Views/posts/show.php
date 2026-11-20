@@ -70,10 +70,57 @@
             </div>
         <?php endif; ?>
 
-        <?php if (! empty($post['photo'])): ?>
-            <div class="bg-canvas max-h-96 overflow-hidden flex items-center justify-center border-y border-line">
-                <img src="<?= site_url('/uploads/posts/' . $post['photo']) ?>" alt="Foto Post" class="w-full object-cover">
-            </div>
+        <?php
+            $media = $post['media'] ?? [];
+            if (empty($media) && ! empty($post['photo'])) {
+                $media = [['media_path' => $post['photo'], 'media_type' => 'image']];
+            }
+        ?>
+        <?php if (! empty($media)): ?>
+            <?php if (count($media) === 1): ?>
+                <?php $m = $media[0]; ?>
+                <div class="bg-canvas max-h-[36rem] overflow-hidden flex items-center justify-center border-y border-line">
+                    <?php if ($m['media_type'] === 'video'): ?>
+                        <video src="<?= site_url('/uploads/posts/' . $m['media_path']) ?>" controls playsinline preload="metadata" class="w-full max-h-[36rem] object-contain bg-black"></video>
+                    <?php else: ?>
+                        <img src="<?= site_url('/uploads/posts/' . $m['media_path']) ?>" alt="Foto Post" class="w-full object-cover">
+                    <?php endif; ?>
+                </div>
+            <?php else: ?>
+                <!-- Carousel -->
+                <div class="relative border-y border-line" x-data="{ slide: 0, total: <?= count($media) ?> }">
+                    <div class="overflow-hidden">
+                        <div class="flex transition-transform duration-300 ease-out" :style="'transform: translateX(-' + (slide * 100) + '%)'">
+                            <?php foreach ($media as $m): ?>
+                                <div class="w-full flex-shrink-0 bg-canvas flex items-center justify-center max-h-[36rem]">
+                                    <?php if ($m['media_type'] === 'video'): ?>
+                                        <video src="<?= site_url('/uploads/posts/' . $m['media_path']) ?>" controls playsinline preload="metadata" class="w-full max-h-[36rem] object-contain bg-black"></video>
+                                    <?php else: ?>
+                                        <img src="<?= site_url('/uploads/posts/' . $m['media_path']) ?>" alt="Foto" class="w-full object-cover">
+                                    <?php endif; ?>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <template x-if="total > 1">
+                        <div>
+                            <button x-show="slide > 0" @click="slide--" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center text-xs z-10 backdrop-blur-sm">
+                                <i class="fa-solid fa-chevron-left"></i>
+                            </button>
+                            <button x-show="slide < total - 1" @click="slide++" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center text-xs z-10 backdrop-blur-sm">
+                                <i class="fa-solid fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </template>
+                    <template x-if="total > 1">
+                        <div class="absolute bottom-3 inset-x-0 flex justify-center gap-1.5 z-10">
+                            <template x-for="(_, i) in total" :key="i">
+                                <button @click="slide = i" class="w-1.5 h-1.5 rounded-full transition-all" :class="slide === i ? 'bg-white w-4' : 'bg-white/50'"></button>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+            <?php endif; ?>
         <?php endif; ?>
 
         <?php if ($snapshot && ! empty($snapshot['trip'])): ?>

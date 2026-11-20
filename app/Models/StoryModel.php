@@ -13,6 +13,7 @@ class StoryModel extends Model
     protected $allowedFields    = [
         'user_id',
         'photo',
+        'media_type',
         'caption',
         'created_at',
     ];
@@ -95,6 +96,7 @@ class StoryModel extends Model
             $grouped[$uid]['stories'][] = [
                 'id'         => (int) $story['id'],
                 'photo'      => $story['photo'],
+                'media_type' => $story['media_type'] ?? 'image',
                 'caption'    => $story['caption'],
                 'created_at' => $story['created_at'],
                 'time_ago'   => $this->formatTimeAgo($story['created_at']),

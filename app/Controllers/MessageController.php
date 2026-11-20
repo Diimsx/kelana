@@ -88,20 +88,12 @@ class MessageController extends BaseController
     }
 
     /**
-     * Send direct message to contact.
+     * Send direct message to contact with optional attachments (photo, video, document, voice note).
      */
     public function send(int $contactId)
     {
         $userId = auth()->id();
         $body = trim((string) $this->request->getPost('body'));
-
-        if (empty($body)) {
-            return redirect()->back()->with('error', 'Pesan tidak boleh kosong.');
-        }
-
-        if (mb_strlen($body) > 1000) {
-            return redirect()->back()->with('error', 'Pesan maksimal 1000 karakter.');
-        }
 
         $check = $this->messageModel->canMessage($userId, $contactId);
         if (! $check['allowed']) {
@@ -112,12 +104,82 @@ class MessageController extends BaseController
             return redirect()->back()->with('error', 'Anda mengirim pesan terlalu cepat. Batas 15 pesan per menit.');
         }
 
+        $attachmentFile = $this->request->getFile('attachment') ?: $this->request->getFile('vn');
+        $attachmentType = null;
+        $attachmentPath = null;
+        $attachmentName = null;
+        $attachmentSize = null;
+
+        if ($attachmentFile && $attachmentFile->isValid() && ! $attachmentFile->hasMoved()) {
+            $mime = $attachmentFile->getMimeType();
+            $origName = $attachmentFile->getClientName();
+            $ext = strtolower($attachmentFile->getClientExtension() ?: pathinfo($origName, PATHINFO_EXTENSION));
+            $attachmentSize = $attachmentFile->getSize();
+
+            $imageExts = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+            $videoExts = ['mp4', 'webm', 'mov', 'm4v', '3gp'];
+            $audioExts = ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'weba'];
+            $docExts   = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'zip', 'rar', 'csv'];
+
+            if ($this->request->getPost('is_vn') || in_array($ext, ['weba', 'ogg', 'wav', 'mp3', 'm4a'], true) || str_starts_with($mime, 'audio/')) {
+                if ($attachmentFile->getSizeByUnit('mb') > 25) {
+                    return redirect()->back()->with('error', 'Ukuran voice note maksimal 25MB.');
+                }
+                $attachmentType = 'audio';
+                if (empty($ext) || $ext === 'bin') {
+                    $ext = 'webm';
+                }
+            } elseif (str_starts_with($mime, 'image/') || in_array($ext, $imageExts, true)) {
+                if ($attachmentFile->getSizeByUnit('mb') > 10) {
+                    return redirect()->back()->with('error', 'Ukuran foto maksimal 10MB.');
+                }
+                $attachmentType = 'image';
+            } elseif (str_starts_with($mime, 'video/') || in_array($ext, $videoExts, true)) {
+                if ($attachmentFile->getSizeByUnit('mb') > 50) {
+                    return redirect()->back()->with('error', 'Ukuran video maksimal 50MB.');
+                }
+                $attachmentType = 'video';
+            } elseif (in_array($ext, $docExts, true) || str_starts_with($mime, 'application/') || str_starts_with($mime, 'text/')) {
+                if ($attachmentFile->getSizeByUnit('mb') > 25) {
+                    return redirect()->back()->with('error', 'Ukuran dokumen maksimal 25MB.');
+                }
+                $attachmentType = 'document';
+            } else {
+                return redirect()->back()->with('error', 'Tipe file lampiran tidak didukung.');
+            }
+
+            $uploadDir = WRITEPATH . 'uploads/messages/';
+            if (! is_dir($uploadDir)) {
+                @mkdir($uploadDir, 0777, true);
+            }
+
+            $attachmentPath = $attachmentFile->getRandomName();
+            if (! empty($ext) && ! str_ends_with($attachmentPath, '.' . $ext)) {
+                $attachmentPath = pathinfo($attachmentPath, PATHINFO_FILENAME) . '.' . $ext;
+            }
+
+            $attachmentFile->move($uploadDir, $attachmentPath);
+            $attachmentName = $origName;
+        }
+
+        if (empty($body) && empty($attachmentPath)) {
+            return redirect()->back()->with('error', 'Pesan atau lampiran tidak boleh kosong.');
+        }
+
+        if (! empty($body) && mb_strlen($body) > 1000) {
+            return redirect()->back()->with('error', 'Pesan maksimal 1000 karakter.');
+        }
+
         $msgId = $this->messageModel->insert([
-            'sender_id'   => $userId,
-            'receiver_id' => $contactId,
-            'body'        => $body,
-            'is_read'     => 0,
-            'created_at'  => date('Y-m-d H:i:s'),
+            'sender_id'       => $userId,
+            'receiver_id'     => $contactId,
+            'body'            => ! empty($body) ? $body : null,
+            'attachment_type' => $attachmentType,
+            'attachment_path' => $attachmentPath,
+            'attachment_name' => $attachmentName,
+            'attachment_size' => $attachmentSize,
+            'is_read'         => 0,
+            'created_at'      => date('Y-m-d H:i:s'),
         ]);
 
         if ($this->request->isAJAX() || $this->request->getHeaderLine('HX-Request')) {
@@ -129,6 +191,62 @@ class MessageController extends BaseController
         }
 
         return redirect()->to("/messages/{$contactId}");
+    }
+
+    /**
+     * Securely serve DM attachments to participants only.
+     */
+    public function attachment(string $filename)
+    {
+        $userId = auth()->id();
+        $safeFile = basename($filename);
+
+        $msg = $this->messageModel->where('attachment_path', $safeFile)->first();
+        if (! $msg) {
+            throw PageNotFoundException::forPageNotFound('Lampiran tidak ditemukan.');
+        }
+
+        // Privacy check: only sender or receiver can access
+        if ((int) $msg['sender_id'] !== $userId && (int) $msg['receiver_id'] !== $userId) {
+            return $this->response->setStatusCode(403)->setBody('Akses ditolak: Anda bukan partisipan obrolan ini.');
+        }
+
+        $filePath = WRITEPATH . 'uploads/messages/' . $safeFile;
+        if (! is_file($filePath)) {
+            throw PageNotFoundException::forPageNotFound('File fisik lampiran tidak ditemukan.');
+        }
+
+        $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
+        if ($ext === 'mp4') {
+            $mime = 'video/mp4';
+        } elseif ($ext === 'webm') {
+            $mime = ($msg['attachment_type'] === 'audio') ? 'audio/webm' : 'video/webm';
+        } elseif ($ext === 'ogg') {
+            $mime = 'audio/ogg';
+        } elseif ($ext === 'mp3') {
+            $mime = 'audio/mpeg';
+        } elseif ($ext === 'wav') {
+            $mime = 'audio/wav';
+        } elseif ($ext === 'pdf') {
+            $mime = 'application/pdf';
+        } else {
+            $mime = mime_content_type($filePath);
+        }
+
+        $size = filesize($filePath);
+        $res = $this->response
+            ->setHeader('Content-Type', $mime)
+            ->setHeader('Content-Length', (string) $size)
+            ->setHeader('Accept-Ranges', 'bytes');
+
+        if ($msg['attachment_type'] === 'document' && $ext !== 'pdf') {
+            $downloadName = $msg['attachment_name'] ?: $safeFile;
+            $res->setHeader('Content-Disposition', 'attachment; filename="' . addslashes($downloadName) . '"');
+        } else {
+            $res->setHeader('Content-Disposition', 'inline');
+        }
+
+        return $res->setBody(file_get_contents($filePath));
     }
 
     /**
