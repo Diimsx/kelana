@@ -159,14 +159,14 @@
                 
                 <!-- STEPPER (Inside Card - Exactly as Figma) -->
                 <div class="flex items-center justify-between relative max-w-xl mx-auto px-2">
-                    <!-- Connecting Background Track -->
-                    <div class="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-[2px] bg-orange-100/90 -z-0"></div>
-                    <!-- Connecting Active Fill Track -->
-                    <div class="absolute left-6 top-1/2 -translate-y-1/2 h-[2px] bg-brand-500 transition-all duration-300 -z-0"
-                         :style="'width: ' + ((step - 1) / 4 * 100) + '%'"></div>
+                    <!-- Connecting Track (Between Centers of First & Last Step Icons) -->
+                    <div class="absolute left-[22px] right-[22px] top-1/2 -translate-y-1/2 h-[2px] bg-orange-100/90 -z-0 pointer-events-none overflow-hidden rounded-full">
+                        <div class="h-full bg-brand-500 transition-all duration-300"
+                             :style="'width: ' + ((step - 1) / 4 * 100) + '%'"></div>
+                    </div>
 
                     <!-- Step 1: Location Pin -->
-                    <button type="button" @click="goToStep(1)" class="relative z-10 focus:outline-none cursor-pointer">
+                    <button type="button" @click="goToStep(1)" class="relative z-10 focus:outline-none cursor-pointer w-10 h-10 flex items-center justify-center">
                         <span class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold transition shadow-sm"
                               :class="step === 1 ? 'bg-gradient-to-tr from-brand-500 to-amber-500 text-white shadow-md shadow-brand-500/30' : (step > 1 ? 'bg-brand-500 text-white' : 'w-9 h-9 rounded-xl bg-white border border-gray-200 text-ink/30')">
                             <i class="fa-solid fa-location-dot"></i>
@@ -174,7 +174,7 @@
                     </button>
 
                     <!-- Step 2: Calendar -->
-                    <button type="button" @click="goToStep(2)" class="relative z-10 focus:outline-none cursor-pointer">
+                    <button type="button" @click="goToStep(2)" class="relative z-10 focus:outline-none cursor-pointer w-10 h-10 flex items-center justify-center">
                         <span class="w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold transition"
                               :class="step === 2 ? 'w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white shadow-md shadow-brand-500/30 text-sm' : (step > 2 ? 'bg-brand-500 text-white shadow-sm' : 'bg-white border border-gray-200 text-ink/30')">
                             <i class="fa-regular fa-calendar-days"></i>
@@ -182,7 +182,7 @@
                     </button>
 
                     <!-- Step 3: Wallet/Budget -->
-                    <button type="button" @click="goToStep(3)" class="relative z-10 focus:outline-none cursor-pointer">
+                    <button type="button" @click="goToStep(3)" class="relative z-10 focus:outline-none cursor-pointer w-10 h-10 flex items-center justify-center">
                         <span class="w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold transition"
                               :class="step === 3 ? 'w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white shadow-md shadow-brand-500/30 text-sm' : (step > 3 ? 'bg-brand-500 text-white shadow-sm' : 'bg-white border border-gray-200 text-ink/30')">
                             <i class="fa-solid fa-wallet"></i>
@@ -190,7 +190,7 @@
                     </button>
 
                     <!-- Step 4: Sliders/Filter -->
-                    <button type="button" @click="goToStep(4)" class="relative z-10 focus:outline-none cursor-pointer">
+                    <button type="button" @click="goToStep(4)" class="relative z-10 focus:outline-none cursor-pointer w-10 h-10 flex items-center justify-center">
                         <span class="w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold transition"
                               :class="step === 4 ? 'w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white shadow-md shadow-brand-500/30 text-sm' : (step > 4 ? 'bg-brand-500 text-white shadow-sm' : 'bg-white border border-gray-200 text-ink/30')">
                             <i class="fa-solid fa-sliders"></i>
@@ -198,9 +198,9 @@
                     </button>
 
                     <!-- Step 5: Checkmark (Final) -->
-                    <button type="button" @click="goToStep(5)" class="relative z-10 focus:outline-none cursor-pointer">
-                        <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition"
-                              :class="step === 5 ? 'w-10 h-10 bg-gradient-to-tr from-brand-500 to-amber-500 text-white shadow-md shadow-brand-500/30 text-sm' : 'text-ink/20'">
+                    <button type="button" @click="goToStep(5)" class="relative z-10 focus:outline-none cursor-pointer w-10 h-10 flex items-center justify-center">
+                        <span class="w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold transition"
+                              :class="step === 5 ? 'w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white shadow-md shadow-brand-500/30 text-sm' : 'bg-white border border-gray-200 text-ink/30'">
                             <i class="fa-solid fa-check"></i>
                         </span>
                     </button>
@@ -283,7 +283,7 @@
                                     
                                     <!-- Checkmark badge at top-left when selected (Exact Figma) -->
                                     <div x-show="destination === '<?= esc($fDest['name']) ?>'"
-                                         class="absolute top-2.5 left-2.5 w-6 h-6 rounded-full bg-white text-brand-500 shadow-md flex items-center justify-center text-xs font-extrabold z-10 animate-scaleIn">
+                                         class="absolute top-2.5 left-2.5 w-6 h-6 rounded-full bg-white text-brand-600 shadow-md border border-brand-200/80 ring-2 ring-white/80 flex items-center justify-center text-xs font-extrabold z-10 animate-scaleIn">
                                         <i class="fa-solid fa-check"></i>
                                     </div>
 
@@ -421,10 +421,12 @@
                                 <span class="font-display font-extrabold text-2xl text-brand-600" x-text="formatRupiah(budgetPerPerson) + ' / pax'"></span>
                             </div>
 
-                            <input type="range" x-model.number="budgetPerPerson" @input="updateFromBudgetPerPerson()" min="300000" max="10000000" step="50000"
+                            <input type="range" x-model.number="budgetPerPerson" @input="updateFromBudgetPerPerson()" min="100000" max="10000000" step="50000"
                                    class="w-full accent-brand-500 cursor-pointer">
 
                             <div class="flex flex-wrap gap-2 pt-1">
+                                <button type="button" @click="budgetPerPerson = 100000; updateFromBudgetPerPerson()" class="px-3 py-1 rounded-full text-xs font-bold border border-line bg-white hover:border-brand-500 transition cursor-pointer">Rp100rb / pax (Hemat)</button>
+                                <button type="button" @click="budgetPerPerson = 300000; updateFromBudgetPerPerson()" class="px-3 py-1 rounded-full text-xs font-bold border border-line bg-white hover:border-brand-500 transition cursor-pointer">Rp300rb / pax</button>
                                 <button type="button" @click="budgetPerPerson = 500000; updateFromBudgetPerPerson()" class="px-3 py-1 rounded-full text-xs font-bold border border-line bg-white hover:border-brand-500 transition cursor-pointer">Rp500rb / pax</button>
                                 <button type="button" @click="budgetPerPerson = 1000000; updateFromBudgetPerPerson()" class="px-3 py-1 rounded-full text-xs font-bold border border-line bg-white hover:border-brand-500 transition cursor-pointer">Rp1 Jt / pax</button>
                                 <button type="button" @click="budgetPerPerson = 1750000; updateFromBudgetPerPerson()" class="px-3 py-1 rounded-full text-xs font-bold border border-line bg-white hover:border-brand-500 transition cursor-pointer">Rp1.75 Jt / pax</button>
@@ -444,10 +446,12 @@
                                 <span class="font-display font-extrabold text-2xl text-brand-600" x-text="formatRupiah(budget)"></span>
                             </div>
 
-                            <input type="range" x-model.number="budget" @input="updateFromTotalBudget()" min="500000" max="25000000" step="100000"
+                            <input type="range" x-model.number="budget" @input="updateFromTotalBudget()" min="100000" max="25000000" step="50000"
                                    class="w-full accent-brand-500 cursor-pointer">
 
                             <div class="flex flex-wrap gap-2 pt-1">
+                                <button type="button" @click="budget = 100000; updateFromTotalBudget()" class="px-3 py-1 rounded-full text-xs font-bold border border-line bg-white hover:border-brand-500 transition cursor-pointer">100rb (Hemat)</button>
+                                <button type="button" @click="budget = 500000; updateFromTotalBudget()" class="px-3 py-1 rounded-full text-xs font-bold border border-line bg-white hover:border-brand-500 transition cursor-pointer">500rb</button>
                                 <button type="button" @click="budget = 1000000; updateFromTotalBudget()" class="px-3 py-1 rounded-full text-xs font-bold border border-line bg-white hover:border-brand-500 transition cursor-pointer">1 Jt</button>
                                 <button type="button" @click="budget = 2500000; updateFromTotalBudget()" class="px-3 py-1 rounded-full text-xs font-bold border border-line bg-white hover:border-brand-500 transition cursor-pointer">2.5 Jt</button>
                                 <button type="button" @click="budget = 3500000; updateFromTotalBudget()" class="px-3 py-1 rounded-full text-xs font-bold border border-line bg-white hover:border-brand-500 transition cursor-pointer">3.5 Jt</button>
@@ -470,11 +474,32 @@
                                 </div>
                             </div>
 
-                            <div class="p-4 rounded-2xl border border-line bg-white space-y-1">
-                                <span class="text-[10px] text-ink/40 uppercase font-bold tracking-wider">Perkiraan Biaya / Orang / Hari:</span>
-                                <p class="text-sm font-bold text-ink" x-text="formatRupiah(perPersonPerDay())"></p>
-                                <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold"
-                                      :class="tierBudget().color" x-text="tierBudget().label"></span>
+                            <div class="p-4 rounded-2xl border border-line bg-white space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[10px] text-ink/40 uppercase font-bold tracking-wider">Perkiraan / Orang / Hari:</span>
+                                    <span class="text-sm font-extrabold text-ink" x-text="formatRupiah(perPersonPerDay())"></span>
+                                </div>
+                                <div class="text-[11px] text-ink/60 font-semibold">Gaya Anggaran (Klik untuk atur cepat):</div>
+                                <div class="flex flex-wrap gap-1.5 pt-0.5">
+                                    <button type="button" @click="applyTierBudget('backpacker')"
+                                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer border flex items-center gap-1 shadow-2xs"
+                                            :class="tierBudget().tier === 'backpacker' ? 'bg-amber-500 text-white border-amber-600 shadow-sm' : 'bg-canvas text-ink/70 border-line hover:border-amber-400 hover:bg-amber-50'">
+                                        <span>🎒 Hemat (Backpacker)</span>
+                                        <span class="text-[9px] opacity-90">&ge;100rb</span>
+                                    </button>
+                                    <button type="button" @click="applyTierBudget('standar')"
+                                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer border flex items-center gap-1 shadow-2xs"
+                                            :class="tierBudget().tier === 'standar' ? 'bg-brand-500 text-white border-brand-600 shadow-sm' : 'bg-canvas text-ink/70 border-line hover:border-brand-400 hover:bg-brand-50'">
+                                        <span>☕ Standar</span>
+                                        <span class="text-[9px] opacity-90">~350rb</span>
+                                    </button>
+                                    <button type="button" @click="applyTierBudget('premium')"
+                                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer border flex items-center gap-1 shadow-2xs"
+                                            :class="tierBudget().tier === 'premium' ? 'bg-purple-600 text-white border-purple-700 shadow-sm' : 'bg-canvas text-ink/70 border-line hover:border-purple-400 hover:bg-purple-50'">
+                                        <span>✨ Premium</span>
+                                        <span class="text-[9px] opacity-90">&ge;800rb</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
@@ -918,9 +943,20 @@ function tripWizard() {
 
         tierBudget() {
             let daily = this.perPersonPerDay();
-            if (daily < 300000) return { label: 'Hemat (Backpacker)', color: 'text-amber-600 bg-amber-50' };
-            if (daily < 750000) return { label: 'Nyaman (Standar)', color: 'text-brand-600 bg-brand-50' };
-            return { label: 'Leluasa (Premium)', color: 'text-purple-600 bg-purple-50' };
+            if (daily < 300000) return { tier: 'backpacker', label: 'Hemat (Backpacker)', color: 'text-amber-600 bg-amber-50' };
+            if (daily < 750000) return { tier: 'standar', label: 'Nyaman (Standar)', color: 'text-brand-600 bg-brand-50' };
+            return { tier: 'premium', label: 'Leluasa (Premium)', color: 'text-purple-600 bg-purple-50' };
+        },
+
+        applyTierBudget(tier) {
+            let dur = this.calcDuration();
+            let pp = this.peopleCount || 1;
+            let daily = 100000;
+            if (tier === 'standar') daily = 350000;
+            if (tier === 'premium') daily = 800000;
+
+            this.budgetPerPerson = daily * dur;
+            this.budget = this.budgetPerPerson * pp;
         },
 
         formatRupiah(num) {

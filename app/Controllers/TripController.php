@@ -935,12 +935,29 @@ class TripController extends BaseController
 
         if ($day < 1) $day = 1;
 
-        // Determine max sort order in this day
-        $maxSort = $this->itineraryModel->where('version_id', $latestVersion['id'])
+        // Determine correct sort order based on chronological time
+        $existingItems = $this->itineraryModel
+            ->where('version_id', $latestVersion['id'])
             ->where('day', $day)
-            ->selectMax('sort_order')
-            ->first();
-        $nextSort = ($maxSort && isset($maxSort['sort_order'])) ? ((int) $maxSort['sort_order'] + 1) : 0;
+            ->orderBy('sort_order', 'ASC')
+            ->findAll();
+
+        $targetSort = count($existingItems);
+        foreach ($existingItems as $idx => $existing) {
+            $exTime = trim((string) ($existing['time'] ?? '00:00'));
+            if (strcmp($time, $exTime) < 0) {
+                $targetSort = (int) ($existing['sort_order'] ?? $idx);
+                break;
+            }
+        }
+
+        if ($targetSort < count($existingItems)) {
+            $this->itineraryModel->builder()
+                ->where('version_id', $latestVersion['id'])
+                ->where('day', $day)
+                ->where('sort_order >=', $targetSort)
+                ->increment('sort_order', 1);
+        }
 
         $this->itineraryModel->insert([
             'version_id'     => $latestVersion['id'],
@@ -951,7 +968,7 @@ class TripController extends BaseController
             'category'       => $category,
             'estimated_cost' => $estimatedCost,
             'notes'          => $notes,
-            'sort_order'     => $nextSort,
+            'sort_order'     => $targetSort,
             'is_manual'      => 1,
         ]);
 
@@ -1091,6 +1108,17 @@ class TripController extends BaseController
         $summary = $this->request->getPost('summary') ?: 'Perubahan manual pengguna.';
         $items = (array) $this->request->getPost('items');
 
+        usort($items, static function ($a, $b) {
+            $dayA = (int) ($a['day'] ?? 1);
+            $dayB = (int) ($b['day'] ?? 1);
+            if ($dayA !== $dayB) {
+                return $dayA <=> $dayB;
+            }
+            $timeA = trim((string) ($a['time'] ?? '00:00'));
+            $timeB = trim((string) ($b['time'] ?? '00:00'));
+            return strcmp($timeA, $timeB);
+        });
+
         $db = \Config\Database::connect();
         $db->transStart();
 
@@ -1103,18 +1131,26 @@ class TripController extends BaseController
         ]);
 
         $itineraryToCalculate = [];
+        $currentDay = null;
+        $daySortOrder = 0;
         foreach ($items as $item) {
             if (empty($item['title'])) continue;
+            $day = (int) ($item['day'] ?? 1);
+            if ($currentDay !== $day) {
+                $currentDay = $day;
+                $daySortOrder = 0;
+            }
             $cost = isset($item['estimated_cost']) ? (int) $item['estimated_cost'] : 0;
             $row = [
                 'version_id'     => $versionId,
-                'day'            => (int) ($item['day'] ?? 1),
+                'day'            => $day,
                 'time'           => $item['time'] ?? '09:00',
                 'title'          => $item['title'],
                 'location'       => $item['location'] ?? '-',
                 'category'       => $item['category'] ?? 'activity',
                 'estimated_cost' => $cost,
                 'notes'          => $item['notes'] ?? null,
+                'sort_order'     => $daySortOrder++,
             ];
             $this->itineraryModel->insert($row);
             $itineraryToCalculate[] = $row;

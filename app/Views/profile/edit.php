@@ -8,20 +8,36 @@
     </div>
 
     <!-- Edit Profile Form -->
-    <form action="<?= site_url('/profile/edit') ?>" method="post" enctype="multipart/form-data" class="bg-surface rounded-card border border-line p-6 sm:p-8 shadow-soft space-y-6">
+    <form action="<?= site_url('/profile/edit') ?>" method="post" enctype="multipart/form-data"
+          class="bg-surface rounded-card border border-line p-6 sm:p-8 shadow-soft space-y-6"
+          x-data="{
+              avatarPreview: '<?= ! empty($profile['avatar']) ? (str_starts_with($profile['avatar'], 'http') ? esc($profile['avatar'], 'js') : site_url('/uploads/avatars/' . esc($profile['avatar'], 'js'))) : '' ?>',
+              previewImage(event) {
+                  const file = event.target.files[0];
+                  if (file) {
+                      this.avatarPreview = URL.createObjectURL(file);
+                  }
+              }
+          }">
         <?= csrf_field() ?>
 
         <div>
             <label class="block text-xs font-bold text-ink uppercase tracking-wider mb-2">Foto Profil (Avatar)</label>
             <div class="flex items-center gap-4">
-                <?php if (! empty($profile['avatar'])): ?>
-                    <img src="<?= site_url('/uploads/avatars/' . $profile['avatar']) ?>" alt="Avatar" class="w-14 h-14 rounded-full object-cover border-2 border-brand-500 shadow-soft">
-                <?php else: ?>
-                    <span class="w-14 h-14 rounded-full bg-brand-100 text-brand-700 font-display font-bold text-xl flex items-center justify-center">
+                <template x-if="avatarPreview">
+                    <img :src="avatarPreview" alt="Avatar" class="w-16 h-16 rounded-full object-cover border-2 border-brand-500 shadow-soft">
+                </template>
+                <template x-if="!avatarPreview">
+                    <span class="w-16 h-16 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white font-display font-extrabold text-2xl flex items-center justify-center shadow-soft">
                         <?= strtoupper(substr($user->username, 0, 1)) ?>
                     </span>
-                <?php endif; ?>
-                <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" class="text-xs text-ink-soft file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-600 hover:file:bg-brand-100 transition">
+                </template>
+
+                <div>
+                    <input type="file" name="avatar" @change="previewImage($event)" accept="image/jpeg,image/png,image/webp,image/gif"
+                           class="text-xs text-ink-soft file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-600 hover:file:bg-brand-100 transition cursor-pointer">
+                    <p class="text-[10px] text-ink-faint mt-1">Format: JPG, PNG, WEBP, GIF. Maksimal 5MB.</p>
+                </div>
             </div>
         </div>
 

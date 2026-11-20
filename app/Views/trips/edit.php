@@ -22,15 +22,22 @@
         </div>
 
         <div class="bg-surface rounded-card border border-line p-6 shadow-soft space-y-4">
-            <div class="flex justify-between items-center border-b border-line pb-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-line pb-4 gap-3">
                 <div>
                     <h2 class="text-xs font-display font-bold text-ink uppercase tracking-wider">Daftar Jadwal Perjalanan</h2>
                     <p class="text-[11px] text-ink-faint">Atur waktu, lokasi, dan perkiraan biaya setiap aktivitas</p>
                 </div>
-                <button type="button" @click="addItem()" class="px-4 py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs rounded-full transition flex items-center gap-1.5 shadow-sm">
-                    <i class="fa-solid fa-plus text-[10px]"></i>
-                    <span>Tambah Kegiatan</span>
-                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" @click="sortItems()" title="Urutkan seluruh kegiatan berdasarkan Hari dan Jam"
+                            class="px-3.5 py-2 bg-canvas hover:bg-line text-ink-soft hover:text-ink font-bold text-xs rounded-full border border-line transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-arrow-down-short-wide text-[11px] text-brand-600"></i>
+                        <span>Urutkan Waktu</span>
+                    </button>
+                    <button type="button" @click="addItem()" class="px-4 py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs rounded-full transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-plus text-[10px]"></i>
+                        <span>Tambah Kegiatan</span>
+                    </button>
+                </div>
             </div>
 
             <div class="space-y-4">
@@ -39,12 +46,12 @@
                         <div class="grid grid-cols-1 sm:grid-cols-6 gap-3 text-xs">
                             <div class="sm:col-span-1">
                                 <label class="block text-[11px] font-bold text-ink-soft mb-1">Hari</label>
-                                <input type="number" :name="'items[' + idx + '][day]'" x-model="item.day" min="1" max="7" required
+                                <input type="number" :name="'items[' + idx + '][day]'" x-model="item.day" @change="sortItems()" min="1" max="7" required
                                        class="w-full p-2.5 rounded-xl bg-surface border border-line font-bold text-ink focus:ring-2 focus:ring-brand-500">
                             </div>
                             <div class="sm:col-span-1">
                                 <label class="block text-[11px] font-bold text-ink-soft mb-1">Waktu</label>
-                                <input type="time" :name="'items[' + idx + '][time]'" x-model="item.time" required
+                                <input type="time" :name="'items[' + idx + '][time]'" x-model="item.time" @change="sortItems()" required
                                        class="w-full p-2.5 rounded-xl bg-surface border border-line text-ink focus:ring-2 focus:ring-brand-500">
                             </div>
                             <div class="sm:col-span-2">
@@ -110,6 +117,16 @@
 function tripEditor() {
     return {
         items: <?= json_encode($itinerary) ?>,
+        sortItems() {
+            this.items.sort((a, b) => {
+                const dayA = parseInt(a.day) || 1;
+                const dayB = parseInt(b.day) || 1;
+                if (dayA !== dayB) return dayA - dayB;
+                const timeA = (a.time || '00:00').trim();
+                const timeB = (b.time || '00:00').trim();
+                return timeA.localeCompare(timeB);
+            });
+        },
         addItem() {
             const maxDay = this.items.length > 0
                 ? Math.max(...this.items.map(i => parseInt(i.day) || 1))
@@ -123,6 +140,7 @@ function tripEditor() {
                 estimated_cost: 0,
                 notes: ''
             });
+            this.sortItems();
         },
         removeItem(idx) {
             this.items.splice(idx, 1);

@@ -115,9 +115,10 @@ class GoogleAuthController extends BaseController
             return redirect()->to('/login')->with('error', 'Tidak dapat mengambil alamat email dari akun Google Anda.');
         }
 
-        $email       = strtolower(trim($googleUser['email']));
-        $googleName  = trim($googleUser['name'] ?? ($googleUser['given_name'] ?? ''));
-        $users       = model(UserModel::class);
+        $email         = strtolower(trim($googleUser['email']));
+        $googleName    = trim($googleUser['name'] ?? ($googleUser['given_name'] ?? ''));
+        $googlePicture = trim($googleUser['picture'] ?? '');
+        $users         = model(UserModel::class);
 
         // 6. Find or create user
         $user = $users->findByCredentials(['email' => $email]);
@@ -150,19 +151,31 @@ class GoogleAuthController extends BaseController
             // Trigger register event to initialize core profile
             Events::trigger('register', $user);
 
-            // Update display name with real Google name
+            // Update display name with real Google name & picture
             $profileModel = model(ProfileModel::class);
-            $profileModel->where('user_id', $user->id)->set([
+            $profileData = [
                 'display_name' => $googleName ?: $username,
-            ])->update();
+            ];
+            if (! empty($googlePicture)) {
+                $profileData['avatar'] = $googlePicture;
+            }
+            $profileModel->where('user_id', $user->id)->set($profileData)->update();
         } else {
-            // If existing user has generic display name, update it with Google name
+            // If existing user has generic display name or empty avatar, update with Google data
             $profileModel = model(ProfileModel::class);
             $existingProfile = $profileModel->getByUserId($user->id);
-            if ($existingProfile && (empty($existingProfile['display_name']) || $existingProfile['display_name'] === $user->username) && ! empty($googleName)) {
-                $profileModel->where('user_id', $user->id)->set([
-                    'display_name' => $googleName,
-                ])->update();
+            $updateData = [];
+
+            if ($existingProfile) {
+                if ((empty($existingProfile['display_name']) || $existingProfile['display_name'] === $user->username) && ! empty($googleName)) {
+                    $updateData['display_name'] = $googleName;
+                }
+                if (empty($existingProfile['avatar']) && ! empty($googlePicture)) {
+                    $updateData['avatar'] = $googlePicture;
+                }
+                if (! empty($updateData)) {
+                    $profileModel->where('user_id', $user->id)->set($updateData)->update();
+                }
             }
         }
 

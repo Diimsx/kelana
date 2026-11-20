@@ -227,11 +227,17 @@ class ProfileController extends BaseController
 
         // Avatar upload
         $avatarFile = $this->request->getFile('avatar');
-        if ($avatarFile && $avatarFile->isValid() && ! $avatarFile->hasMoved()) {
-            $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
-            if (! in_array($avatarFile->getMimeType(), $allowedMimes, true) || $avatarFile->getSizeByUnit('mb') > 2) {
-                return redirect()->back()->with('error', 'Upload avatar gagal: Hanya file JPG/PNG/WEBP maks 2MB.');
+        if ($avatarFile && $avatarFile->getError() !== UPLOAD_ERR_NO_FILE) {
+            if (! $avatarFile->isValid()) {
+                return redirect()->back()->with('error', 'Upload avatar gagal: ' . $avatarFile->getErrorString() . ' (Maksimal 5MB).');
             }
+
+            $allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+            $mime = $avatarFile->getMimeType();
+            if (! in_array($mime, $allowedMimes, true) || $avatarFile->getSizeByUnit('mb') > 5) {
+                return redirect()->back()->with('error', 'Upload avatar gagal: Format file tidak didukung atau ukuran melebihi 5MB.');
+            }
+
             $avatarName = $avatarFile->getRandomName();
             $path = WRITEPATH . 'uploads/avatars/';
             if (! is_dir($path)) {
@@ -241,7 +247,14 @@ class ProfileController extends BaseController
             $data['avatar'] = $avatarName;
         }
 
-        $this->profileModel->where('user_id', $userId)->set($data)->update();
+        // If profile row doesn't exist, insert; otherwise update
+        $existing = $this->profileModel->where('user_id', $userId)->first();
+        if ($existing) {
+            $this->profileModel->where('user_id', $userId)->set($data)->update();
+        } else {
+            $data['user_id'] = $userId;
+            $this->profileModel->insert($data);
+        }
 
         return redirect()->to('/profile/edit')->with('message', 'Profil Anda berhasil diperbarui.');
     }

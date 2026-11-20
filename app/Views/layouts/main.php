@@ -169,6 +169,7 @@
                             $unreadNotif = $notifModel->getUnreadCount(auth()->id());
                             $dmModel = new \App\Models\MessageModel();
                             $unreadDm = $dmModel->getTotalUnread(auth()->id());
+                            $userProfile = model('App\Models\ProfileModel')->getByUserId(auth()->id());
                         ?>
 
                         <!-- Quota Pill (Figma style: ⚡ 4/5 generate) -->
@@ -197,12 +198,18 @@
                             <?php endif; ?>
                         </a>
 
-                        <!-- User Profile Dropdown (Figma style terracotta monogram avatar) -->
+                        <!-- User Profile Dropdown -->
                         <div class="relative" x-data="{ open: false }">
-                            <button @click="open = !open" class="flex items-center gap-2 p-0.5 rounded-full hover:ring-2 hover:ring-brand-200 transition focus:outline-none" title="<?= esc(auth()->user()->username) ?>">
-                                <span class="w-8 h-8 rounded-full bg-[#9c4a24] text-white flex items-center justify-center font-bold text-xs shadow-soft uppercase tracking-tight">
-                                    <?= esc(substr(auth()->user()->username ?? 'KK', 0, 2)) ?>
-                                </span>
+                            <button @click="open = !open" class="flex items-center gap-2 p-0.5 rounded-full hover:ring-2 hover:ring-brand-200 transition focus:outline-none cursor-pointer" title="<?= esc(auth()->user()->username) ?>">
+                                <?php if (! empty($userProfile['avatar'])): ?>
+                                    <img src="<?= str_starts_with($userProfile['avatar'], 'http') ? esc($userProfile['avatar']) : site_url('/uploads/avatars/' . $userProfile['avatar']) ?>"
+                                         alt="<?= esc(auth()->user()->username) ?>"
+                                         class="w-8 h-8 rounded-full object-cover border border-brand-300 shadow-soft">
+                                <?php else: ?>
+                                    <span class="w-8 h-8 rounded-full bg-[#9c4a24] text-white flex items-center justify-center font-bold text-xs shadow-soft uppercase tracking-tight">
+                                        <?= esc(substr(auth()->user()->username ?? 'KK', 0, 2)) ?>
+                                    </span>
+                                <?php endif; ?>
                             </button>
 
                             <div x-show="open" @click.outside="open = false" x-transition x-cloak
