@@ -1,108 +1,119 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<div class="max-w-7xl mx-auto" x-data="{
-    likePost(postId, btn) {
-        fetch('<?= site_url('/posts/') ?>' + postId + '/like', {
-            method: 'POST',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-TOKEN': document.querySelector('meta[name=X-CSRF-TOKEN]').content
-            }
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                let icon = btn.querySelector('i');
-                let countSpan = btn.querySelector('.like-count');
-                countSpan.innerText = data.likes_count;
-                if (data.liked) {
-                    icon.classList.remove('fa-regular', 'text-ink-soft');
-                    icon.classList.add('fa-solid', 'text-rose-500', 'scale-125');
-                    setTimeout(() => icon.classList.remove('scale-125'), 300);
-                } else {
-                    icon.classList.remove('fa-solid', 'text-rose-500');
-                    icon.classList.add('fa-regular', 'text-ink-soft');
+
+<script>
+function feedPage() {
+    return {
+        storyGroups: <?= json_encode($storyGroups ?? []) ?>,
+        storyModal: false,
+        currentStories: [],
+        currentStoryIdx: 0,
+        currentUser: '',
+        currentUserAvatar: '',
+        storyTimer: null,
+        isMuted: true,
+        videoProgress: 0,
+
+        likePost(postId, btn) {
+            fetch('<?= site_url('/posts/') ?>' + postId + '/like', {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=X-CSRF-TOKEN]').content
                 }
-            }
-        });
-    },
-    storyGroups: <?= json_encode($storyGroups ?? []) ?>,
-    storyModal: false,
-    currentStories: [],
-    currentStoryIdx: 0,
-    currentUser: '',
-    currentUserAvatar: '',
-    storyTimer: null,
-    isMuted: true,
-    videoProgress: 0,
-    
-    openStoryGroup(idx) {
-        const group = this.storyGroups[idx];
-        if (!group || !group.stories || group.stories.length === 0) return;
-        this.currentStories = group.stories;
-        this.currentUser = group.display_name || group.username;
-        this.currentUserAvatar = group.avatar || '';
-        this.currentStoryIdx = 0;
-        this.storyModal = true;
-        this.isMuted = true;
-        this.startStory();
-    },
-    startStory() {
-        clearInterval(this.storyTimer);
-        this.videoProgress = 0;
-        const s = this.currentStories[this.currentStoryIdx];
-        if (!s) return;
-        
-        if (s.media_type === 'video') {
-            this.$nextTick(() => {
-                const vid = this.$refs.storyVideo;
-                if (vid) {
-                    vid.currentTime = 0;
-                    vid.muted = this.isMuted;
-                    vid.play().catch(() => {});
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    let icon = btn.querySelector('i');
+                    let countSpan = btn.querySelector('.like-count');
+                    countSpan.innerText = data.likes_count;
+                    if (data.liked) {
+                        icon.classList.remove('fa-regular', 'text-ink-soft');
+                        icon.classList.add('fa-solid', 'text-rose-500', 'scale-125');
+                        setTimeout(() => icon.classList.remove('scale-125'), 300);
+                    } else {
+                        icon.classList.remove('fa-solid', 'text-rose-500');
+                        icon.classList.add('fa-regular', 'text-ink-soft');
+                    }
                 }
             });
-        } else {
-            this.storyTimer = setTimeout(() => {
-                this.nextStory();
-            }, 4500);
-        }
-    },
-    nextStory() {
-        clearInterval(this.storyTimer);
-        if (this.currentStoryIdx < this.currentStories.length - 1) {
-            this.currentStoryIdx++;
+        },
+
+        openStoryGroup(idx) {
+            const group = this.storyGroups[idx];
+            if (!group || !group.stories || group.stories.length === 0) return;
+            this.currentStories = group.stories;
+            this.currentUser = group.display_name || group.username;
+            this.currentUserAvatar = group.avatar || '';
+            this.currentStoryIdx = 0;
+            this.storyModal = true;
+            this.isMuted = true;
             this.startStory();
-        } else {
-            this.closeStory();
+        },
+        startStory() {
+            clearInterval(this.storyTimer);
+            this.videoProgress = 0;
+            const s = this.currentStories[this.currentStoryIdx];
+            if (!s) return;
+
+            if (s.media_type === 'video') {
+                this.$nextTick(() => {
+                    const vid = this.$refs.storyVideo;
+                    if (vid) {
+                        vid.currentTime = 0;
+                        vid.muted = this.isMuted;
+                        vid.play().catch(() => {});
+                    }
+                });
+            } else {
+                this.storyTimer = setTimeout(() => {
+                    this.nextStory();
+                }, 4500);
+            }
+        },
+        nextStory() {
+            clearInterval(this.storyTimer);
+            if (this.currentStoryIdx < this.currentStories.length - 1) {
+                this.currentStoryIdx++;
+                this.startStory();
+            } else {
+                this.closeStory();
+            }
+        },
+        prevStory() {
+            clearInterval(this.storyTimer);
+            if (this.currentStoryIdx > 0) {
+                this.currentStoryIdx--;
+                this.startStory();
+            }
+        },
+        closeStory() {
+            clearInterval(this.storyTimer);
+            const vid = this.$refs.storyVideo;
+            if (vid) { vid.pause(); }
+            this.storyModal = false;
+        },
+        toggleMute() {
+            this.isMuted = !this.isMuted;
+            const vid = this.$refs.storyVideo;
+            if (vid) { vid.muted = this.isMuted; }
+        },
+        onVideoTimeUpdate(e) {
+            const vid = e.target;
+            if (vid && vid.duration) {
+                this.videoProgress = (vid.currentTime / vid.duration) * 100;
+            }
         }
-    },
-    prevStory() {
-        clearInterval(this.storyTimer);
-        if (this.currentStoryIdx > 0) {
-            this.currentStoryIdx--;
-            this.startStory();
-        }
-    },
-    closeStory() {
-        clearInterval(this.storyTimer);
-        const vid = this.$refs.storyVideo;
-        if (vid) { vid.pause(); }
-        this.storyModal = false;
-    },
-    toggleMute() {
-        this.isMuted = !this.isMuted;
-        const vid = this.$refs.storyVideo;
-        if (vid) { vid.muted = this.isMuted; }
-    },
-    onVideoTimeUpdate(e) {
-        const vid = e.target;
-        if (vid && vid.duration) {
-            this.videoProgress = (vid.currentTime / vid.duration) * 100;
-        }
-    }
-}">
+    };
+}
+document.addEventListener('alpine:init', () => {
+    Alpine.data('feedPage', feedPage);
+});
+</script>
+
+<div class="max-w-7xl mx-auto" x-data="feedPage()">
 
     <!-- Feed Content & Sidebar Layout -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
