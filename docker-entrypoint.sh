@@ -17,9 +17,15 @@ chmod -R 777 /var/www/html/writable
 echo "▶ Running CodeIgniter database migrations..."
 php spark migrate --all 2>&1 || echo "⚠ Migrations notice"
 
-# 5. Run dummy feed seeder if database is fresh
+# 5. Run seeders to ensure demo accounts & data exist
+echo "▶ Running KelanaSeeder (Core Demo Accounts)..."
+php spark db:seed KelanaSeeder 2>&1 || echo "⚠ KelanaSeeder notice"
+
+echo "▶ Running DestinationSeeder (Destinations & Reviews)..."
+php spark db:seed DestinationSeeder 2>&1 || echo "⚠ DestinationSeeder notice"
+
 echo "▶ Checking and seeding dummy feed data..."
-php spark db:seed DummyFeedSeeder 2>&1 || echo "⚠ Seeder notice"
+php spark db:seed DummyFeedSeeder 2>&1 || echo "⚠ DummyFeedSeeder notice"
 
 echo "✅ Kelana is ready! Starting Apache on port ${PORT}..."
 exec "$@"

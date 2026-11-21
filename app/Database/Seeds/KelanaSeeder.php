@@ -86,6 +86,29 @@ class KelanaSeeder extends Seeder
                     'created_at'           => date('Y-m-d H:i:s'),
                     'updated_at'           => date('Y-m-d H:i:s'),
                 ]);
+            } else {
+                // Ensure demo account is activated and has the exact demo password
+                $existingUser->password = $acc['password'];
+                $usersModel->save($existingUser);
+                $existingUser->activate();
+                if (! $existingUser->inGroup($acc['group'])) {
+                    $existingUser->addGroup($acc['group']);
+                }
+
+                // Ensure profile exists
+                $existingProfile = $db->table('profiles')->where('user_id', $existingUser->id)->get()->getRow();
+                if (! $existingProfile) {
+                    $db->table('profiles')->insert([
+                        'user_id'              => $existingUser->id,
+                        'display_name'         => $acc['display_name'],
+                        'bio'                  => $acc['bio'],
+                        'avatar'               => null,
+                        'is_private'           => 0,
+                        'must_change_password' => 0,
+                        'created_at'           => date('Y-m-d H:i:s'),
+                        'updated_at'           => date('Y-m-d H:i:s'),
+                    ]);
+                }
             }
         }
     }

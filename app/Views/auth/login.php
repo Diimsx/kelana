@@ -55,7 +55,19 @@
 </head>
 
 <body class="h-full font-sans bg-canvas text-ink antialiased">
-<div class="min-h-full flex" x-data="{ showPass: false, showDemo: false }">
+<div class="min-h-full flex" x-data="{
+    showPass: false,
+    showDemo: false,
+    fillDemo(email, pass) {
+        const emailEl = document.getElementById('email');
+        const passEl = document.getElementById('password');
+        if (emailEl && passEl) {
+            emailEl.value = email;
+            passEl.value = pass;
+            emailEl.focus();
+        }
+    }
+}">
 
     <!-- Left Hero Panel -->
     <div class="hidden lg:flex lg:w-1/2 xl:w-[55%] relative overflow-hidden">
@@ -262,32 +274,45 @@
 
                 <div x-show="showDemo" x-cloak x-transition
                      class="mt-3 bg-brand-50 border border-brand-200 rounded-card p-4 space-y-2.5">
-                    <p class="text-xs font-semibold text-brand-800 flex items-center gap-1.5">
-                        <i class="fa-solid fa-info-circle"></i> Kredensial Demo
+                    <p class="text-xs font-semibold text-brand-800 flex items-center justify-between">
+                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-info-circle"></i> Kredensial Demo</span>
+                        <span class="text-[10px] text-brand-600 font-normal">Klik untuk isi otomatis</span>
                     </p>
 
                     <div class="space-y-2 text-xs">
-                        <div class="flex items-center justify-between bg-white/70 rounded-field px-3 py-2">
+                        <button type="button" @click="fillDemo('superadmin@kelana.test', 'SuperAdmin123!')"
+                                class="w-full flex items-center justify-between bg-white/80 hover:bg-white border border-transparent hover:border-brand-300 rounded-field px-3 py-2 transition text-left cursor-pointer group shadow-xs">
                             <div>
                                 <span class="inline-flex items-center gap-1 px-1.5 py-0.5 bg-brand-500 text-white rounded text-[10px] font-bold">ADMIN</span>
-                                <span class="text-ink-soft ml-1.5">superadmin@kelana.test</span>
+                                <span class="text-ink-soft ml-1.5 font-medium group-hover:text-brand-600 transition">superadmin@kelana.test</span>
                             </div>
-                            <span class="text-ink-faint font-mono">SuperAdmin123!</span>
-                        </div>
-                        <div class="flex items-center justify-between bg-white/70 rounded-field px-3 py-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-ink-faint font-mono text-[11px]">SuperAdmin123!</span>
+                                <i class="fa-solid fa-arrow-turn-down text-[10px] text-brand-500 opacity-0 group-hover:opacity-100 transition"></i>
+                            </div>
+                        </button>
+                        <button type="button" @click="fillDemo('moderator@kelana.test', 'Moderator123!')"
+                                class="w-full flex items-center justify-between bg-white/80 hover:bg-white border border-transparent hover:border-brand-300 rounded-field px-3 py-2 transition text-left cursor-pointer group shadow-xs">
                             <div>
                                 <span class="inline-flex items-center gap-1 px-1.5 py-0.5 bg-brand-400 text-white rounded text-[10px] font-bold">MOD</span>
-                                <span class="text-ink-soft ml-1.5">moderator@kelana.test</span>
+                                <span class="text-ink-soft ml-1.5 font-medium group-hover:text-brand-600 transition">moderator@kelana.test</span>
                             </div>
-                            <span class="text-ink-faint font-mono">Moderator123!</span>
-                        </div>
-                        <div class="flex items-center justify-between bg-white/70 rounded-field px-3 py-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-ink-faint font-mono text-[11px]">Moderator123!</span>
+                                <i class="fa-solid fa-arrow-turn-down text-[10px] text-brand-500 opacity-0 group-hover:opacity-100 transition"></i>
+                            </div>
+                        </button>
+                        <button type="button" @click="fillDemo('dimas@kelana.test', 'User12345!')"
+                                class="w-full flex items-center justify-between bg-white/80 hover:bg-white border border-transparent hover:border-brand-300 rounded-field px-3 py-2 transition text-left cursor-pointer group shadow-xs">
                             <div>
                                 <span class="inline-flex items-center gap-1 px-1.5 py-0.5 bg-ink-faint text-white rounded text-[10px] font-bold">USER</span>
-                                <span class="text-ink-soft ml-1.5">dimas@kelana.test</span>
+                                <span class="text-ink-soft ml-1.5 font-medium group-hover:text-brand-600 transition">dimas@kelana.test</span>
                             </div>
-                            <span class="text-ink-faint font-mono">User12345!</span>
-                        </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-ink-faint font-mono text-[11px]">User12345!</span>
+                                <i class="fa-solid fa-arrow-turn-down text-[10px] text-brand-500 opacity-0 group-hover:opacity-100 transition"></i>
+                            </div>
+                        </button>
                     </div>
                 </div>
             </div>
