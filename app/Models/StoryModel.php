@@ -65,15 +65,20 @@ class StoryModel extends Model
             $followedUserIds[] = (int) $f['following_id'];
         }
 
-        // Include all community stories not from blocked users (not limited to followed)
-        $blockedList = implode(',', $blockedUserIds);
+        // Only show stories from self and users that the viewer is actively following (excluding blocked users)
+        $allowedUserIds = array_diff($followedUserIds, $blockedUserIds);
+        if (empty($allowedUserIds)) {
+            return [];
+        }
+
+        $allowedList = implode(',', array_map('intval', $allowedUserIds));
         $sql = "
             SELECT stories.*, users.username, profiles.display_name, profiles.avatar
             FROM stories
             INNER JOIN users ON users.id = stories.user_id
             LEFT JOIN profiles ON profiles.user_id = stories.user_id
             WHERE stories.created_at >= ?
-              AND stories.user_id NOT IN ({$blockedList})
+              AND stories.user_id IN ({$allowedList})
             ORDER BY stories.created_at ASC
             LIMIT 30
         ";

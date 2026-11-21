@@ -128,7 +128,28 @@ class StoryController extends BaseController
         $filePath = WRITEPATH . 'uploads/stories/' . $safeFile;
 
         if (! is_file($filePath)) {
-            throw PageNotFoundException::forPageNotFound('Media story tidak ditemukan.');
+            $destFile = FCPATH . 'img/destinations/' . $safeFile;
+            if (is_file($destFile)) {
+                $filePath = $destFile;
+            } else {
+                $unprefixed = preg_replace('/^story_/', '', $safeFile);
+                $map = [
+                    'bali.jpg'      => 'bali.jpg',
+                    'jogja.jpg'     => 'yogyakarta.jpg',
+                    'bajo.jpg'      => 'labuan-bajo.jpg',
+                    'bandung.jpg'   => 'bandung.jpg',
+                    'malang.jpg'    => 'malang.jpg',
+                    'lombok.jpg'    => 'lombok.jpg',
+                    'toba.jpg'      => 'danau-toba.jpg',
+                    'rajaampat.jpg' => 'raja-ampat.jpg',
+                ];
+                $mapped = $map[$unprefixed] ?? $unprefixed;
+                if (is_file(FCPATH . 'img/destinations/' . $mapped)) {
+                    $filePath = FCPATH . 'img/destinations/' . $mapped;
+                } else {
+                    throw PageNotFoundException::forPageNotFound('Media story tidak ditemukan.');
+                }
+            }
         }
 
         $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));

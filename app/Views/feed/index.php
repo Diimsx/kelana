@@ -59,19 +59,24 @@ function feedPage() {
             if (!s) return;
 
             if (s.media_type === 'video') {
-                this.$nextTick(() => {
+                setTimeout(() => {
                     const vid = this.$refs.storyVideo;
                     if (vid) {
                         vid.currentTime = 0;
                         vid.muted = this.isMuted;
                         vid.play().catch(() => {});
                     }
-                });
+                }, 50);
             } else {
                 this.storyTimer = setTimeout(() => {
                     this.nextStory();
                 }, 4500);
             }
+        },
+        getStoryMediaUrl(photo) {
+            if (!photo) return '';
+            if (photo.startsWith('http://') || photo.startsWith('https://')) return photo;
+            return '<?= rtrim(site_url('/stories/photo'), '/') ?>/' + encodeURIComponent(photo);
         },
         nextStory() {
             clearInterval(this.storyTimer);
@@ -868,80 +873,90 @@ document.addEventListener('alpine:init', () => {
         </div>
 
     </div>
-</div>
 
-<!-- Story Fullscreen Modal Viewer -->
-<div x-show="storyModal" x-transition x-cloak
-     class="fixed inset-0 z-50 bg-black/95 flex items-center justify-center"
-     @keydown.escape.window="closeStory()"
-     @keydown.arrow-right.window="nextStory()"
-     @keydown.arrow-left.window="prevStory()">
+    <!-- Story Fullscreen Modal Viewer -->
+    <div x-show="storyModal" x-transition x-cloak
+         class="fixed inset-0 z-50 bg-black/95 flex items-center justify-center"
+         @keydown.escape.window="closeStory()"
+         @keydown.arrow-right.window="nextStory()"
+         @keydown.arrow-left.window="prevStory()">
 
-    <div class="relative max-w-sm w-full mx-4">
-        <!-- Close button -->
-        <button @click="closeStory()" class="absolute -top-10 right-0 text-white/70 hover:text-white text-2xl z-20">
-            <i class="fa-solid fa-xmark"></i>
-        </button>
+        <div class="relative max-w-sm w-full mx-4">
+            <!-- Close button -->
+            <button @click="closeStory()" class="absolute -top-10 right-0 text-white/70 hover:text-white text-2xl z-20">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
 
-        <template x-if="currentStories.length > 0">
-            <div class="rounded-card overflow-hidden bg-ink shadow-2xl relative">
-                <!-- Progress Bars -->
-                <div class="flex gap-1 p-3 absolute top-0 inset-x-0 z-20">
-                    <template x-for="(s, i) in currentStories" :key="i">
-                        <div class="flex-1 h-1 rounded-full bg-white/30 overflow-hidden">
-                            <div class="h-full bg-white transition-all"
-                                 :style="i < currentStoryIdx ? 'width:100%' : (i === currentStoryIdx ? (currentStories[currentStoryIdx]?.media_type === 'video' ? 'width:' + videoProgress + '%' : '') : 'width:0%')"
-                                 :class="i === currentStoryIdx && currentStories[currentStoryIdx]?.media_type !== 'video' ? 'w-full animate-shimmer' : ''"></div>
-                        </div>
-                    </template>
-                </div>
-
-                <!-- Story Author Info -->
-                <div class="p-4 pt-6 flex items-center gap-2.5 absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-black/80 to-transparent">
-                    <span class="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-xs"
-                          x-text="currentUser.charAt(0).toUpperCase()"></span>
-                    <div>
-                        <p class="text-white text-xs font-bold leading-tight" x-text="currentUser"></p>
-                        <p class="text-white/60 text-[10px]" x-text="currentStories[currentStoryIdx]?.time_ago || ''"></p>
+            <template x-if="currentStories.length > 0">
+                <div class="rounded-card overflow-hidden bg-ink shadow-2xl relative">
+                    <!-- Progress Bars -->
+                    <div class="flex gap-1 p-3 absolute top-0 inset-x-0 z-20">
+                        <template x-for="(s, i) in currentStories" :key="i">
+                            <div class="flex-1 h-1 rounded-full bg-white/30 overflow-hidden">
+                                <div class="h-full bg-white transition-all"
+                                     :style="i < currentStoryIdx ? 'width:100%' : (i === currentStoryIdx ? (currentStories[currentStoryIdx]?.media_type === 'video' ? 'width:' + videoProgress + '%' : '') : 'width:0%')"
+                                     :class="i === currentStoryIdx && currentStories[currentStoryIdx]?.media_type !== 'video' ? 'w-full animate-shimmer' : ''"></div>
+                            </div>
+                        </template>
                     </div>
+
+                    <!-- Story Author Info -->
+                    <div class="p-4 pt-6 flex items-center gap-2.5 absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-black/80 to-transparent">
+                        <template x-if="currentUserAvatar">
+                            <img :src="currentUserAvatar.startsWith('http') ? currentUserAvatar : '<?= rtrim(site_url('/uploads/avatars'), '/') ?>/' + currentUserAvatar"
+                                 class="w-8 h-8 rounded-full object-cover border border-white/50" alt="">
+                        </template>
+                        <template x-if="!currentUserAvatar">
+                            <span class="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-xs"
+                                  x-text="currentUser.charAt(0).toUpperCase()"></span>
+                        </template>
+                        <div>
+                            <p class="text-white text-xs font-bold leading-tight" x-text="currentUser"></p>
+                            <p class="text-white/60 text-[10px]" x-text="currentStories[currentStoryIdx]?.time_ago || ''"></p>
+                        </div>
+                    </div>
+
+                    <!-- Story Media (Image or Video) -->
+                    <div class="relative aspect-[9/16] max-h-[75vh] bg-black flex items-center justify-center overflow-hidden">
+                        <template x-if="currentStories[currentStoryIdx]?.media_type === 'video'">
+                            <video x-ref="storyVideo"
+                                   :key="'video-' + currentStories[currentStoryIdx]?.id"
+                                   :src="getStoryMediaUrl(currentStories[currentStoryIdx]?.photo)"
+                                   class="w-full h-full object-cover"
+                                   playsinline
+                                   autoplay
+                                   :muted="isMuted"
+                                   @ended="nextStory()"
+                                   @timeupdate="onVideoTimeUpdate($event)"></video>
+                        </template>
+                        <template x-if="currentStories[currentStoryIdx]?.media_type !== 'video'">
+                            <img :key="'img-' + currentStories[currentStoryIdx]?.id"
+                                 :src="getStoryMediaUrl(currentStories[currentStoryIdx]?.photo)"
+                                 class="w-full h-full object-cover transition-transform duration-5000 scale-105" alt="Story">
+                        </template>
+
+                        <!-- Mute/Unmute Toggle (video only) -->
+                        <template x-if="currentStories[currentStoryIdx]?.media_type === 'video'">
+                            <button @click="toggleMute()" class="absolute bottom-20 right-4 w-9 h-9 rounded-full bg-black/50 backdrop-blur-sm text-white flex items-center justify-center text-sm z-20 hover:bg-black/70 transition">
+                                <i :class="isMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high'"></i>
+                            </button>
+                        </template>
+
+                        <!-- Tap navigation areas -->
+                        <div @click="prevStory()" class="absolute left-0 top-0 w-1/3 h-full cursor-pointer z-10"></div>
+                        <div @click="nextStory()" class="absolute right-0 top-0 w-2/3 h-full cursor-pointer z-10"></div>
+                    </div>
+
+                    <!-- Caption -->
+                    <template x-if="currentStories[currentStoryIdx]?.caption">
+                        <div class="p-4 text-white text-xs text-center absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 to-transparent z-20"
+                             x-text="currentStories[currentStoryIdx].caption"></div>
+                    </template>
                 </div>
-
-                <!-- Story Media (Image or Video) -->
-                <div class="relative aspect-[9/16] max-h-[75vh] bg-black flex items-center justify-center overflow-hidden">
-                    <template x-if="currentStories[currentStoryIdx]?.media_type === 'video'">
-                        <video x-ref="storyVideo"
-                               :src="'<?= site_url('/stories/photo/') ?>' + currentStories[currentStoryIdx]?.photo"
-                               class="w-full h-full object-cover"
-                               playsinline
-                               :muted="isMuted"
-                               @ended="nextStory()"
-                               @timeupdate="onVideoTimeUpdate($event)"></video>
-                    </template>
-                    <template x-if="currentStories[currentStoryIdx]?.media_type !== 'video'">
-                        <img :src="'<?= site_url('/stories/photo/') ?>' + currentStories[currentStoryIdx]?.photo"
-                             class="w-full h-full object-cover transition-transform duration-5000 scale-105" alt="Story">
-                    </template>
-
-                    <!-- Mute/Unmute Toggle (video only) -->
-                    <template x-if="currentStories[currentStoryIdx]?.media_type === 'video'">
-                        <button @click="toggleMute()" class="absolute bottom-20 right-4 w-9 h-9 rounded-full bg-black/50 backdrop-blur-sm text-white flex items-center justify-center text-sm z-20 hover:bg-black/70 transition">
-                            <i :class="isMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high'"></i>
-                        </button>
-                    </template>
-
-                    <!-- Tap navigation areas -->
-                    <div @click="prevStory()" class="absolute left-0 top-0 w-1/3 h-full cursor-pointer z-10"></div>
-                    <div @click="nextStory()" class="absolute right-0 top-0 w-2/3 h-full cursor-pointer z-10"></div>
-                </div>
-
-                <!-- Caption -->
-                <template x-if="currentStories[currentStoryIdx]?.caption">
-                    <div class="p-4 text-white text-xs text-center absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 to-transparent z-20"
-                         x-text="currentStories[currentStoryIdx].caption"></div>
-                </template>
-            </div>
-        </template>
+            </template>
+        </div>
     </div>
+
 </div>
 
 <?= $this->endSection() ?>
