@@ -50,8 +50,13 @@
     <div class="bg-surface rounded-card border border-line shadow-soft overflow-hidden">
         <div class="p-6 flex justify-between items-center border-b border-line/60">
             <a href="<?= site_url('/u/' . $post['username']) ?>" class="flex items-center gap-3 group">
-                <?php if (! empty($post['avatar'])): ?>
-                    <img src="<?= site_url('/uploads/avatars/' . $post['avatar']) ?>" alt="" class="w-10 h-10 rounded-full object-cover border border-brand-200 shadow-soft flex-shrink-0">
+                <?php $postAvatar = avatar_url($post['avatar'] ?? null); ?>
+                <?php if (! empty($postAvatar)): ?>
+                    <img src="<?= esc($postAvatar) ?>" alt="" class="w-10 h-10 rounded-full object-cover border border-brand-200 shadow-soft flex-shrink-0"
+                         onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <span class="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-sm shadow-soft" style="display: none;">
+                        <?= strtoupper(substr($post['username'], 0, 1)) ?>
+                    </span>
                 <?php else: ?>
                     <span class="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-sm shadow-soft">
                         <?= strtoupper(substr($post['username'], 0, 1)) ?>

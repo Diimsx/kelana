@@ -46,7 +46,7 @@ class MessageModel extends Model
             return ['allowed' => false, 'reason' => 'Pengguna tidak dapat dihubungi karena adanya pemblokiran.'];
         }
 
-        // Check mutual follow
+        // Allow messaging if either user1 follows user2, user2 follows user1, or mutual follow
         $user1FollowsUser2 = $db->table('follows')
             ->where('follower_id', $userId1)
             ->where('following_id', $userId2)
@@ -59,8 +59,8 @@ class MessageModel extends Model
             ->where('status', 'accepted')
             ->countAllResults();
 
-        if (! $user1FollowsUser2 || ! $user2FollowsUser1) {
-            return ['allowed' => false, 'reason' => 'Direct Message hanya dapat dikirim antara pengguna yang saling mengikuti (mutual follow).'];
+        if (! $user1FollowsUser2 && ! $user2FollowsUser1) {
+            return ['allowed' => false, 'reason' => 'Anda harus mengikuti akun ini untuk dapat mengirim pesan.'];
         }
 
         return ['allowed' => true, 'reason' => ''];
@@ -103,12 +103,23 @@ class MessageModel extends Model
                 ->where('is_read', 0)
                 ->countAllResults();
 
+            $lastText = $lastMsg['body'] ?? '';
+            if (empty($lastText) && ! empty($lastMsg['attachment_type'])) {
+                $attachLabels = [
+                    'image'    => '📷 Foto',
+                    'video'    => '🎥 Video',
+                    'audio'    => '🎤 Pesan Suara (VN)',
+                    'document' => '📎 Dokumen: ' . ($lastMsg['attachment_name'] ?? 'File'),
+                ];
+                $lastText = $attachLabels[$lastMsg['attachment_type']] ?? '📎 Lampiran';
+            }
+
             $results[] = [
                 'contact_id'   => $contactId,
                 'username'     => $user['username'],
                 'display_name' => $profile['display_name'] ?? $user['username'],
                 'avatar'       => $profile['avatar'] ?? null,
-                'last_message' => $lastMsg['body'] ?? '',
+                'last_message' => $lastText,
                 'last_time'    => $lastMsg['created_at'] ?? '',
                 'unread_count' => $unread,
             ];

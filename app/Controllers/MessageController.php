@@ -18,25 +18,27 @@ class MessageController extends BaseController
     }
 
     /**
-     * List all direct message conversations and mutual follow contacts.
+     * List all direct message conversations and contacts the user follows,
+     * with real-time search support.
      */
     public function index()
     {
         $userId = auth()->id();
         $db = \Config\Database::connect();
+        $search = trim((string) ($this->request->getGet('q') ?? ''));
 
         $conversations = $this->messageModel->getConversations($userId);
 
-        // Find mutual followers that can be messaged
-        $sqlMutual = "
-            SELECT u.id, u.username, p.display_name, p.avatar
+        // Find users that the current user is following (and mutual follows), excluding blocked
+        $sqlFollowing = "
+            SELECT u.id, u.username, p.display_name, p.avatar,
+                   CASE WHEN f2.id IS NOT NULL THEN 1 ELSE 0 END AS is_mutual
             FROM follows f1
-            JOIN follows f2 ON f1.follower_id = f2.following_id AND f1.following_id = f2.follower_id
             JOIN users u ON u.id = f1.following_id
             LEFT JOIN profiles p ON p.user_id = u.id
+            LEFT JOIN follows f2 ON f2.follower_id = f1.following_id AND f2.following_id = f1.follower_id AND f2.status = 'accepted'
             WHERE f1.follower_id = ? 
-              AND f1.status = 'accepted' 
-              AND f2.status = 'accepted'
+              AND f1.status = 'accepted'
               AND u.id NOT IN (
                   SELECT CASE WHEN blocker_id = ? THEN blocked_id ELSE blocker_id END
                   FROM blocks
@@ -45,11 +47,45 @@ class MessageController extends BaseController
             ORDER BY u.username ASC
         ";
 
-        $mutualFriends = $db->query($sqlMutual, [$userId, $userId, $userId, $userId])->getResultArray();
+        $followingUsers = $db->query($sqlFollowing, [$userId, $userId, $userId, $userId])->getResultArray();
+
+        // Search users if query provided
+        $searchResults = [];
+        if (! empty($search)) {
+            $sqlSearch = "
+                SELECT u.id, u.username, p.display_name, p.avatar,
+                       CASE WHEN f1.id IS NOT NULL THEN 1 ELSE 0 END AS is_following
+                FROM users u
+                LEFT JOIN profiles p ON p.user_id = u.id
+                LEFT JOIN follows f1 ON f1.follower_id = ? AND f1.following_id = u.id AND f1.status = 'accepted'
+                WHERE u.id != ?
+                  AND (u.username LIKE ? OR p.display_name LIKE ?)
+                  AND u.id NOT IN (
+                      SELECT CASE WHEN blocker_id = ? THEN blocked_id ELSE blocker_id END
+                      FROM blocks
+                      WHERE blocker_id = ? OR blocked_id = ?
+                  )
+                ORDER BY is_following DESC, u.username ASC
+                LIMIT 15
+            ";
+            $like = '%' . $db->escapeLikeString($search) . '%';
+            $searchResults = $db->query($sqlSearch, [
+                $userId,
+                $userId,
+                $like,
+                $like,
+                $userId,
+                $userId,
+                $userId,
+            ])->getResultArray();
+        }
 
         return view('messages/index', [
-            'conversations' => $conversations,
-            'mutualFriends' => $mutualFriends,
+            'conversations'  => $conversations,
+            'followingUsers' => $followingUsers,
+            'mutualFriends'  => $followingUsers,
+            'search'         => $search,
+            'searchResults'  => $searchResults,
         ]);
     }
 

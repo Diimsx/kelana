@@ -69,8 +69,13 @@
                         <div class="flex items-center gap-4">
                             <!-- Avatar -->
                             <div class="w-12 h-12 rounded-full bg-brand-500/10 flex items-center justify-center overflow-hidden">
-                                <?php if (!empty($collab['avatar'])): ?>
-                                    <img src="<?= site_url('/uploads/avatars/' . $collab['avatar']) ?>" alt="" class="w-full h-full object-cover">
+                                <?php $cAvatar = avatar_url($collab['avatar'] ?? null); ?>
+                                <?php if (! empty($cAvatar)): ?>
+                                    <img src="<?= esc($cAvatar) ?>" alt="" class="w-full h-full object-cover"
+                                         onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='block';">
+                                    <span class="text-brand-500 font-bold text-lg" style="display: none;">
+                                        <?= strtoupper(substr($collab['display_name'] ?? $collab['username'] ?? '?', 0, 1)) ?>
+                                    </span>
                                 <?php else: ?>
                                     <span class="text-brand-500 font-bold text-lg">
                                         <?= strtoupper(substr($collab['display_name'] ?? $collab['username'] ?? '?', 0, 1)) ?>

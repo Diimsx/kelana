@@ -9,9 +9,18 @@
             <a href="<?= site_url('/messages') ?>" class="text-ink-soft hover:text-brand-600 transition p-1.5 rounded-lg hover:bg-canvas">
                 <i class="fa-solid fa-arrow-left"></i>
             </a>
-            <span class="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-sm shadow-soft">
-                <?= strtoupper(substr($contact['username'], 0, 1)) ?>
-            </span>
+            <?php $contactAvatar = avatar_url($contact['avatar'] ?? null); ?>
+            <?php if (! empty($contactAvatar)): ?>
+                <img src="<?= esc($contactAvatar) ?>" class="w-10 h-10 rounded-full object-cover border border-brand-200 shadow-soft flex-shrink-0" alt=""
+                     onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <span class="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-sm shadow-soft flex-shrink-0" style="display: none;">
+                    <?= strtoupper(substr($contact['username'], 0, 1)) ?>
+                </span>
+            <?php else: ?>
+                <span class="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-sm shadow-soft flex-shrink-0">
+                    <?= strtoupper(substr($contact['username'], 0, 1)) ?>
+                </span>
+            <?php endif; ?>
             <div>
                 <a href="<?= site_url('/u/' . $contact['username']) ?>" class="font-display font-bold text-sm text-ink hover:text-brand-600 transition">
                     <?= esc($contact['display_name']) ?>

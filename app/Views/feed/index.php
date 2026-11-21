@@ -272,12 +272,14 @@ document.addEventListener('alpine:init', () => {
                                        class="flex items-center justify-between gap-3 p-2 hover:bg-brand-50/50 rounded-xl transition group">
                                         <div class="flex items-center gap-2.5 min-w-0">
                                             <template x-if="u.avatar">
-                                                <img :src="'<?= site_url('/uploads/avatars/') ?>' + u.avatar" class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-brand-200" alt="">
+                                                <img :src="u.avatar.startsWith('http') ? u.avatar : '<?= rtrim(site_url('/uploads/avatars'), '/') ?>/' + u.avatar"
+                                                     class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-brand-200"
+                                                     alt=""
+                                                     @error="$el.style.display='none'; $el.nextElementSibling.style.display='flex'">
                                             </template>
-                                            <template x-if="!u.avatar">
-                                                <span class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center flex-shrink-0"
-                                                      x-text="u.username.charAt(0).toUpperCase()"></span>
-                                            </template>
+                                            <span class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center flex-shrink-0"
+                                                  :style="u.avatar ? 'display: none;' : ''"
+                                                  x-text="u.username.charAt(0).toUpperCase()"></span>
                                             <div class="min-w-0">
                                                 <div class="flex items-center gap-1.5">
                                                     <span class="text-xs font-bold text-ink group-hover:text-brand-600 truncate" x-text="u.display_name"></span>
@@ -376,8 +378,13 @@ document.addEventListener('alpine:init', () => {
                                     <div class="space-y-3">
                                         <div class="flex items-start justify-between gap-3">
                                             <a href="<?= site_url('/u/' . $u['username']) ?>" class="flex items-center gap-3 min-w-0">
-                                                <?php if (! empty($u['avatar'])): ?>
-                                                    <img src="<?= site_url('/uploads/avatars/' . $u['avatar']) ?>" class="w-12 h-12 rounded-full object-cover border-2 border-brand-500/20 group-hover:border-brand-500 transition shadow-sm flex-shrink-0" alt="">
+                                                <?php $uAvatar = avatar_url($u['avatar'] ?? null); ?>
+                                                <?php if (! empty($uAvatar)): ?>
+                                                    <img src="<?= esc($uAvatar) ?>" class="w-12 h-12 rounded-full object-cover border-2 border-brand-500/20 group-hover:border-brand-500 transition shadow-sm flex-shrink-0" alt=""
+                                                         onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                                    <span class="w-12 h-12 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white font-bold text-sm flex items-center justify-center shadow-sm flex-shrink-0" style="display: none;">
+                                                        <?= strtoupper(substr($u['username'], 0, 1)) ?>
+                                                    </span>
                                                 <?php else: ?>
                                                     <span class="w-12 h-12 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white font-bold text-sm flex items-center justify-center shadow-sm flex-shrink-0">
                                                         <?= strtoupper(substr($u['username'], 0, 1)) ?>
@@ -536,8 +543,13 @@ document.addEventListener('alpine:init', () => {
                             <?php foreach (array_slice($matchedUsers, 0, 3) as $mu): ?>
                                 <div class="p-3 bg-canvas/90 rounded-xl border border-line flex items-center justify-between gap-2.5 hover:border-brand-300 transition">
                                     <a href="<?= site_url('/u/' . $mu['username']) ?>" class="flex items-center gap-2.5 min-w-0">
-                                        <?php if (! empty($mu['avatar'])): ?>
-                                            <img src="<?= site_url('/uploads/avatars/' . $mu['avatar']) ?>" class="w-9 h-9 rounded-full object-cover flex-shrink-0 border border-brand-300" alt="">
+                                        <?php $muAvatar = avatar_url($mu['avatar'] ?? null); ?>
+                                        <?php if (! empty($muAvatar)): ?>
+                                            <img src="<?= esc($muAvatar) ?>" class="w-9 h-9 rounded-full object-cover flex-shrink-0 border border-brand-300" alt=""
+                                                 onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                            <span class="w-9 h-9 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center flex-shrink-0" style="display: none;">
+                                                <?= strtoupper(substr($mu['username'], 0, 1)) ?>
+                                            </span>
                                         <?php else: ?>
                                             <span class="w-9 h-9 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center flex-shrink-0">
                                                 <?= strtoupper(substr($mu['username'], 0, 1)) ?>
@@ -606,10 +618,15 @@ document.addEventListener('alpine:init', () => {
                             <!-- Post Author Header -->
                             <div class="p-5 pb-0 flex justify-between items-center">
                                 <a href="<?= site_url('/u/' . $p['username']) ?>" class="flex items-center gap-3 group">
-                                    <?php if (! empty($p['avatar'])): ?>
-                                        <img src="<?= site_url('/uploads/avatars/' . $p['avatar']) ?>" alt="" class="w-10 h-10 rounded-full object-cover border border-brand-200 shadow-sm flex-shrink-0">
+                                    <?php $pAvatar = avatar_url($p['avatar'] ?? null); ?>
+                                    <?php if (! empty($pAvatar)): ?>
+                                        <img src="<?= esc($pAvatar) ?>" alt="" class="w-10 h-10 rounded-full object-cover border border-brand-200 shadow-sm flex-shrink-0"
+                                             onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        <span class="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-xs shadow-sm flex-shrink-0" style="display: none;">
+                                            <?= strtoupper(substr($p['username'], 0, 1)) ?>
+                                        </span>
                                     <?php else: ?>
-                                        <span class="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-xs shadow-sm">
+                                        <span class="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-xs shadow-sm flex-shrink-0">
                                             <?= strtoupper(substr($p['username'], 0, 1)) ?>
                                         </span>
                                     <?php endif; ?>
@@ -813,8 +830,13 @@ document.addEventListener('alpine:init', () => {
                     <?php foreach ($suggestedUsers as $su): ?>
                         <div class="flex items-center justify-between gap-3 p-1">
                             <a href="<?= site_url('/u/' . $su['username']) ?>" class="flex items-center gap-2.5 min-w-0">
-                                <?php if (! empty($su['avatar'])): ?>
-                                    <img src="<?= site_url('/uploads/avatars/' . $su['avatar']) ?>" class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-brand-200" alt="">
+                                <?php $suAvatar = avatar_url($su['avatar'] ?? null); ?>
+                                <?php if (! empty($suAvatar)): ?>
+                                    <img src="<?= esc($suAvatar) ?>" class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-brand-200" alt=""
+                                         onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                    <span class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center flex-shrink-0" style="display: none;">
+                                        <?= strtoupper(substr($su['username'], 0, 1)) ?>
+                                    </span>
                                 <?php else: ?>
                                     <span class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center flex-shrink-0">
                                         <?= strtoupper(substr($su['username'], 0, 1)) ?>

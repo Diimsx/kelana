@@ -13,3 +13,23 @@
  *
  * @see: https://codeigniter.com/user_guide/extending/common.html
  */
+
+if (! function_exists('avatar_url')) {
+    /**
+     * Return valid absolute avatar URL.
+     * Supports Google OAuth / external avatars (starting with http)
+     * as well as locally uploaded avatar filenames.
+     */
+    function avatar_url(?string $avatar): ?string
+    {
+        if (empty($avatar)) {
+            return null;
+        }
+        $avatar = trim($avatar);
+        if (str_starts_with($avatar, 'http://') || str_starts_with($avatar, 'https://')) {
+            return $avatar;
+        }
+        return rtrim(site_url('/uploads/avatars'), '/') . '/' . $avatar;
+    }
+}
+
