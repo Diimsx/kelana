@@ -101,7 +101,7 @@
                                     <?php if ($m['media_type'] === 'video'): ?>
                                         <video src="<?= site_url('/uploads/posts/' . $m['media_path']) ?>" controls playsinline preload="metadata" class="w-full max-h-[36rem] object-contain bg-black"></video>
                                     <?php else: ?>
-                                        <img src="<?= site_url('/uploads/posts/' . $m['media_path']) ?>" alt="Foto" class="w-full object-cover">
+                                        <img src="<?= site_url('/uploads/posts/' . $m['media_path']) ?>" alt="Foto" class="w-full max-h-[36rem] object-cover cursor-pointer" @click="window.open('<?= site_url('/uploads/posts/' . $m['media_path']) ?>', '_blank')">
                                     <?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
@@ -109,10 +109,10 @@
                     </div>
                     <template x-if="total > 1">
                         <div>
-                            <button x-show="slide > 0" @click="slide--" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center text-xs z-10 backdrop-blur-sm">
+                            <button type="button" x-show="slide > 0" @click="slide--" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center text-xs z-10 backdrop-blur-sm cursor-pointer shadow-md">
                                 <i class="fa-solid fa-chevron-left"></i>
                             </button>
-                            <button x-show="slide < total - 1" @click="slide++" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center text-xs z-10 backdrop-blur-sm">
+                            <button type="button" x-show="slide < total - 1" @click="slide++" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center text-xs z-10 backdrop-blur-sm cursor-pointer shadow-md">
                                 <i class="fa-solid fa-chevron-right"></i>
                             </button>
                         </div>

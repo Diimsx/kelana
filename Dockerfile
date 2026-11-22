@@ -26,6 +26,14 @@ RUN apt-get update && apt-get install -y \
 RUN a2dismod -f mpm_event mpm_worker 2>/dev/null || true \
     && a2enmod mpm_prefork rewrite headers
 
+# Configure PHP upload limits for carousel photos and videos (up to 100MB)
+RUN echo "upload_max_filesize = 100M\n\
+post_max_size = 100M\n\
+memory_limit = 256M\n\
+max_execution_time = 300\n\
+max_input_time = 300\n\
+max_file_uploads = 20" > /usr/local/etc/php/conf.d/uploads.ini
+
 # Install Composer
 COPY --from=composer:2.6 /usr/bin/composer /usr/bin/composer
 

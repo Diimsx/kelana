@@ -76,19 +76,35 @@ class PostController extends BaseController
         $uploadedMedia = [];
 
         // CI4 getFileMultiple() reliably returns flat array of UploadedFile for name="media[]"
+        $mediaFiles = [];
         try {
-            $mediaFiles = $this->request->getFileMultiple('media');
-        } catch (\Throwable $e) {
-            $mediaFiles = [];
-        }
+            $files = $this->request->getFileMultiple('media');
+            if (is_array($files)) {
+                $mediaFiles = $files;
+            }
+        } catch (\Throwable $e) {}
+
+        // Fallback: inspect getFiles() if getFileMultiple was empty
         if (empty($mediaFiles)) {
-            // Fallback: legacy single file input name="photo"
-            $single = $this->request->getFile('photo');
-            $mediaFiles = $single ? [$single] : [];
+            try {
+                $allFiles = $this->request->getFiles();
+                if (isset($allFiles['media'])) {
+                    $mediaFiles = is_array($allFiles['media']) ? $allFiles['media'] : [$allFiles['media']];
+                } elseif (isset($allFiles['photo'])) {
+                    $mediaFiles = is_array($allFiles['photo']) ? $allFiles['photo'] : [$allFiles['photo']];
+                }
+            } catch (\Throwable $e) {}
         }
 
-        $allowedImageMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-        $allowedVideoMimes = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v'];
+        $allowedImageMimes = [
+            'image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif',
+            'image/pjpeg', 'image/x-png', 'image/avif', 'image/heic', 'image/heif',
+        ];
+        $allowedVideoMimes = [
+            'video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v', 'video/mpeg',
+        ];
+        $allowedImageExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'heic', 'heif'];
+        $allowedVideoExts = ['mp4', 'webm', 'mov', 'm4v'];
 
         $uploadPath = WRITEPATH . 'uploads/posts/';
         if (! is_dir($uploadPath)) {
@@ -97,7 +113,25 @@ class PostController extends BaseController
 
         $sortOrder = 0;
         foreach ($mediaFiles as $file) {
-            if (! $file || ! $file->isValid() || $file->hasMoved()) {
+            if (! $file) {
+                continue;
+            }
+
+            // Skip empty file input slot
+            if ($file->getError() === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+
+            // Check upload validity
+            if (! $file->isValid()) {
+                $err = $file->getError();
+                if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+                    return redirect()->back()->with('error', 'Ukuran foto/video melebihi batas maksimal server.');
+                }
+                return redirect()->back()->with('error', 'Gagal mengunggah file: ' . ($file->getErrorString() ?: 'Error ' . $err));
+            }
+
+            if ($file->hasMoved()) {
                 continue;
             }
 
@@ -106,8 +140,8 @@ class PostController extends BaseController
             }
 
             $mime = $file->getMimeType();
-            $ext = strtolower($file->getClientExtension());
-            $isVideo = str_starts_with($mime, 'video/') || in_array($ext, ['mp4', 'webm', 'mov', 'm4v'], true);
+            $ext  = strtolower($file->getClientExtension());
+            $isVideo = str_starts_with($mime, 'video/') || in_array($ext, $allowedVideoExts, true);
 
             if ($isVideo) {
                 if ($file->getSizeByUnit('mb') > 50) {
@@ -115,8 +149,12 @@ class PostController extends BaseController
                 }
                 $type = 'video';
             } else {
-                if (! in_array($mime, $allowedImageMimes, true) || $file->getSizeByUnit('mb') > 10) {
-                    return redirect()->back()->with('error', 'Format gambar tidak didukung atau ukuran melebihi 10MB.');
+                $isImage = in_array($mime, $allowedImageMimes, true) || in_array($ext, $allowedImageExts, true);
+                if (! $isImage) {
+                    return redirect()->back()->with('error', 'Format gambar tidak didukung (' . esc($ext ?: $mime) . '). Gunakan format JPG, PNG, WEBP, atau MP4.');
+                }
+                if ($file->getSizeByUnit('mb') > 25) {
+                    return redirect()->back()->with('error', 'Ukuran gambar maksimal 25MB.');
                 }
                 $type = 'image';
             }
@@ -457,7 +495,18 @@ class PostController extends BaseController
         } elseif ($ext === 'mov') {
             $mime = 'video/quicktime';
         } else {
-            $mime = mime_content_type($filePath);
+            $mime = @mime_content_type($filePath);
+            if (! $mime) {
+                $mime = match ($ext) {
+                    'png'   => 'image/png',
+                    'webp'  => 'image/webp',
+                    'gif'   => 'image/gif',
+                    'avif'  => 'image/avif',
+                    'heic'  => 'image/heic',
+                    'heif'  => 'image/heif',
+                    default => 'image/jpeg',
+                };
+            }
         }
 
         $size = filesize($filePath);

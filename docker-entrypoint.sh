@@ -5,6 +5,17 @@ set -e
 a2dismod -f mpm_event mpm_worker 2>/dev/null || true
 a2enmod mpm_prefork 2>/dev/null || true
 
+# 1b. Ensure PHP upload limits are set (100MB)
+mkdir -p /usr/local/etc/php/conf.d
+cat << 'EOF' > /usr/local/etc/php/conf.d/uploads.ini
+upload_max_filesize = 100M
+post_max_size = 100M
+memory_limit = 256M
+max_execution_time = 300
+max_input_time = 300
+max_file_uploads = 20
+EOF
+
 # 2. Bind Apache to Railway dynamic $PORT
 PORT="${PORT:-80}"
 sed -i "s/Listen 80/Listen ${PORT}/" /etc/apache2/ports.conf
