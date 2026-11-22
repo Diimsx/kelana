@@ -129,18 +129,7 @@ function feedPage() {
                 }, stepMs);
             }
         },
-        formatStoryTimer() {
-            const s = this.currentStories[this.currentStoryIdx];
-            if (!s) return '';
-            if (s.media_type === 'video') {
-                const cur = Math.floor(this.videoCurrentSec);
-                const dur = Math.floor(this.videoDurationSec || 0);
-                return (cur < 10 ? '0' + cur : cur) + 's / ' + (dur < 10 ? '0' + dur : dur) + 's';
-            } else {
-                const remaining = Math.max(1, Math.ceil(this.storyDuration - this.storyElapsed));
-                return remaining + 's tersisa';
-            }
-        },
+
         getStoryMediaUrl(photo) {
             if (!photo) return '';
             if (photo.startsWith('http://') || photo.startsWith('https://')) return photo;
@@ -1056,12 +1045,7 @@ document.addEventListener('alpine:init', () => {
                             </div>
                         </div>
 
-                        <!-- Live Story Viewing Time Countdown / Indicator (Request 6) -->
-                        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-white text-[11px] font-mono font-bold shrink-0 shadow-sm"
-                             title="Waktu tayang story">
-                            <i class="fa-regular fa-clock text-amber-400 text-[10px]"></i>
-                            <span x-text="formatStoryTimer()"></span>
-                        </div>
+
                     </div>
 
                     <!-- Story Media (Image or Video) -->
