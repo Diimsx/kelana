@@ -115,8 +115,25 @@ class StoryController extends BaseController
             'photo_url'    => base_url('stories/photo/' . $story['photo']),
             'media_type'   => $story['media_type'] ?? 'image',
             'caption'      => esc($story['caption']),
+            'views_count'  => (int) ($story['views_count'] ?? 0),
             'created_at'   => $story['created_at'],
         ]);
+    }
+
+    /**
+     * Record a view on a story (increments views_count).
+     */
+    public function recordView(int $id)
+    {
+        $viewerId = auth()->id();
+        $story = $this->storyModel->find($id);
+        if ($story && $story['user_id'] != $viewerId) {
+            $this->storyModel->builder()
+                ->where('id', $id)
+                ->increment('views_count', 1);
+        }
+
+        return $this->response->setJSON(['success' => true]);
     }
 
     /**

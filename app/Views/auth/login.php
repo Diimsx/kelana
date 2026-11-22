@@ -218,13 +218,16 @@
                     </div>
                 </div>
 
-                <!-- Remember Me -->
+                <!-- Remember Me & Forgot Password -->
                 <div class="flex items-center justify-between">
                     <label class="flex items-center gap-2 cursor-pointer group">
                         <input type="checkbox" name="remember" value="1"
                                class="w-4 h-4 rounded border-line text-brand-500 focus:ring-brand-500/30 accent-brand-500">
                         <span class="text-sm text-ink-soft group-hover:text-ink transition">Ingat saya</span>
                     </label>
+                    <a href="<?= site_url('/login/magic-link') ?>" class="text-xs font-bold text-brand-600 hover:text-brand-700 hover:underline transition">
+                        Lupa password?
+                    </a>
                 </div>
 
                 <!-- Submit -->

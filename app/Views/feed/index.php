@@ -15,6 +15,46 @@ function feedPage() {
         isMuted: true,
         videoProgress: 0,
 
+        // Viewed stories tracking in browser
+        viewedStoryIds: (function() {
+            try {
+                return JSON.parse(localStorage.getItem('kelana_viewed_stories') || '[]');
+            } catch(e) { return []; }
+        })(),
+        markStoryViewed(id) {
+            if (!id || this.viewedStoryIds.includes(id)) return;
+            this.viewedStoryIds.push(id);
+            try {
+                localStorage.setItem('kelana_viewed_stories', JSON.stringify(this.viewedStoryIds));
+            } catch(e) {}
+
+            // Send silent view ping to server
+            fetch('<?= site_url('/stories/') ?>' + id + '/view', {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=X-CSRF-TOKEN]')?.content || ''
+                }
+            }).catch(() => {});
+        },
+        isGroupViewed(idx) {
+            const group = this.storyGroups[idx];
+            if (!group || !group.stories || group.stories.length === 0) return false;
+            return group.stories.every(s => this.viewedStoryIds.includes(s.id));
+        },
+
+        // Report modal state
+        reportModal: false,
+        reportPostId: null,
+        reportReason: 'Spam atau Iklan Tidak Pantas',
+        reportDescription: '',
+        openReport(postId) {
+            this.reportPostId = postId;
+            this.reportReason = 'Spam atau Iklan Tidak Pantas';
+            this.reportDescription = '';
+            this.reportModal = true;
+        },
+
         likePost(postId, btn) {
             fetch('<?= site_url('/posts/') ?>' + postId + '/like', {
                 method: 'POST',
@@ -57,6 +97,7 @@ function feedPage() {
             this.videoProgress = 0;
             const s = this.currentStories[this.currentStoryIdx];
             if (!s) return;
+            this.markStoryViewed(s.id);
 
             if (s.media_type === 'video') {
                 setTimeout(() => {
@@ -156,9 +197,17 @@ document.addEventListener('alpine:init', () => {
                                 <form action="<?= site_url('/stories') ?>" method="post" enctype="multipart/form-data" class="space-y-3">
                                     <?= csrf_field() ?>
                                     <div>
-                                        <label class="block text-xs font-bold text-ink mb-1">Pilih Foto atau Video (Maks 50MB)</label>
-                                        <input type="file" name="photo" accept="image/*,video/*" required @change="handleFile($event)"
+                                        <div class="flex items-center justify-between mb-1.5">
+                                            <label class="block text-xs font-bold text-ink">Pilih Media (Maks 50MB)</label>
+                                            <button type="button" @click="$refs.storyCamInp.click()"
+                                                    class="text-[11px] font-bold text-brand-600 hover:text-brand-700 bg-brand-50 hover:bg-brand-100 px-2.5 py-1 rounded-full border border-brand-200 flex items-center gap-1 transition">
+                                                <i class="fa-solid fa-camera text-[10px]"></i> Buka Kamera
+                                            </button>
+                                        </div>
+                                        <input type="file" name="photo" x-ref="storyFileInp" accept="image/*,video/*" required @change="handleFile($event)"
                                                class="w-full text-xs text-ink file:mr-2 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 cursor-pointer">
+                                        <input type="file" x-ref="storyCamInp" accept="image/*,video/*" capture="environment"
+                                               @change="handleFile($event); $refs.storyFileInp.files = $event.target.files" class="hidden">
                                     </div>
 
                                     <!-- Media Preview -->
@@ -190,7 +239,8 @@ document.addEventListener('alpine:init', () => {
                         <?php foreach ($storyGroups as $idx => $group): ?>
                             <div class="flex flex-col items-center gap-1.5 flex-shrink-0 cursor-pointer group"
                                  @click="openStoryGroup(<?= $idx ?>)">
-                                <div class="w-16 h-16 rounded-full p-0.5 bg-gradient-to-tr from-brand-500 via-amber-400 to-brand-600 shadow-sm group-hover:scale-105 transition">
+                                <div class="w-16 h-16 rounded-full p-0.5 shadow-sm group-hover:scale-105 transition"
+                                     :class="isGroupViewed(<?= $idx ?>) ? 'bg-stone-300' : 'bg-gradient-to-tr from-brand-500 via-amber-400 to-brand-600'">
                                     <div class="w-full h-full rounded-full bg-surface p-0.5 overflow-hidden">
                                         <?php if (! empty($group['avatar'])): ?>
                                             <img src="<?= str_starts_with($group['avatar'], 'http') ? esc($group['avatar']) : site_url('/uploads/avatars/' . $group['avatar']) ?>" class="w-full h-full rounded-full object-cover" alt="">
@@ -453,9 +503,18 @@ document.addEventListener('alpine:init', () => {
                 <!-- Create Post Bar (Only on post tabs) -->
                 <div class="bg-surface rounded-card p-5 border border-line shadow-soft" x-data="{ openForm: false }">
                     <div class="flex items-center gap-3">
-                        <span class="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-xs shadow-sm">
-                            <?= strtoupper(substr(auth()->user()->username, 0, 1)) ?>
-                        </span>
+                        <?php $myAv = avatar_url($profile['avatar'] ?? null); ?>
+                        <?php if ($myAv): ?>
+                            <img src="<?= esc($myAv) ?>" class="w-10 h-10 rounded-full object-cover shadow-sm border border-brand-200" alt="Avatar"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+                            <span class="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white items-center justify-center font-bold text-xs shadow-sm hidden">
+                                <?= strtoupper(substr(auth()->user()->username, 0, 1)) ?>
+                            </span>
+                        <?php else: ?>
+                            <span class="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-xs shadow-sm">
+                                <?= strtoupper(substr(auth()->user()->username, 0, 1)) ?>
+                            </span>
+                        <?php endif; ?>
                         <button type="button" @click="openForm = !openForm" 
                                 class="flex-1 text-left px-5 py-3 bg-canvas hover:bg-brand-50/50 rounded-full text-xs text-ink-faint font-medium border border-line transition">
                             Bagikan cerita atau pengalaman liburan Anda...
@@ -768,15 +827,10 @@ document.addEventListener('alpine:init', () => {
                                 </div>
 
                                 <!-- Report Button -->
-                                <form action="<?= site_url('/reports') ?>" method="post" onsubmit="let r = prompt('Alasan melaporkan konten ini:'); if(!r) return false; this.reason.value = r;">
-                                    <?= csrf_field() ?>
-                                    <input type="hidden" name="content_type" value="post">
-                                    <input type="hidden" name="content_id" value="<?= $p['id'] ?>">
-                                    <input type="hidden" name="reason" value="">
-                                    <button type="submit" class="text-ink-faint hover:text-amber-600 text-[11px]" title="Laporkan Post">
-                                        <i class="fa-regular fa-flag"></i> Laporkan
-                                    </button>
-                                </form>
+                                <button type="button" @click="openReport(<?= $p['id'] ?>)"
+                                        class="text-ink-faint hover:text-amber-600 text-[11px] flex items-center gap-1 transition" title="Laporkan Post">
+                                    <i class="fa-regular fa-flag"></i> Laporkan
+                                </button>
                             </div>
 
                         </div>
@@ -793,8 +847,8 @@ document.addEventListener('alpine:init', () => {
 
         </div>
 
-        <!-- Right Column: Sidebar -->
-        <div class="lg:col-span-4 space-y-6 sticky top-28">
+        <!-- Right Column: Sidebar (Independently scrollable on all screen heights) -->
+        <div class="lg:col-span-4 space-y-6 sticky top-24 max-h-[calc(100vh-6.5rem)] overflow-y-auto scrollbar-thin pr-1 pb-8">
             
             <!-- Trending Destinations Box -->
             <div class="bg-surface rounded-card border border-line p-5 shadow-soft space-y-4">
@@ -934,7 +988,15 @@ document.addEventListener('alpine:init', () => {
                         </template>
                         <div>
                             <p class="text-white text-xs font-bold leading-tight" x-text="currentUser"></p>
-                            <p class="text-white/60 text-[10px]" x-text="currentStories[currentStoryIdx]?.time_ago || ''"></p>
+                            <div class="flex items-center gap-2">
+                                <p class="text-white/60 text-[10px]" x-text="currentStories[currentStoryIdx]?.time_ago || ''"></p>
+                                <template x-if="currentStories[currentStoryIdx]?.is_self">
+                                    <span class="text-brand-300 text-[10px] font-bold flex items-center gap-1">
+                                        <i class="fa-solid fa-eye text-[9px]"></i>
+                                        <span x-text="(currentStories[currentStoryIdx]?.views_count || 0) + ' penonton'"></span>
+                                    </span>
+                                </template>
+                            </div>
                         </div>
                     </div>
 
@@ -944,7 +1006,7 @@ document.addEventListener('alpine:init', () => {
                             <video x-ref="storyVideo"
                                    :key="'video-' + currentStories[currentStoryIdx]?.id"
                                    :src="getStoryMediaUrl(currentStories[currentStoryIdx]?.photo)"
-                                   class="w-full h-full object-cover"
+                                   class="w-full h-full object-contain"
                                    playsinline
                                    autoplay
                                    :muted="isMuted"
@@ -954,7 +1016,7 @@ document.addEventListener('alpine:init', () => {
                         <template x-if="currentStories[currentStoryIdx]?.media_type !== 'video'">
                             <img :key="'img-' + currentStories[currentStoryIdx]?.id"
                                  :src="getStoryMediaUrl(currentStories[currentStoryIdx]?.photo)"
-                                 class="w-full h-full object-cover transition-transform duration-5000 scale-105" alt="Story">
+                                 class="w-full h-full object-contain" alt="Story">
                         </template>
 
                         <!-- Mute/Unmute Toggle (video only) -->
@@ -976,6 +1038,56 @@ document.addEventListener('alpine:init', () => {
                     </template>
                 </div>
             </template>
+        </div>
+    </div>
+
+    <!-- Feed Post Report Modal -->
+    <div x-show="reportModal" x-cloak x-transition
+         class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+         @click.outside="reportModal = false">
+        <div class="bg-surface rounded-card border border-line max-w-sm w-full p-6 shadow-lift space-y-4" @click.stop>
+            <div class="flex items-center justify-between border-b border-line pb-2.5">
+                <h3 class="font-display font-bold text-sm text-ink flex items-center gap-2">
+                    <i class="fa-solid fa-flag text-amber-500"></i>
+                    <span>Laporkan Postingan</span>
+                </h3>
+                <button type="button" @click="reportModal = false" class="text-ink-faint hover:text-ink text-base">&times;</button>
+            </div>
+
+            <form action="<?= site_url('/reports') ?>" method="post" class="space-y-4">
+                <?= csrf_field() ?>
+                <input type="hidden" name="content_type" value="post">
+                <input type="hidden" name="content_id" :value="reportPostId">
+
+                <div>
+                    <label class="block text-xs font-bold text-ink mb-1.5">Alasan Pelaporan</label>
+                    <select name="reason" x-model="reportReason"
+                            class="w-full text-xs p-2.5 bg-canvas border border-line rounded-xl text-ink focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <option value="Spam atau Iklan Tidak Pantas">Spam atau Iklan Tidak Pantas</option>
+                        <option value="Pelecehan atau Kata-kata Kasar">Pelecehan atau Kata-kata Kasar</option>
+                        <option value="Informasi Palsu / Misleading">Informasi Palsu / Misleading</option>
+                        <option value="Konten Asusila / Dewasa">Konten Asusila / Dewasa</option>
+                        <option value="Lainnya">Alasan Lainnya</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-ink mb-1.5">Keterangan Tambahan (Opsional)</label>
+                    <textarea name="description" x-model="reportDescription" rows="2" placeholder="Jelaskan secara singkat kendala konten ini..."
+                              class="w-full text-xs p-2.5 bg-canvas border border-line rounded-xl text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-line">
+                    <button type="button" @click="reportModal = false"
+                            class="px-4 py-2 rounded-full border border-line text-xs font-bold text-ink-soft hover:bg-canvas transition">
+                        Batal
+                    </button>
+                    <button type="submit"
+                            class="px-5 py-2 rounded-full bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition">
+                        Kirim Laporan
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 

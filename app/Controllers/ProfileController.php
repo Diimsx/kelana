@@ -68,6 +68,9 @@ class ProfileController extends BaseController
         $followersCount = $this->followModel->where('following_id', $targetId)->where('status', 'accepted')->countAllResults();
         $followingCount = $this->followModel->where('follower_id', $targetId)->where('status', 'accepted')->countAllResults();
 
+        $followersList = $this->followModel->getFollowers($targetId);
+        $followingList = $this->followModel->getFollowing($targetId);
+
         return view('profile/show', [
             'title'          => esc($profile['display_name'] ?? $targetUser->username) . ' (@' . esc($targetUser->username) . ') - KELANA',
             'user'           => $targetUser,
@@ -78,6 +81,8 @@ class ProfileController extends BaseController
             'posts'          => $posts,
             'followersCount' => $followersCount,
             'followingCount' => $followingCount,
+            'followersList'  => $followersList,
+            'followingList'  => $followingList,
         ]);
     }
 

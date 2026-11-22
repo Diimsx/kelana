@@ -72,29 +72,30 @@ class BmkgWeatherService
     /**
      * Get forecast for a destination.
      *
-     * @param string $destination Destination name
-     * @param int    $days        Number of trip days to forecast (1 to 7)
+     * @param string      $destination Destination name
+     * @param int         $days        Number of trip days to forecast (1 to 7)
+     * @param string|null $startDate   Trip departure date (Y-m-d) to align day dates
      * @return array
      */
-    public function getForecast(string $destination, int $days = 3): array
+    public function getForecast(string $destination, int $days = 3, ?string $startDate = null): array
     {
         $adm4 = $this->resolveAdm4($destination);
         $cacheKey = 'bmkg_weather_' . $adm4;
         $cached = cache($cacheKey);
 
         if ($cached !== null && is_array($cached)) {
-            return $this->formatDays($cached, $days, $destination);
+            return $this->formatDays($cached, $days, $destination, $startDate);
         }
 
         $rawData = $this->fetchFromBmkg($adm4);
 
         if ($rawData !== null) {
             cache()->save($cacheKey, $rawData, 3600 * 2); // Cache for 2 hours
-            return $this->formatDays($rawData, $days, $destination);
+            return $this->formatDays($rawData, $days, $destination, $startDate);
         }
 
         // Return fallback simulation based on destination if network is down
-        return $this->getFallbackForecast($destination, $days);
+        return $this->getFallbackForecast($destination, $days, $startDate);
     }
 
     /**
@@ -173,7 +174,7 @@ class BmkgWeatherService
     /**
      * Format BMKG raw multi-hour data into clean day-by-day traveler forecast.
      */
-    protected function formatDays(array $bmkgJson, int $days, string $destination = ''): array
+    protected function formatDays(array $bmkgJson, int $days, string $destination = '', ?string $startDate = null): array
     {
         $cuacaGroups = $bmkgJson['data'][0]['cuaca'] ?? [];
         $lokasi = $bmkgJson['lokasi'] ?? [];
@@ -231,9 +232,13 @@ class BmkgWeatherService
                 $advice = 'Matahari cukup terik. Gunakan tabir surya SPF 50 dan bawa air mineral.';
             }
 
+            $dayDate = !empty($startDate) 
+                ? date('d M Y', strtotime($startDate . " + " . ($dayIndex - 1) . " days"))
+                : (!empty($midItem['local_datetime']) ? date('d M Y', strtotime($midItem['local_datetime'])) : "Hari ke-{$dayIndex}");
+
             $formattedDays[] = [
                 'day'          => $dayIndex,
-                'date'         => !empty($midItem['local_datetime']) ? date('d M Y', strtotime($midItem['local_datetime'])) : "Hari ke-{$dayIndex}",
+                'date'         => $dayDate,
                 'temp_min'     => $minT,
                 'temp_max'     => $maxT,
                 'temp_avg'     => round(($minT + $maxT) / 2),
@@ -251,9 +256,13 @@ class BmkgWeatherService
         // If fewer days returned by BMKG API than trip duration, repeat sensible forecast
         while ($dayIndex <= $days) {
             $last = !empty($formattedDays) ? end($formattedDays) : null;
+            $dayDate = !empty($startDate)
+                ? date('d M Y', strtotime($startDate . " + " . ($dayIndex - 1) . " days"))
+                : "Hari ke-{$dayIndex}";
+
             $formattedDays[] = [
                 'day'          => $dayIndex,
-                'date'         => "Hari ke-{$dayIndex}",
+                'date'         => $dayDate,
                 'temp_min'     => $last['temp_min'] ?? 24,
                 'temp_max'     => $last['temp_max'] ?? 31,
                 'temp_avg'     => $last['temp_avg'] ?? 28,
@@ -279,7 +288,7 @@ class BmkgWeatherService
     /**
      * Fallback forecast when offline or BMKG network unreachable.
      */
-    protected function getFallbackForecast(string $destination, int $days): array
+    protected function getFallbackForecast(string $destination, int $days, ?string $startDate = null): array
     {
         $formattedDays = [];
         $conditions = [
@@ -291,9 +300,13 @@ class BmkgWeatherService
 
         for ($i = 1; $i <= $days; $i++) {
             $c = $conditions[($i - 1) % count($conditions)];
+            $dayDate = !empty($startDate)
+                ? date('d M Y', strtotime($startDate . " + " . ($i - 1) . " days"))
+                : date('d M Y', strtotime("+".($i-1)." days"));
+
             $formattedDays[] = [
                 'day'          => $i,
-                'date'         => date('d M Y', strtotime("+".($i-1)." days")),
+                'date'         => $dayDate,
                 'temp_min'     => $c['min'],
                 'temp_max'     => $c['max'],
                 'temp_avg'     => round(($c['min'] + $c['max']) / 2),

@@ -120,6 +120,7 @@ $routes->group('', ['filter' => ['session', 'sanction']], static function ($rout
     // Stories (M2b)
     $routes->post('/stories', 'StoryController::create');
     $routes->get('/stories/(:num)', 'StoryController::show/$1');
+    $routes->post('/stories/(:num)/view', 'StoryController::recordView/$1');
     $routes->post('/stories/(:num)/delete', 'StoryController::delete/$1');
 
     // Direct Messages (M2b)

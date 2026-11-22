@@ -11,7 +11,13 @@
     }
 }">
     <!-- Public Banner Header -->
-    <div class="relative overflow-hidden rounded-3xl bg-linear-to-br from-brand-900 via-brand-800 to-ink text-white p-6 sm:p-10 shadow-lift mb-8">
+    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-stone-950 via-brand-950 to-ink text-white p-6 sm:p-10 shadow-lift mb-8">
+        <?php $heroPhoto = \Config\Destinations::getPhoto($trip['destination']); ?>
+        <?php if (!empty($heroPhoto)): ?>
+            <img src="<?= esc($heroPhoto) ?>" alt="" class="absolute inset-0 w-full h-full object-cover opacity-25 mix-blend-luminosity scale-105 pointer-events-none">
+        <?php endif; ?>
+        <div class="absolute inset-0 bg-gradient-to-r from-stone-950 via-stone-950/80 to-stone-950/40 pointer-events-none"></div>
+
         <!-- Ambient Glow -->
         <div class="absolute -right-16 -top-16 w-80 h-80 rounded-full bg-brand-500/20 blur-3xl pointer-events-none"></div>
 
@@ -280,13 +286,13 @@
             </div>
         </div>
 
-        <?php if (!empty($weatherForecast['daily'])): ?>
+        <?php if (!empty($weatherForecast['days'])): ?>
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                <?php foreach ($weatherForecast['daily'] as $w): ?>
-                    <div class="p-4 rounded-2xl bg-canvas border border-line flex flex-col justify-between">
+                <?php foreach ($weatherForecast['days'] as $w): ?>
+                    <div class="p-4 rounded-2xl bg-canvas border border-line flex flex-col justify-between shadow-2xs">
                         <div>
                             <div class="flex items-center justify-between mb-2">
-                                <span class="text-xs font-extrabold text-ink"><?= esc($w['date_label']) ?></span>
+                                <span class="text-xs font-extrabold text-ink"><?= esc($w['date']) ?></span>
                                 <span class="text-[10px] font-bold text-ink-faint">Hari ke-<?= esc($w['day']) ?></span>
                             </div>
                             <div class="flex items-center gap-3 my-3">
@@ -297,12 +303,12 @@
                                 <?php endif; ?>
                                 <div>
                                     <p class="font-display font-bold text-base text-ink"><?= esc($w['condition']) ?></p>
-                                    <p class="text-xs text-ink-soft font-semibold"><?= esc($w['min_temp']) ?>°C - <?= esc($w['max_temp']) ?>°C</p>
+                                    <p class="text-xs text-ink-soft font-semibold"><?= esc($w['temp_min']) ?>°C - <?= esc($w['temp_max']) ?>°C</p>
                                 </div>
                             </div>
                         </div>
                         <?php if (!empty($w['advice'])): ?>
-                            <p class="text-[11px] text-ink-soft bg-surface p-2 rounded-xl border border-line/60 italic mt-2">
+                            <p class="text-[11px] text-ink-soft bg-surface p-2.5 rounded-xl border border-line/60 italic mt-2">
                                 <i class="fa-solid fa-circle-info text-sky-500 mr-1"></i><?= esc($w['advice']) ?>
                             </p>
                         <?php endif; ?>

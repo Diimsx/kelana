@@ -51,4 +51,26 @@ class FollowModel extends Model
             ->where('follows.status', 'pending')
             ->findAll();
     }
+
+    public function getFollowers(int $userId): array
+    {
+        return $this->select('users.id, users.username, profiles.display_name, profiles.avatar')
+            ->join('users', 'users.id = follows.follower_id')
+            ->join('profiles', 'profiles.user_id = users.id', 'left')
+            ->where('follows.following_id', $userId)
+            ->where('follows.status', 'accepted')
+            ->orderBy('follows.id', 'DESC')
+            ->findAll();
+    }
+
+    public function getFollowing(int $userId): array
+    {
+        return $this->select('users.id, users.username, profiles.display_name, profiles.avatar')
+            ->join('users', 'users.id = follows.following_id')
+            ->join('profiles', 'profiles.user_id = users.id', 'left')
+            ->where('follows.follower_id', $userId)
+            ->where('follows.status', 'accepted')
+            ->orderBy('follows.id', 'DESC')
+            ->findAll();
+    }
 }

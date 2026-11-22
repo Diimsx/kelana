@@ -789,7 +789,7 @@
                             <div class="flex items-center justify-between p-2 rounded-xl hover:bg-canvas transition group">
                                 <label class="flex items-center gap-3 cursor-pointer select-none flex-1 min-w-0">
                                     <input type="checkbox" @change="togglePacking(<?= $item['id'] ?>)"
-                                           :checked="packingDone[<?= $item['id'] ?>]"
+                                           :checked="!!packingDone[<?= $item['id'] ?>]"
                                            class="w-4 h-4 rounded text-brand-500 focus:ring-brand-500 border-line">
                                     <span class="text-xs font-medium text-ink truncate"
                                           :class="packingDone[<?= $item['id'] ?>] ? 'line-through text-ink-faint' : ''">
@@ -849,7 +849,7 @@
             <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Kalkulasi Pengeluaran</span>
                 <h3 class="font-display font-extrabold text-2xl text-ink mt-0.5">Rincian Anggaran Presisi</h3>
-                <p class="text-xs text-ink-soft">Dihitung ulang murni di backend PHP dari item itinerary untuk memastikan zero-hallucination.</p>
+                <p class="text-xs text-ink-soft">Dihitung otomatis dari estimasi biaya seluruh aktivitas itinerary Anda.</p>
             </div>
 
             <!-- 3 Stat Cards Row -->
@@ -961,7 +961,7 @@
                 <button type="button" @click="shareModal = false" class="text-ink-faint hover:text-ink text-lg">&times;</button>
             </div>
 
-            <form action="<?= site_url('/posts') ?>" method="post" class="space-y-4">
+            <form action="<?= site_url('/posts') ?>" method="post" enctype="multipart/form-data" class="space-y-4">
                 <?= csrf_field() ?>
                 <input type="hidden" name="trip_id" value="<?= $trip['id'] ?>">
                 <input type="hidden" name="version_id" value="<?= $version['id'] ?>">
@@ -970,6 +970,13 @@
                     <label class="block text-xs font-bold text-ink uppercase tracking-wider mb-1">Pesan / Cerita Liburan</label>
                     <textarea name="caption" rows="3" placeholder="Tuliskan cerita singkat tentang rencana liburan ini..."
                               class="w-full p-3 bg-canvas border border-line rounded-field text-xs text-ink"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-ink uppercase tracking-wider mb-1">Unggah Foto Momen Liburan (Opsional)</label>
+                    <input type="file" name="media[]" accept="image/*,video/*" multiple
+                           class="w-full text-xs text-ink file:mr-2 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 cursor-pointer">
+                    <p class="text-[10px] text-ink-faint mt-1">Bisa pilih hingga 5 foto suasana atau destinasi trip.</p>
                 </div>
 
                 <div class="space-y-2 text-xs">
@@ -1419,18 +1426,36 @@ function tripDetail() {
             return loc + ', ' + dest;
         },
 
-        packingDone: {},
+        packingDone: (function() {
+            try {
+                return JSON.parse(localStorage.getItem('kelana_packing_<?= $trip['id'] ?>') || '{}');
+            } catch(e) { return {}; }
+        })(),
+        savePackingState() {
+            try {
+                localStorage.setItem('kelana_packing_<?= $trip['id'] ?>', JSON.stringify(this.packingDone));
+            } catch(e) {}
+        },
         togglePacking(id) {
-            this.packingDone[id] = !this.packingDone[id];
+            const next = { ...this.packingDone };
+            next[id] = !next[id];
+            this.packingDone = next;
+            this.savePackingState();
         },
         checkAll(ids) {
-            ids.forEach(id => { this.packingDone[id] = true; });
+            const next = { ...this.packingDone };
+            ids.forEach(id => { next[id] = true; });
+            this.packingDone = next;
+            this.savePackingState();
         },
         resetAll(ids) {
-            ids.forEach(id => { this.packingDone[id] = false; });
+            const next = { ...this.packingDone };
+            ids.forEach(id => { next[id] = false; });
+            this.packingDone = next;
+            this.savePackingState();
         },
         getCheckedCount(ids) {
-            return ids.filter(id => this.packingDone[id]).length;
+            return ids.filter(id => !!this.packingDone[id]).length;
         },
 
         requestRevision() {

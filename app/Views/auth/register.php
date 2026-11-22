@@ -186,6 +186,7 @@
                                class="w-full pl-11 pr-4 py-3 bg-surface border border-line rounded-field text-ink placeholder:text-ink-faint/60
                                       focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition">
                     </div>
+                    <p class="text-[11px] text-ink-faint mt-1">Hanya huruf, angka, titik (.), dan garis bawah (_). Min. 3 karakter.</p>
                 </div>
 
                 <!-- Email -->
@@ -212,6 +213,7 @@
                             <i class="fa-solid fa-lock text-sm"></i>
                         </span>
                         <input :type="showPass ? 'text' : 'password'" id="password" name="password"
+                               value="<?= esc(old('password')) ?>"
                                placeholder="Minimal 8 karakter"
                                required
                                class="w-full pl-11 pr-12 py-3 bg-surface border border-line rounded-field text-ink placeholder:text-ink-faint/60
@@ -221,6 +223,7 @@
                             <i class="fa-solid" :class="showPass ? 'fa-eye-slash' : 'fa-eye'"></i>
                         </button>
                     </div>
+                    <p class="text-[11px] text-ink-faint mt-1">Min. 8 karakter. Hindari kombinasi angka berurutan atau password umum (misal: 12345678).</p>
                 </div>
 
                 <!-- Password Confirm -->
@@ -231,6 +234,7 @@
                             <i class="fa-solid fa-lock text-sm"></i>
                         </span>
                         <input :type="showConfPass ? 'text' : 'password'" id="password_confirm" name="password_confirm"
+                               value="<?= esc(old('password_confirm')) ?>"
                                placeholder="Ulangi password"
                                required
                                class="w-full pl-11 pr-12 py-3 bg-surface border border-line rounded-field text-ink placeholder:text-ink-faint/60

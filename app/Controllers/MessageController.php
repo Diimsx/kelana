@@ -290,6 +290,11 @@ class MessageController extends BaseController
      */
     public function poll(int $contactId)
     {
+        // If accessed directly via browser (not HTMX and not AJAX), redirect to the chat thread
+        if (! $this->request->hasHeader('HX-Request') && ! $this->request->isAJAX()) {
+            return redirect()->to(site_url('/messages/' . $contactId));
+        }
+
         $userId = auth()->id();
 
         // Get unread messages sent by contact to current user

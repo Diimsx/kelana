@@ -403,7 +403,7 @@ class TripController extends BaseController
         if ($durationDays > 7) $durationDays = 7;
 
         $bmkgService = new \App\Libraries\Bmkg\BmkgWeatherService();
-        $weatherForecast = $bmkgService->getForecast($trip['destination'], $durationDays);
+        $weatherForecast = $bmkgService->getForecast($trip['destination'], $durationDays, $trip['start_date']);
 
         // User bookmarks for quick place matching
         $bookmarkedPlaces = [];
@@ -675,7 +675,7 @@ class TripController extends BaseController
         if ($durationDays > 7) $durationDays = 7;
 
         $bmkgService = new \App\Libraries\Bmkg\BmkgWeatherService();
-        $weatherForecast = $bmkgService->getForecast($trip['destination'], $durationDays);
+        $weatherForecast = $bmkgService->getForecast($trip['destination'], $durationDays, $trip['start_date']);
 
         // Check user bookmarks if logged in
         $bookmarkedPlaces = [];

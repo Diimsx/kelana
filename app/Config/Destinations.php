@@ -417,8 +417,23 @@ class Destinations extends BaseConfig
         if (preg_match('/(jogja|yogya|solo|semarang|dieng|borobudur|prambanan)/i', $destLower)) {
             return '/img/destinations/yogyakarta.jpg';
         }
+        if (preg_match('/(banten|lebak|pandeglang|serang|cilegon|sawarna|baduy|anyer)/i', $destLower)) {
+            return '/img/destinations/bandung.jpg';
+        }
 
-        return '/img/destinations/yogyakarta.jpg';
+        // Deterministic balanced fallback across destinations so unlisted places don't look identical
+        $palette = [
+            '/img/destinations/bali.jpg',
+            '/img/destinations/bandung.jpg',
+            '/img/destinations/danau-toba.jpg',
+            '/img/destinations/labuan-bajo.jpg',
+            '/img/destinations/lombok.jpg',
+            '/img/destinations/malang.jpg',
+            '/img/destinations/raja-ampat.jpg',
+            '/img/destinations/yogyakarta.jpg',
+        ];
+        $hashIdx = abs(crc32($destLower)) % count($palette);
+        return $palette[$hashIdx];
     }
 
     /**

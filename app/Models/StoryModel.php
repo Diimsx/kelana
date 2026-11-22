@@ -15,6 +15,7 @@ class StoryModel extends Model
         'photo',
         'media_type',
         'caption',
+        'views_count',
         'created_at',
     ];
 
@@ -99,12 +100,15 @@ class StoryModel extends Model
                 ];
             }
             $grouped[$uid]['stories'][] = [
-                'id'         => (int) $story['id'],
-                'photo'      => $story['photo'],
-                'media_type' => $story['media_type'] ?? 'image',
-                'caption'    => $story['caption'],
-                'created_at' => $story['created_at'],
-                'time_ago'   => $this->formatTimeAgo($story['created_at']),
+                'id'          => (int) $story['id'],
+                'user_id'     => $uid,
+                'photo'       => $story['photo'],
+                'media_type'  => $story['media_type'] ?? 'image',
+                'caption'     => $story['caption'],
+                'views_count' => (int) ($story['views_count'] ?? 0),
+                'is_self'     => ($uid === $viewerId),
+                'created_at'  => $story['created_at'],
+                'time_ago'    => $this->formatTimeAgo($story['created_at']),
             ];
         }
 

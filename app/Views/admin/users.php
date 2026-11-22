@@ -91,7 +91,7 @@
         </table>
     </div>
 
-    <div>
+    <div class="mt-6">
         <?= $pager->links() ?>
     </div>
 </div>

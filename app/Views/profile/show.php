@@ -1,7 +1,7 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<div class="max-w-3xl mx-auto space-y-6">
+<div class="max-w-3xl mx-auto space-y-6" x-data="{ showFollowersModal: false, showFollowingModal: false }">
 
     <!-- Profile Header Card -->
     <div class="bg-surface rounded-card p-6 sm:p-8 border border-line shadow-soft">
@@ -25,8 +25,12 @@
                     <p class="text-xs text-brand-600 font-semibold">@<?= esc($user->username) ?></p>
 
                     <div class="flex items-center gap-4 mt-3 text-xs text-ink-soft">
-                        <span><strong class="text-ink"><?= $followersCount ?></strong> Pengikut</span>
-                        <span><strong class="text-ink"><?= $followingCount ?></strong> Mengikuti</span>
+                        <button type="button" @click="showFollowersModal = true" class="hover:text-brand-600 transition cursor-pointer text-left">
+                            <strong class="text-ink"><?= $followersCount ?></strong> Pengikut
+                        </button>
+                        <button type="button" @click="showFollowingModal = true" class="hover:text-brand-600 transition cursor-pointer text-left">
+                            <strong class="text-ink"><?= $followingCount ?></strong> Mengikuti
+                        </button>
                     </div>
                 </div>
             </div>
@@ -115,6 +119,86 @@
             <?php endif; ?>
         </div>
     <?php endif; ?>
+
+    <!-- Followers Modal -->
+    <div x-show="showFollowersModal" x-cloak x-transition
+         class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+         @click.outside="showFollowersModal = false">
+        <div class="bg-surface rounded-card border border-line max-w-sm w-full p-5 shadow-lift space-y-4" @click.stop>
+            <div class="flex items-center justify-between border-b border-line pb-2.5">
+                <h3 class="font-display font-bold text-sm text-ink flex items-center gap-2">
+                    <i class="fa-solid fa-users text-brand-500"></i>
+                    <span>Pengikut (<?= count($followersList ?? []) ?>)</span>
+                </h3>
+                <button type="button" @click="showFollowersModal = false" class="text-ink-faint hover:text-ink text-base">&times;</button>
+            </div>
+            <div class="max-h-72 overflow-y-auto space-y-2 pr-1">
+                <?php if (empty($followersList)): ?>
+                    <p class="text-xs text-ink-faint text-center py-6">Belum ada pengikut.</p>
+                <?php else: ?>
+                    <?php foreach ($followersList as $f): ?>
+                        <?php $fAv = avatar_url($f['avatar'] ?? null); ?>
+                        <a href="<?= site_url('/u/' . esc($f['username'])) ?>" class="flex items-center justify-between p-2 hover:bg-canvas rounded-xl transition group">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <?php if ($fAv): ?>
+                                    <img src="<?= esc($fAv) ?>" class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-brand-200" alt="">
+                                <?php else: ?>
+                                    <span class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center flex-shrink-0">
+                                        <?= strtoupper(substr($f['username'], 0, 1)) ?>
+                                    </span>
+                                <?php endif; ?>
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold text-ink group-hover:text-brand-600 truncate"><?= esc($f['display_name'] ?: $f['username']) ?></p>
+                                    <p class="text-[10px] text-ink-faint truncate">@<?= esc($f['username']) ?></p>
+                                </div>
+                            </div>
+                            <span class="text-[11px] text-brand-600 font-bold group-hover:translate-x-0.5 transition">&rarr;</span>
+                        </a>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+
+    <!-- Following Modal -->
+    <div x-show="showFollowingModal" x-cloak x-transition
+         class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+         @click.outside="showFollowingModal = false">
+        <div class="bg-surface rounded-card border border-line max-w-sm w-full p-5 shadow-lift space-y-4" @click.stop>
+            <div class="flex items-center justify-between border-b border-line pb-2.5">
+                <h3 class="font-display font-bold text-sm text-ink flex items-center gap-2">
+                    <i class="fa-solid fa-user-check text-brand-500"></i>
+                    <span>Mengikuti (<?= count($followingList ?? []) ?>)</span>
+                </h3>
+                <button type="button" @click="showFollowingModal = false" class="text-ink-faint hover:text-ink text-base">&times;</button>
+            </div>
+            <div class="max-h-72 overflow-y-auto space-y-2 pr-1">
+                <?php if (empty($followingList)): ?>
+                    <p class="text-xs text-ink-faint text-center py-6">Belum mengikuti siapa pun.</p>
+                <?php else: ?>
+                    <?php foreach ($followingList as $f): ?>
+                        <?php $fAv = avatar_url($f['avatar'] ?? null); ?>
+                        <a href="<?= site_url('/u/' . esc($f['username'])) ?>" class="flex items-center justify-between p-2 hover:bg-canvas rounded-xl transition group">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <?php if ($fAv): ?>
+                                    <img src="<?= esc($fAv) ?>" class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-brand-200" alt="">
+                                <?php else: ?>
+                                    <span class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center flex-shrink-0">
+                                        <?= strtoupper(substr($f['username'], 0, 1)) ?>
+                                    </span>
+                                <?php endif; ?>
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold text-ink group-hover:text-brand-600 truncate"><?= esc($f['display_name'] ?: $f['username']) ?></p>
+                                    <p class="text-[10px] text-ink-faint truncate">@<?= esc($f['username']) ?></p>
+                                </div>
+                            </div>
+                            <span class="text-[11px] text-brand-600 font-bold group-hover:translate-x-0.5 transition">&rarr;</span>
+                        </a>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
 
 </div>
 <?= $this->endSection() ?>

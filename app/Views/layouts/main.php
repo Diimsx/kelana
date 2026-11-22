@@ -101,7 +101,8 @@
               this.toastType = type;
               setTimeout(() => { this.toastMsg = ''; }, 3500);
           }
-      }">
+      }"
+      x-init="<?php if (session()->getFlashdata('message')): ?>showToast(<?= json_encode(session()->getFlashdata('message')) ?>, 'success');<?php elseif (session()->getFlashdata('error')): ?>showToast(<?= json_encode(session()->getFlashdata('error')) ?>, 'error');<?php endif; ?>">
 
     <!-- Top Navigation Bar -->
     <header class="bg-canvas/90 backdrop-blur-md border-b border-line sticky top-0 z-40 transition shadow-sm">
@@ -274,8 +275,9 @@
 
         <!-- Alpine Toast Container -->
         <div x-show="toastMsg" x-transition x-cloak
-             class="fixed bottom-24 sm:bottom-8 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-ink text-white text-xs font-bold shadow-lift flex items-center gap-2">
-            <i class="fa-solid fa-circle-check text-brand-400"></i>
+             class="fixed bottom-24 sm:bottom-8 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full text-white text-xs font-bold shadow-lift flex items-center gap-2"
+             :class="toastType === 'error' ? 'bg-danger-500' : 'bg-ink'">
+            <i class="fa-solid" :class="toastType === 'error' ? 'fa-circle-exclamation text-white' : 'fa-circle-check text-brand-400'"></i>
             <span x-text="toastMsg"></span>
         </div>
     </div>
