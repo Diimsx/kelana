@@ -121,7 +121,8 @@
 
                     <!-- Desktop Nav Links Matching Figma -->
                     <nav class="hidden md:flex items-center space-x-1.5 text-xs font-semibold text-ink-soft">
-                        <a href="<?= site_url('/') ?>" class="px-4 py-1.5 rounded-full transition flex items-center gap-1.5 <?= url_is('/') ? 'border border-brand-200/80 bg-brand-50 text-brand-700 font-bold shadow-2xs' : 'hover:text-brand-600 hover:bg-brand-50/50' ?>">
+                        <?php $desktopHomeUrl = auth()->loggedIn() ? site_url('/dashboard') : site_url('/'); ?>
+                        <a href="<?= $desktopHomeUrl ?>" class="px-4 py-1.5 rounded-full transition flex items-center gap-1.5 <?= (url_is('/') || url_is('dashboard*')) ? 'border border-brand-200/80 bg-brand-50 text-brand-700 font-bold shadow-2xs' : 'hover:text-brand-600 hover:bg-brand-50/50' ?>">
                             <i class="fa-solid fa-house text-xs"></i>
                             <span>Beranda</span>
                         </a>

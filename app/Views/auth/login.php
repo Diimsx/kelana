@@ -221,7 +221,7 @@
                 <!-- Remember Me & Forgot Password -->
                 <div class="flex items-center justify-between">
                     <label class="flex items-center gap-2 cursor-pointer group">
-                        <input type="checkbox" name="remember" value="1"
+                        <input type="checkbox" name="remember" value="1" checked
                                class="w-4 h-4 rounded border-line text-brand-500 focus:ring-brand-500/30 accent-brand-500">
                         <span class="text-sm text-ink-soft group-hover:text-ink transition">Ingat saya</span>
                     </label>

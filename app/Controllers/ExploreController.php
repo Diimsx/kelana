@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\Google\GooglePlacesService;
 use App\Models\DestinationModel;
 use App\Models\PostModel;
 use App\Models\ReviewModel;
@@ -14,12 +15,14 @@ class ExploreController extends BaseController
     protected DestinationModel $destModel;
     protected ReviewModel $reviewModel;
     protected ReviewVoteModel $voteModel;
+    protected GooglePlacesService $placesService;
 
     public function __construct()
     {
-        $this->destModel   = new DestinationModel();
-        $this->reviewModel = new ReviewModel();
-        $this->voteModel   = new ReviewVoteModel();
+        $this->destModel     = new DestinationModel();
+        $this->reviewModel   = new ReviewModel();
+        $this->voteModel     = new ReviewVoteModel();
+        $this->placesService = new GooglePlacesService();
     }
 
     /**
@@ -27,12 +30,41 @@ class ExploreController extends BaseController
      */
     public function index()
     {
-        $search   = trim((string) $this->request->getGet('q'));
-        $region   = (string) ($this->request->getGet('region') ?? 'Semua');
-        $category = (string) ($this->request->getGet('category') ?? 'Semua');
-        $sort     = (string) ($this->request->getGet('sort') ?? 'popular');
+        $search    = trim((string) $this->request->getGet('q'));
+        $region    = (string) ($this->request->getGet('region') ?? 'Semua');
+        $category  = (string) ($this->request->getGet('category') ?? 'Semua');
+        $placeType = (string) ($this->request->getGet('type') ?? 'Semua');
+        $sort      = (string) ($this->request->getGet('sort') ?? 'popular');
 
         $destinations = $this->destModel->getFiltered($search, $region, $category, $sort, 9);
+
+        // Enrich destinations with live Google Places API data (ratings, reviews, address, verified link)
+        $enrichedDestinations = [];
+        foreach ($destinations as $dest) {
+            $enrichedDestinations[] = $this->placesService->enrichDestination($dest);
+        }
+
+        // Live Google Places Search Results (when searching or filtering by specific place type)
+        $liveGooglePlaces = [];
+        if (!empty($search)) {
+            $searchTarget = $search;
+            if ($placeType === 'hotel') {
+                $searchTarget = 'hotel di ' . $search;
+            } elseif ($placeType === 'kuliner') {
+                $searchTarget = 'kuliner di ' . $search;
+            } elseif ($placeType === 'wisata') {
+                $searchTarget = 'tempat wisata di ' . $search;
+            }
+            $liveGooglePlaces = $this->placesService->searchPlaces($searchTarget, 6);
+        } elseif ($placeType !== 'Semua') {
+            $typeQuery = match($placeType) {
+                'hotel'   => 'hotel penginapan terbaik di Indonesia',
+                'kuliner' => 'kuliner khas makanan legendaris indonesia',
+                'wisata'  => 'tempat wisata populer indonesia',
+                default   => 'destinasi wisata populer indonesia'
+            };
+            $liveGooglePlaces = $this->placesService->searchPlaces($typeQuery, 6);
+        }
 
         $regions = [
             'Semua',
@@ -53,22 +85,33 @@ class ExploreController extends BaseController
             'Kuliner',
         ];
 
+        $placeTypes = [
+            'Semua'   => 'Semua Tipe',
+            'wisata'  => 'Tempat Wisata',
+            'hotel'   => 'Hotel & Penginapan',
+            'kuliner' => 'Kuliner Khas',
+            'kota'    => 'Kota / Kawasan',
+        ];
+
         $db = \Config\Database::connect();
         $totalDests = $this->destModel->countAllResults();
         $totalReviews = $this->reviewModel->countAllResults();
 
         return view('explore/index', [
-            'title'        => 'Jelajah Destinasi Wisata Indonesia - KELANA',
-            'destinations' => $destinations,
-            'pager'        => $this->destModel->pager,
-            'search'       => $search,
-            'region'       => $region,
-            'category'     => $category,
-            'sort'         => $sort,
-            'regions'      => $regions,
-            'categories'   => $categories,
-            'totalDests'   => $totalDests,
-            'totalReviews' => $totalReviews,
+            'title'              => 'Jelajah Destinasi Wisata Indonesia - KELANA',
+            'destinations'       => $enrichedDestinations,
+            'liveGooglePlaces'   => $liveGooglePlaces,
+            'pager'              => $this->destModel->pager,
+            'search'             => $search,
+            'region'             => $region,
+            'category'           => $category,
+            'placeType'          => $placeType,
+            'placeTypes'         => $placeTypes,
+            'sort'               => $sort,
+            'regions'            => $regions,
+            'categories'         => $categories,
+            'totalDests'         => $totalDests,
+            'totalReviews'       => $totalReviews,
         ]);
     }
 
@@ -81,6 +124,13 @@ class ExploreController extends BaseController
         if (!$destination) {
             throw PageNotFoundException::forPageNotFound("Destinasi '{$slug}' tidak ditemukan.");
         }
+
+        $destination = $this->placesService->enrichDestination($destination);
+
+        // Fetch live verified Google Places for top Wisata, Hotel, and Kuliner in this destination
+        $topWisata  = $this->placesService->searchPlaces('tempat wisata terbaik di ' . $destination['name'], 4);
+        $topHotels  = $this->placesService->searchPlaces('hotel resort penginapan di ' . $destination['name'], 4);
+        $topKuliner = $this->placesService->searchPlaces('kuliner restoran makanan khas ' . $destination['name'], 4);
 
         $viewerId = auth()->id() ?? 0;
         $reviews = $this->reviewModel->getForDestination($slug, 20, $viewerId);
@@ -118,6 +168,9 @@ class ExploreController extends BaseController
         return view('explore/show', [
             'title'        => "Panduan Liburan ke {$destination['name']} - KELANA",
             'destination'  => $destination,
+            'topWisata'    => $topWisata,
+            'topHotels'    => $topHotels,
+            'topKuliner'   => $topKuliner,
             'reviews'      => $reviews,
             'breakdown'    => $breakdown,
             'userReview'   => $userReview,

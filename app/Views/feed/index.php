@@ -12,6 +12,11 @@ function feedPage() {
         currentUser: '',
         currentUserAvatar: '',
         storyTimer: null,
+        storyInterval: null,
+        storyDuration: 5, // 5 seconds per image story
+        storyElapsed: 0,
+        videoCurrentSec: 0,
+        videoDurationSec: 0,
         isMuted: true,
         videoProgress: 0,
 
@@ -94,7 +99,11 @@ function feedPage() {
         },
         startStory() {
             clearInterval(this.storyTimer);
+            clearInterval(this.storyInterval);
             this.videoProgress = 0;
+            this.storyElapsed = 0;
+            this.videoCurrentSec = 0;
+            this.videoDurationSec = 0;
             const s = this.currentStories[this.currentStoryIdx];
             if (!s) return;
             this.markStoryViewed(s.id);
@@ -109,9 +118,27 @@ function feedPage() {
                     }
                 }, 50);
             } else {
-                this.storyTimer = setTimeout(() => {
-                    this.nextStory();
-                }, 4500);
+                const stepMs = 100;
+                this.storyInterval = setInterval(() => {
+                    this.storyElapsed += (stepMs / 1000);
+                    this.videoProgress = Math.min(100, (this.storyElapsed / this.storyDuration) * 100);
+                    if (this.storyElapsed >= this.storyDuration) {
+                        clearInterval(this.storyInterval);
+                        this.nextStory();
+                    }
+                }, stepMs);
+            }
+        },
+        formatStoryTimer() {
+            const s = this.currentStories[this.currentStoryIdx];
+            if (!s) return '';
+            if (s.media_type === 'video') {
+                const cur = Math.floor(this.videoCurrentSec);
+                const dur = Math.floor(this.videoDurationSec || 0);
+                return (cur < 10 ? '0' + cur : cur) + 's / ' + (dur < 10 ? '0' + dur : dur) + 's';
+            } else {
+                const remaining = Math.max(1, Math.ceil(this.storyDuration - this.storyElapsed));
+                return remaining + 's tersisa';
             }
         },
         getStoryMediaUrl(photo) {
@@ -121,6 +148,7 @@ function feedPage() {
         },
         nextStory() {
             clearInterval(this.storyTimer);
+            clearInterval(this.storyInterval);
             if (this.currentStoryIdx < this.currentStories.length - 1) {
                 this.currentStoryIdx++;
                 this.startStory();
@@ -130,6 +158,7 @@ function feedPage() {
         },
         prevStory() {
             clearInterval(this.storyTimer);
+            clearInterval(this.storyInterval);
             if (this.currentStoryIdx > 0) {
                 this.currentStoryIdx--;
                 this.startStory();
@@ -137,6 +166,7 @@ function feedPage() {
         },
         closeStory() {
             clearInterval(this.storyTimer);
+            clearInterval(this.storyInterval);
             const vid = this.$refs.storyVideo;
             if (vid) { vid.pause(); }
             this.storyModal = false;
@@ -149,6 +179,8 @@ function feedPage() {
         onVideoTimeUpdate(e) {
             const vid = e.target;
             if (vid && vid.duration) {
+                this.videoCurrentSec = vid.currentTime;
+                this.videoDurationSec = vid.duration;
                 this.videoProgress = (vid.currentTime / vid.duration) * 100;
             }
         }
@@ -963,8 +995,23 @@ document.addEventListener('alpine:init', () => {
 
         <div class="relative max-w-sm w-full mx-4">
             <!-- Close button -->
-            <button @click="closeStory()" class="absolute -top-10 right-0 text-white/70 hover:text-white text-2xl z-20">
+            <button @click="closeStory()" class="absolute -top-10 right-0 text-white/70 hover:text-white text-2xl z-20" title="Tutup Story (Esc)">
                 <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <!-- Navigation Arrow: Previous (Request 5) -->
+            <button type="button" @click.stop="prevStory()"
+                    class="absolute left-2 sm:-left-16 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/60 hover:bg-black/90 sm:bg-white/25 sm:hover:bg-white/45 text-white backdrop-blur-md flex items-center justify-center transition z-30 shadow-xl border border-white/20 group cursor-pointer focus:outline-none"
+                    :class="currentStoryIdx === 0 ? 'opacity-30 cursor-not-allowed pointer-events-none' : 'opacity-90 hover:opacity-100'"
+                    title="Kembali ke Story Sebelumnya (Panah Kiri)">
+                <i class="fa-solid fa-chevron-left text-sm group-hover:-translate-x-0.5 transition-transform"></i>
+            </button>
+
+            <!-- Navigation Arrow: Next (Request 5) -->
+            <button type="button" @click.stop="nextStory()"
+                    class="absolute right-2 sm:-right-16 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/60 hover:bg-black/90 sm:bg-white/25 sm:hover:bg-white/45 text-white backdrop-blur-md flex items-center justify-center transition z-30 shadow-xl border border-white/20 group cursor-pointer focus:outline-none"
+                    title="Lanjut ke Story Berikutnya (Panah Kanan)">
+                <i class="fa-solid fa-chevron-right text-sm group-hover:translate-x-0.5 transition-transform"></i>
             </button>
 
             <template x-if="currentStories.length > 0">
@@ -973,39 +1020,47 @@ document.addEventListener('alpine:init', () => {
                     <div class="flex gap-1 p-3 absolute top-0 inset-x-0 z-20">
                         <template x-for="(s, i) in currentStories" :key="i">
                             <div class="flex-1 h-1 rounded-full bg-white/30 overflow-hidden">
-                                <div class="h-full bg-white transition-all"
-                                     :style="i < currentStoryIdx ? 'width:100%' : (i === currentStoryIdx ? (currentStories[currentStoryIdx]?.media_type === 'video' ? 'width:' + videoProgress + '%' : '') : 'width:0%')"
-                                     :class="i === currentStoryIdx && currentStories[currentStoryIdx]?.media_type !== 'video' ? 'w-full animate-shimmer' : ''"></div>
+                                <div class="h-full bg-white transition-all duration-100 ease-linear"
+                                     :style="i < currentStoryIdx ? 'width:100%' : (i === currentStoryIdx ? 'width:' + videoProgress + '%' : 'width:0%')"></div>
                             </div>
                         </template>
                     </div>
 
-                    <!-- Story Author Info -->
-                    <div class="p-4 pt-6 flex items-center gap-2.5 absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-black/80 to-transparent">
-                        <template x-if="currentUserAvatar">
-                            <div class="relative w-8 h-8 rounded-full overflow-hidden flex-shrink-0 border border-white/50">
-                                <img :src="currentUserAvatar.startsWith('http') ? currentUserAvatar : '<?= rtrim(site_url('/uploads/avatars'), '/') ?>/' + currentUserAvatar"
-                                     class="w-full h-full object-cover" alt=""
-                                     @error="$event.target.style.display='none'; $event.target.nextElementSibling.style.display='flex'">
-                                <span class="w-full h-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white items-center justify-center font-bold text-xs hidden"
+                    <!-- Story Author Info & Active Time Indicator (Request 6) -->
+                    <div class="p-4 pt-6 flex items-center justify-between gap-2.5 absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-black/85 via-black/40 to-transparent">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <template x-if="currentUserAvatar">
+                                <div class="relative w-8 h-8 rounded-full overflow-hidden flex-shrink-0 border border-white/50">
+                                    <img :src="currentUserAvatar.startsWith('http') ? currentUserAvatar : '<?= rtrim(site_url('/uploads/avatars'), '/') ?>/' + currentUserAvatar"
+                                         class="w-full h-full object-cover" alt=""
+                                         @error="$event.target.style.display='none'; $event.target.nextElementSibling.style.display='flex'">
+                                    <span class="w-full h-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white items-center justify-center font-bold text-xs hidden"
+                                          x-text="currentUser.charAt(0).toUpperCase()"></span>
+                                </div>
+                            </template>
+                            <template x-if="!currentUserAvatar">
+                                <span class="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-xs border border-white/50 flex-shrink-0"
                                       x-text="currentUser.charAt(0).toUpperCase()"></span>
+                            </template>
+                            <div class="min-w-0">
+                                <p class="text-white text-xs font-bold leading-tight truncate" x-text="currentUser"></p>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <p class="text-white/70 text-[10px]" x-text="currentStories[currentStoryIdx]?.time_ago || ''"></p>
+                                    <template x-if="currentStories[currentStoryIdx]?.is_self">
+                                        <span class="text-brand-300 text-[10px] font-bold flex items-center gap-1">
+                                            <i class="fa-solid fa-eye text-[9px]"></i>
+                                            <span x-text="(currentStories[currentStoryIdx]?.views_count || 0) + ' penonton'"></span>
+                                        </span>
+                                    </template>
+                                </div>
                             </div>
-                        </template>
-                        <template x-if="!currentUserAvatar">
-                            <span class="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-xs border border-white/50 flex-shrink-0"
-                                  x-text="currentUser.charAt(0).toUpperCase()"></span>
-                        </template>
-                        <div>
-                            <p class="text-white text-xs font-bold leading-tight" x-text="currentUser"></p>
-                            <div class="flex items-center gap-2">
-                                <p class="text-white/60 text-[10px]" x-text="currentStories[currentStoryIdx]?.time_ago || ''"></p>
-                                <template x-if="currentStories[currentStoryIdx]?.is_self">
-                                    <span class="text-brand-300 text-[10px] font-bold flex items-center gap-1">
-                                        <i class="fa-solid fa-eye text-[9px]"></i>
-                                        <span x-text="(currentStories[currentStoryIdx]?.views_count || 0) + ' penonton'"></span>
-                                    </span>
-                                </template>
-                            </div>
+                        </div>
+
+                        <!-- Live Story Viewing Time Countdown / Indicator (Request 6) -->
+                        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-white text-[11px] font-mono font-bold shrink-0 shadow-sm"
+                             title="Waktu tayang story">
+                            <i class="fa-regular fa-clock text-amber-400 text-[10px]"></i>
+                            <span x-text="formatStoryTimer()"></span>
                         </div>
                     </div>
 

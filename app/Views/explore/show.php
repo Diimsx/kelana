@@ -196,6 +196,158 @@
             </div>
             <?php endif; ?>
 
+            <!-- Google Places Verified: Wisata, Hotel & Kuliner (Request 2 & 4) -->
+            <?php if (!empty($topWisata) || !empty($topHotels) || !empty($topKuliner)): ?>
+            <div class="bg-surface rounded-card p-6 sm:p-8 border border-line shadow-soft space-y-6">
+                <div class="flex items-center justify-between flex-wrap gap-2 border-b border-line pb-4">
+                    <div>
+                        <h2 class="font-display font-bold text-xl sm:text-2xl text-ink flex items-center gap-2">
+                            <i class="fa-brands fa-google text-emerald-500 text-lg"></i>
+                            <span>Spot Terverifikasi Google Maps di <?= esc($destination['name']) ?></span>
+                        </h2>
+                        <p class="text-xs text-ink-soft mt-1">Data live langsung dari Google Places API: objek wisata, penginapan favorit, dan kuliner autentik.</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase">
+                        Google Places Live
+                    </span>
+                </div>
+
+                <!-- 1. Top Tempat Wisata -->
+                <?php if (!empty($topWisata)): ?>
+                <div class="space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
+                        <i class="fa-solid fa-mountain-sun"></i>
+                        <span>Tempat Wisata & Daya Tarik Populer</span>
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <?php foreach ($topWisata as $w): ?>
+                            <div class="p-4 rounded-2xl bg-canvas border border-line/80 border-l-4 border-l-emerald-500 hover:shadow-soft transition flex flex-col justify-between space-y-2">
+                                <div class="space-y-1.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                            <?= esc($w['category'] ?: 'Wisata') ?>
+                                        </span>
+                                        <?php if ($w['is_open'] !== null): ?>
+                                            <span class="text-[10px] font-bold <?= $w['is_open'] ? 'text-emerald-600' : 'text-rose-500' ?>">
+                                                <?= $w['is_open'] ? '● Buka' : '● Tutup' ?>
+                                            </span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <h4 class="font-bold text-sm text-ink line-clamp-1"><?= esc($w['name']) ?></h4>
+                                    <?php if (!empty($w['rating'])): ?>
+                                        <div class="flex items-center gap-1.5 text-xs">
+                                            <span class="text-amber-500 font-bold flex items-center gap-1 text-[11px]">
+                                                <i class="fa-solid fa-star text-[10px]"></i> <?= number_format((float) $w['rating'], 1) ?>
+                                            </span>
+                                            <?php if (!empty($w['user_rating_count'])): ?>
+                                                <span class="text-ink-faint text-[10px]">(<?= number_format((int) $w['user_rating_count']) ?> ulasan)</span>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                    <p class="text-[11px] text-ink-soft line-clamp-1">
+                                        <i class="fa-solid fa-location-dot text-brand-500 text-[10px] mr-1"></i><?= esc($w['address']) ?>
+                                    </p>
+                                </div>
+                                <div class="pt-2 border-t border-line/60 flex items-center justify-between text-[11px]">
+                                    <a href="<?= esc($w['google_maps_url']) ?>" target="_blank" rel="noopener noreferrer" class="font-bold text-brand-600 hover:text-brand-700 flex items-center gap-1">
+                                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Google Maps
+                                    </a>
+                                    <a href="<?= site_url('/trips/new?destination=' . urlencode($destination['name'])) ?>" class="font-bold text-ink-soft hover:text-brand-600">
+                                        + Jadwal Trip
+                                    </a>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
+
+                <!-- 2. Top Hotel & Penginapan -->
+                <?php if (!empty($topHotels)): ?>
+                <div class="space-y-3 pt-3 border-t border-line/60">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-1.5">
+                        <i class="fa-solid fa-hotel"></i>
+                        <span>Hotel & Penginapan Rekomendasi</span>
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <?php foreach ($topHotels as $h): ?>
+                            <div class="p-4 rounded-2xl bg-canvas border border-line/80 border-l-4 border-l-indigo-500 hover:shadow-soft transition flex flex-col justify-between space-y-2">
+                                <div class="space-y-1.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                                            <?= esc($h['category'] ?: 'Penginapan') ?>
+                                        </span>
+                                    </div>
+                                    <h4 class="font-bold text-sm text-ink line-clamp-1"><?= esc($h['name']) ?></h4>
+                                    <?php if (!empty($h['rating'])): ?>
+                                        <div class="flex items-center gap-1.5 text-xs">
+                                            <span class="text-amber-500 font-bold flex items-center gap-1 text-[11px]">
+                                                <i class="fa-solid fa-star text-[10px]"></i> <?= number_format((float) $h['rating'], 1) ?>
+                                            </span>
+                                            <?php if (!empty($h['user_rating_count'])): ?>
+                                                <span class="text-ink-faint text-[10px]">(<?= number_format((int) $h['user_rating_count']) ?> ulasan)</span>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                    <p class="text-[11px] text-ink-soft line-clamp-1">
+                                        <i class="fa-solid fa-location-dot text-brand-500 text-[10px] mr-1"></i><?= esc($h['address']) ?>
+                                    </p>
+                                </div>
+                                <div class="pt-2 border-t border-line/60 flex items-center justify-between text-[11px]">
+                                    <a href="<?= esc($h['google_maps_url']) ?>" target="_blank" rel="noopener noreferrer" class="font-bold text-brand-600 hover:text-brand-700 flex items-center gap-1">
+                                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Detail Lokasi
+                                    </a>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
+
+                <!-- 3. Top Kuliner & Tempat Makan -->
+                <?php if (!empty($topKuliner)): ?>
+                <div class="space-y-3 pt-3 border-t border-line/60">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-utensils"></i>
+                        <span>Kuliner Khas & Tempat Makan Autentik</span>
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <?php foreach ($topKuliner as $k): ?>
+                            <div class="p-4 rounded-2xl bg-canvas border border-line/80 border-l-4 border-l-amber-500 hover:shadow-soft transition flex flex-col justify-between space-y-2">
+                                <div class="space-y-1.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
+                                            <?= esc($k['category'] ?: 'Kuliner') ?>
+                                        </span>
+                                    </div>
+                                    <h4 class="font-bold text-sm text-ink line-clamp-1"><?= esc($k['name']) ?></h4>
+                                    <?php if (!empty($k['rating'])): ?>
+                                        <div class="flex items-center gap-1.5 text-xs">
+                                            <span class="text-amber-500 font-bold flex items-center gap-1 text-[11px]">
+                                                <i class="fa-solid fa-star text-[10px]"></i> <?= number_format((float) $k['rating'], 1) ?>
+                                            </span>
+                                            <?php if (!empty($k['user_rating_count'])): ?>
+                                                <span class="text-ink-faint text-[10px]">(<?= number_format((int) $k['user_rating_count']) ?> ulasan)</span>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                    <p class="text-[11px] text-ink-soft line-clamp-1">
+                                        <i class="fa-solid fa-location-dot text-brand-500 text-[10px] mr-1"></i><?= esc($k['address']) ?>
+                                    </p>
+                                </div>
+                                <div class="pt-2 border-t border-line/60 flex items-center justify-between text-[11px]">
+                                    <a href="<?= esc($k['google_maps_url']) ?>" target="_blank" rel="noopener noreferrer" class="font-bold text-brand-600 hover:text-brand-700 flex items-center gap-1">
+                                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Google Maps
+                                    </a>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+
             <!-- Reviews Section -->
             <div id="reviews" class="bg-surface rounded-card p-6 sm:p-8 border border-line shadow-soft space-y-8">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-6">
