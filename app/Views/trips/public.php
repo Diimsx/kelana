@@ -222,18 +222,41 @@
                                             <?= esc($item['title']) ?>
                                         </h4>
 
+                                        <!-- Google Places Rating & Status -->
+                                        <?php if (! empty($item['google_place']) && ! empty($item['google_place']['rating'])): ?>
+                                            <div class="mt-1 flex items-center gap-2 flex-wrap text-xs">
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 font-bold text-[11px] border border-amber-200/80 shadow-2xs">
+                                                    <i class="fa-solid fa-star text-amber-500 text-[10px]"></i>
+                                                    <span><?= number_format((float) $item['google_place']['rating'], 1) ?></span>
+                                                    <?php if (! empty($item['google_place']['user_rating_count'])): ?>
+                                                        <span class="text-ink-faint font-normal text-[10px]">(<?= number_format((int) $item['google_place']['user_rating_count']) ?> ulasan)</span>
+                                                    <?php endif; ?>
+                                                </span>
+
+                                                <?php if ($item['google_place']['is_open'] !== null): ?>
+                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold <?= $item['google_place']['is_open'] ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' ?>">
+                                                        <span class="w-1.5 h-1.5 rounded-full <?= $item['google_place']['is_open'] ? 'bg-emerald-500' : 'bg-rose-500' ?>"></span>
+                                                        <?= $item['google_place']['is_open'] ? 'Buka Sekarang' : 'Tutup' ?>
+                                                    </span>
+                                                <?php endif; ?>
+                                            </div>
+                                        <?php endif; ?>
+
                                         <?php if (!empty($item['location'])): ?>
                                             <?php
                                                 $mapQuery = (stripos($item['location'], $trip['destination']) !== false) 
                                                     ? $item['location'] 
                                                     : ($item['location'] . ', ' . $trip['destination']);
+                                                $finalMapsUrl = ! empty($item['google_place']['google_maps_url']) 
+                                                    ? $item['google_place']['google_maps_url'] 
+                                                    : ('https://www.google.com/maps/search/?api=1&query=' . urlencode($mapQuery));
                                             ?>
-                                            <div class="mt-1 flex items-center justify-between flex-wrap gap-2">
+                                            <div class="mt-1.5 flex items-center justify-between flex-wrap gap-2">
                                                 <p class="text-xs text-ink-soft flex items-center gap-1.5 font-medium">
                                                     <i class="fa-solid fa-location-dot text-brand-500 text-xs shrink-0"></i>
                                                     <span><?= esc($item['location']) ?></span>
                                                 </p>
-                                                <a href="https://www.google.com/maps/search/?api=1&query=<?= urlencode($mapQuery) ?>" 
+                                                <a href="<?= esc($finalMapsUrl) ?>" 
                                                    target="_blank" rel="noopener noreferrer"
                                                    class="inline-flex items-center gap-1 text-[10px] font-bold text-brand-600 hover:text-brand-700 bg-brand-50 hover:bg-brand-100 px-2 py-0.5 rounded-md border border-brand-200/60 transition"
                                                    title="Buka titik lokasi di Google Maps">

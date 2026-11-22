@@ -481,6 +481,32 @@
                                         </div>
 
                                         <h4 class="font-bold text-sm text-ink"><?= esc($title) ?></h4>
+
+                                        <!-- Google Maps Places Rating & Verification -->
+                                        <?php if (! empty($act['google_place']) && ! empty($act['google_place']['rating'])): ?>
+                                            <div class="flex items-center gap-2 flex-wrap text-xs pt-0.5">
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 font-bold text-[11px] border border-amber-200/80 shadow-2xs">
+                                                    <i class="fa-solid fa-star text-amber-500 text-[10px]"></i>
+                                                    <span><?= number_format((float) $act['google_place']['rating'], 1) ?></span>
+                                                    <?php if (! empty($act['google_place']['user_rating_count'])): ?>
+                                                        <span class="text-ink-faint font-normal text-[10px]">(<?= number_format((int) $act['google_place']['user_rating_count']) ?> ulasan)</span>
+                                                    <?php endif; ?>
+                                                </span>
+
+                                                <?php if ($act['google_place']['is_open'] !== null): ?>
+                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold <?= $act['google_place']['is_open'] ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' ?>">
+                                                        <span class="w-1.5 h-1.5 rounded-full <?= $act['google_place']['is_open'] ? 'bg-emerald-500' : 'bg-rose-500' ?>"></span>
+                                                        <?= $act['google_place']['is_open'] ? 'Buka Sekarang' : 'Tutup' ?>
+                                                    </span>
+                                                <?php endif; ?>
+
+                                                <?php if (! empty($act['google_place']['category'])): ?>
+                                                    <span class="text-[10px] text-ink-faint hidden sm:inline">
+                                                        &bull; <?= esc($act['google_place']['category']) ?>
+                                                    </span>
+                                                <?php endif; ?>
+                                            </div>
+                                        <?php endif; ?>
                                         
                                         <?php if (! empty($location)): ?>
                                             <div class="flex items-center justify-between flex-wrap gap-2 pt-0.5">
@@ -494,6 +520,9 @@
                                                         $mapQuery = (stripos($location, $trip['destination']) !== false) 
                                                             ? $location 
                                                             : ($location . ', ' . $trip['destination']);
+                                                        $finalMapsUrl = ! empty($act['google_place']['google_maps_url']) 
+                                                            ? $act['google_place']['google_maps_url'] 
+                                                            : ('https://www.google.com/maps/search/?api=1&query=' . urlencode($mapQuery));
                                                     ?>
                                                     <!-- Modal preview button -->
                                                     <button type="button" @click="openMapModal('<?= esc(addslashes($location)) ?>')" 
@@ -504,7 +533,7 @@
                                                     </button>
 
                                                     <!-- Direct Google Maps search / navigation link -->
-                                                    <a href="https://www.google.com/maps/search/?api=1&query=<?= urlencode($mapQuery) ?>" 
+                                                    <a href="<?= esc($finalMapsUrl) ?>" 
                                                        target="_blank" rel="noopener noreferrer"
                                                        class="inline-flex items-center gap-1 text-[11px] font-bold text-brand-600 hover:text-brand-700 bg-brand-50 hover:bg-brand-100 px-2.5 py-1 rounded-lg border border-brand-200/60 transition shadow-2xs"
                                                        title="Buka titik spesifik di Google Maps">

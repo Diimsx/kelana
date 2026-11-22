@@ -383,6 +383,10 @@ class TripController extends BaseController
         $packing = $version ? $this->packingModel->getByVersion($version['id']) : [];
         $spending = $version ? $this->spendingModel->getByVersion($version['id']) : [];
 
+        // Enrich itinerary with Google Places info (rating, review count, open status, maps link)
+        $gplacesService = new \App\Libraries\Google\GooglePlacesService();
+        $itinerary = $gplacesService->enrichItinerary($itinerary, $trip['destination']);
+
         // Group itinerary by day
         $itineraryByDay = [];
         foreach ($itinerary as $item) {
@@ -659,6 +663,10 @@ class TripController extends BaseController
         $worstCases = $version ? $this->worstCaseModel->getByVersion($version['id']) : [];
         $packing = $version ? $this->packingModel->getByVersion($version['id']) : [];
         $spending = $version ? $this->spendingModel->getByVersion($version['id']) : [];
+
+        // Enrich itinerary with Google Places info (rating, review count, open status, maps link)
+        $gplacesService = new \App\Libraries\Google\GooglePlacesService();
+        $itinerary = $gplacesService->enrichItinerary($itinerary, $trip['destination']);
 
         // Group itinerary by day
         $itineraryByDay = [];
