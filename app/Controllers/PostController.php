@@ -74,17 +74,17 @@ class PostController extends BaseController
 
         // 2. If uploading media (carousel photos / video)
         $uploadedMedia = [];
-        $files = $this->request->getFiles();
 
-        $mediaFiles = [];
-        if (isset($files['media'])) {
-            if (is_array($files['media'])) {
-                $mediaFiles = $files['media'];
-            } else {
-                $mediaFiles = [$files['media']];
-            }
-        } elseif (isset($files['photo'])) {
-            $mediaFiles = [$files['photo']];
+        // CI4 getFileMultiple() reliably returns flat array of UploadedFile for name="media[]"
+        try {
+            $mediaFiles = $this->request->getFileMultiple('media');
+        } catch (\Throwable $e) {
+            $mediaFiles = [];
+        }
+        if (empty($mediaFiles)) {
+            // Fallback: legacy single file input name="photo"
+            $single = $this->request->getFile('photo');
+            $mediaFiles = $single ? [$single] : [];
         }
 
         $allowedImageMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];

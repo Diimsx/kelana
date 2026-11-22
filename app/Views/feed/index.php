@@ -787,8 +787,8 @@ document.addEventListener('alpine:init', () => {
                                         <!-- Dot Indicators -->
                                         <template x-if="total > 1">
                                             <div class="absolute bottom-3 inset-x-0 flex justify-center gap-1.5 z-10">
-                                                <template x-for="(_, i) in total" :key="i">
-                                                    <button @click="slide = i" class="w-1.5 h-1.5 rounded-full transition-all" :class="slide === i ? 'bg-white w-4' : 'bg-white/50'"></button>
+                                                <template x-for="i in total" :key="i">
+                                                    <button @click="slide = i - 1" class="w-1.5 h-1.5 rounded-full transition-all" :class="slide === (i - 1) ? 'bg-white w-4' : 'bg-white/50'"></button>
                                                 </template>
                                             </div>
                                         </template>
