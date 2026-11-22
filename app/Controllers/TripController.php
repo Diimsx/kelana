@@ -405,6 +405,10 @@ class TripController extends BaseController
         $bmkgService = new \App\Libraries\Bmkg\BmkgWeatherService();
         $weatherForecast = $bmkgService->getForecast($trip['destination'], $durationDays, $trip['start_date']);
 
+        // Booking.com Live Hotel Recommendations
+        $bookingService = new \App\Libraries\Booking\BookingService();
+        $hotels = $bookingService->getHotels($trip['destination'], $trip['start_date'], $trip['end_date'], 6);
+
         // User bookmarks for quick place matching
         $bookmarkedPlaces = [];
         if ($userId > 0) {
@@ -428,6 +432,7 @@ class TripController extends BaseController
             'packingByCategory' => $packingByCategory,
             'spending'          => $spending,
             'weatherForecast'   => $weatherForecast,
+            'hotels'            => $hotels,
             'bookmarkedPlaces'  => $bookmarkedPlaces,
             'userRole'          => $trip['user_role'] ?? 'owner',
             'collaborators'     => $collaborators,
@@ -677,6 +682,10 @@ class TripController extends BaseController
         $bmkgService = new \App\Libraries\Bmkg\BmkgWeatherService();
         $weatherForecast = $bmkgService->getForecast($trip['destination'], $durationDays, $trip['start_date']);
 
+        // Booking.com Live Hotel Recommendations
+        $bookingService = new \App\Libraries\Booking\BookingService();
+        $hotels = $bookingService->getHotels($trip['destination'], $trip['start_date'], $trip['end_date'], 6);
+
         // Check user bookmarks if logged in
         $bookmarkedPlaces = [];
         if ($viewerId > 0) {
@@ -697,6 +706,7 @@ class TripController extends BaseController
             'packingByCategory' => $packingByCategory,
             'spending'          => $spending,
             'weatherForecast'   => $weatherForecast,
+            'hotels'            => $hotels,
             'isOwner'           => ($trip['user_id'] === $viewerId),
             'bookmarkedPlaces'  => $bookmarkedPlaces,
         ]);

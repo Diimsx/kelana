@@ -147,6 +147,13 @@
             <i class="fa-solid fa-shield-heart"></i>
             <span>Rencana Cadangan & Darurat</span>
         </button>
+
+        <button @click="activeTab = 'hotel'"
+                :class="activeTab === 'hotel' ? 'bg-brand-500 text-white shadow-soft' : 'bg-surface text-ink-soft hover:bg-canvas hover:text-ink border border-line'"
+                class="px-5 py-2 rounded-full text-xs font-bold transition flex items-center gap-2 shrink-0">
+            <i class="fa-solid fa-hotel"></i>
+            <span>Hotel & Penginapan</span>
+        </button>
     </div>
 
     <!-- TAB 1: ITINERARY HARIAN -->
@@ -388,6 +395,112 @@
                 </div>
             <?php endforeach; ?>
         </div>
+    </div>
+
+    <!-- TAB 5: HOTEL & PENGINAPAN (Booking.com) -->
+    <div x-show="activeTab === 'hotel'" x-transition class="bg-surface border border-line rounded-3xl p-6 sm:p-8 shadow-soft space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-line">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Akomodasi Terverifikasi</span>
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#003580] text-white">
+                        <i class="fa-solid fa-hotel text-[9px]"></i> Booking.com Live
+                    </span>
+                </div>
+                <h3 class="font-display font-extrabold text-2xl text-ink mt-1">Rekomendasi Penginapan di <?= esc($trip['destination']) ?></h3>
+                <p class="text-xs text-ink-soft mt-0.5">
+                    Pilihan hotel dan penginapan terbaik untuk periode <span class="font-semibold text-ink"><?= date('d M Y', strtotime($trip['start_date'])) ?> &mdash; <?= date('d M Y', strtotime($trip['end_date'])) ?></span>.
+                </p>
+            </div>
+            <a href="https://www.booking.com/searchresults.html?ss=<?= urlencode($trip['destination']) ?>" target="_blank" rel="noopener"
+               class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#003580] hover:bg-[#00224f] text-white text-xs font-bold transition shadow-sm self-start sm:self-auto">
+                <span>Buka Booking.com</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+            </a>
+        </div>
+
+        <?php if (empty($hotels)): ?>
+            <div class="text-center py-12 bg-canvas rounded-2xl border border-line p-6">
+                <div class="w-12 h-12 rounded-full bg-brand-50 text-brand-500 flex items-center justify-center mx-auto mb-3">
+                    <i class="fa-solid fa-bed text-xl"></i>
+                </div>
+                <h4 class="font-bold text-sm text-ink mb-1">Sedang Menyiapkan Rekomendasi Hotel</h4>
+                <p class="text-xs text-ink-soft max-w-md mx-auto mb-4">
+                    Belum ada hotel yang dimuat saat ini. Anda dapat mencari langsung di Booking.com untuk melihat ribuan pilihan akomodasi.
+                </p>
+                <a href="https://www.booking.com/searchresults.html?ss=<?= urlencode($trip['destination']) ?>" target="_blank" rel="noopener"
+                   class="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-500 hover:bg-brand-600 text-white rounded-full text-xs font-bold transition">
+                    <span>Cari Hotel di <?= esc($trip['destination']) ?></span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                </a>
+            </div>
+        <?php else: ?>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <?php foreach ($hotels as $hotel): ?>
+                    <div class="bg-canvas rounded-2xl border border-line overflow-hidden shadow-soft hover:shadow-lift hover:border-brand-300 transition flex flex-col justify-between group">
+                        <div>
+                            <!-- Hotel Image -->
+                            <div class="relative aspect-video w-full overflow-hidden bg-stone-200">
+                                <img src="<?= esc($hotel['image_url']) ?>" alt="<?= esc($hotel['name']) ?>"
+                                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                                     onerror="this.onerror=null; this.src='<?= base_url('img/destinations/yogyakarta.jpg') ?>'">
+                                <?php if (! empty($hotel['review_score'])): ?>
+                                    <div class="absolute top-3 right-3 bg-[#003580] text-white px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 shadow-md">
+                                        <i class="fa-solid fa-star text-amber-400 text-[10px]"></i>
+                                        <span><?= number_format((float) $hotel['review_score'], 1) ?></span>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+
+                            <!-- Hotel Content -->
+                            <div class="p-5 space-y-2">
+                                <h4 class="font-bold text-sm text-ink line-clamp-1 group-hover:text-brand-600 transition" title="<?= esc($hotel['name']) ?>">
+                                    <?= esc($hotel['name']) ?>
+                                </h4>
+                                
+                                <?php if (! empty($hotel['location'])): ?>
+                                    <p class="text-xs text-ink-soft flex items-center gap-1.5 line-clamp-1">
+                                        <i class="fa-solid fa-location-dot text-brand-500 text-[11px] shrink-0"></i>
+                                        <span class="truncate"><?= esc($hotel['location']) ?></span>
+                                    </p>
+                                <?php endif; ?>
+
+                                <?php if (! empty($hotel['room_type'])): ?>
+                                    <p class="text-xs text-ink-faint flex items-center gap-1.5 line-clamp-1">
+                                        <i class="fa-solid fa-bed text-ink-faint text-[11px] shrink-0"></i>
+                                        <span class="truncate"><?= esc($hotel['room_type']) ?></span>
+                                    </p>
+                                <?php endif; ?>
+
+                                <?php if (! empty($hotel['review_count'])): ?>
+                                    <p class="text-[11px] text-ink-faint">
+                                        <i class="fa-regular fa-comment-dots mr-1"></i><?= number_format((int)$hotel['review_count']) ?> ulasan tamu
+                                    </p>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+
+                        <div class="p-5 pt-0">
+                            <div class="pt-3 border-t border-line flex items-center justify-between gap-3">
+                                <div>
+                                    <span class="text-[10px] text-ink-faint block uppercase tracking-wider">Estimasi Harga</span>
+                                    <span class="font-bold text-sm text-brand-600"><?= esc($hotel['price_string']) ?></span>
+                                </div>
+                                <a href="<?= esc($hotel['link']) ?>" target="_blank" rel="noopener"
+                                   class="px-4 py-2 rounded-xl bg-[#003580] hover:bg-[#00224f] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm shrink-0">
+                                    <span>Pesan</span>
+                                    <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="pt-4 border-t border-line flex items-center justify-between text-xs text-ink-faint">
+                <p><i class="fa-solid fa-circle-info mr-1 text-brand-500"></i> Rekomendasi hotel diperbarui otomatis sesuai jadwal dan destinasi trip via Booking.com API.</p>
+            </div>
+        <?php endif; ?>
     </div>
 
     <!-- Bottom Action Card -->
