@@ -332,7 +332,33 @@ class ProfileController extends BaseController
         $filePath = WRITEPATH . 'uploads/avatars/' . $safeFile;
 
         if (! is_file($filePath)) {
-            throw PageNotFoundException::forPageNotFound('Avatar tidak ditemukan.');
+            // Elegant SVG fallback with initial letter so avatar NEVER breaks or 404s
+            $cleanName = preg_replace('/^[0-9]+_/', '', $safeFile);
+            $cleanLetters = preg_replace('/[^a-zA-Z]/', '', $cleanName);
+            $letter = strtoupper(substr($cleanLetters ?: $safeFile, 0, 1));
+            if (! preg_match('/[A-Z]/', $letter)) {
+                $letter = 'K';
+            }
+
+            $palettes = [
+                ['#ea580c', '#fff7ed', '#ea580c'], // Brand orange
+                ['#0284c7', '#f0f9ff', '#0284c7'], // Sky
+                ['#16a34a', '#f0fdf4', '#16a34a'], // Green
+                ['#9333ea', '#faf5ff', '#9333ea'], // Purple
+                ['#e11d48', '#fff1f2', '#e11d48'], // Rose
+                ['#d97706', '#fffbeb', '#d97706'], // Amber
+            ];
+            $palette = $palettes[abs(crc32($safeFile)) % count($palettes)];
+
+            $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">'
+                 . '<circle cx="64" cy="64" r="62" fill="' . $palette[1] . '" stroke="' . $palette[2] . '" stroke-width="4"/>'
+                 . '<text x="50%" y="54%" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="52" fill="' . $palette[0] . '" text-anchor="middle" dominant-baseline="middle">' . $letter . '</text>'
+                 . '</svg>';
+
+            return $this->response
+                ->setHeader('Content-Type', 'image/svg+xml')
+                ->setHeader('Cache-Control', 'public, max-age=86400')
+                ->setBody($svg);
         }
 
         $mime = mime_content_type($filePath);

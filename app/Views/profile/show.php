@@ -8,7 +8,11 @@
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
             <div class="flex items-center gap-4">
                 <?php if (! empty($profile['avatar'])): ?>
-                    <img src="<?= str_starts_with($profile['avatar'], 'http') ? esc($profile['avatar']) : site_url('/uploads/avatars/' . $profile['avatar']) ?>" alt="Avatar" class="w-16 h-16 rounded-full object-cover border-2 border-brand-500 shadow-soft">
+                    <img src="<?= str_starts_with($profile['avatar'], 'http') ? esc($profile['avatar']) : site_url('/uploads/avatars/' . $profile['avatar']) ?>" alt="Avatar" class="w-16 h-16 rounded-full object-cover border-2 border-brand-500 shadow-soft"
+                         onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <span class="w-16 h-16 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white items-center justify-center font-display font-extrabold text-2xl shadow-soft hidden">
+                        <?= strtoupper(substr($user->username, 0, 1)) ?>
+                    </span>
                 <?php else: ?>
                     <span class="w-16 h-16 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-display font-extrabold text-2xl shadow-soft">
                         <?= strtoupper(substr($user->username, 0, 1)) ?>

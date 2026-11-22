@@ -10,7 +10,14 @@ PORT="${PORT:-80}"
 sed -i "s/Listen 80/Listen ${PORT}/" /etc/apache2/ports.conf
 sed -i "s/<VirtualHost \*:80>/<VirtualHost \*:${PORT}>/" /etc/apache2/sites-available/000-default.conf
 
-# 3. Ensure writable permissions for uploads and cache
+# 3. Ensure writable directories and permissions for uploads and cache
+mkdir -p /var/www/html/writable/uploads/avatars \
+         /var/www/html/writable/uploads/posts \
+         /var/www/html/writable/uploads/stories \
+         /var/www/html/writable/uploads/messages \
+         /var/www/html/writable/cache \
+         /var/www/html/writable/logs \
+         /var/www/html/writable/session
 chmod -R 777 /var/www/html/writable
 
 # 4. Run database migrations

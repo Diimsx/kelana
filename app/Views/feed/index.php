@@ -243,7 +243,11 @@ document.addEventListener('alpine:init', () => {
                                      :class="isGroupViewed(<?= $idx ?>) ? 'bg-stone-300' : 'bg-gradient-to-tr from-brand-500 via-amber-400 to-brand-600'">
                                     <div class="w-full h-full rounded-full bg-surface p-0.5 overflow-hidden">
                                         <?php if (! empty($group['avatar'])): ?>
-                                            <img src="<?= str_starts_with($group['avatar'], 'http') ? esc($group['avatar']) : site_url('/uploads/avatars/' . $group['avatar']) ?>" class="w-full h-full rounded-full object-cover" alt="">
+                                            <img src="<?= str_starts_with($group['avatar'], 'http') ? esc($group['avatar']) : site_url('/uploads/avatars/' . $group['avatar']) ?>" class="w-full h-full rounded-full object-cover" alt=""
+                                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+                                            <span class="w-full h-full rounded-full bg-brand-50 text-brand-700 items-center justify-center font-bold text-sm hidden">
+                                                <?= strtoupper(substr($group['username'], 0, 1)) ?>
+                                            </span>
                                         <?php else: ?>
                                             <span class="w-full h-full rounded-full bg-brand-50 text-brand-700 flex items-center justify-center font-bold text-sm">
                                                 <?= strtoupper(substr($group['username'], 0, 1)) ?>
@@ -979,11 +983,16 @@ document.addEventListener('alpine:init', () => {
                     <!-- Story Author Info -->
                     <div class="p-4 pt-6 flex items-center gap-2.5 absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-black/80 to-transparent">
                         <template x-if="currentUserAvatar">
-                            <img :src="currentUserAvatar.startsWith('http') ? currentUserAvatar : '<?= rtrim(site_url('/uploads/avatars'), '/') ?>/' + currentUserAvatar"
-                                 class="w-8 h-8 rounded-full object-cover border border-white/50" alt="">
+                            <div class="relative w-8 h-8 rounded-full overflow-hidden flex-shrink-0 border border-white/50">
+                                <img :src="currentUserAvatar.startsWith('http') ? currentUserAvatar : '<?= rtrim(site_url('/uploads/avatars'), '/') ?>/' + currentUserAvatar"
+                                     class="w-full h-full object-cover" alt=""
+                                     @error="$event.target.style.display='none'; $event.target.nextElementSibling.style.display='flex'">
+                                <span class="w-full h-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white items-center justify-center font-bold text-xs hidden"
+                                      x-text="currentUser.charAt(0).toUpperCase()"></span>
+                            </div>
                         </template>
                         <template x-if="!currentUserAvatar">
-                            <span class="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-xs"
+                            <span class="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-xs border border-white/50 flex-shrink-0"
                                   x-text="currentUser.charAt(0).toUpperCase()"></span>
                         </template>
                         <div>
@@ -1011,12 +1020,14 @@ document.addEventListener('alpine:init', () => {
                                    autoplay
                                    :muted="isMuted"
                                    @ended="nextStory()"
-                                   @timeupdate="onVideoTimeUpdate($event)"></video>
+                                   @timeupdate="onVideoTimeUpdate($event)"
+                                   @error="nextStory()"></video>
                         </template>
                         <template x-if="currentStories[currentStoryIdx]?.media_type !== 'video'">
                             <img :key="'img-' + currentStories[currentStoryIdx]?.id"
                                  :src="getStoryMediaUrl(currentStories[currentStoryIdx]?.photo)"
-                                 class="w-full h-full object-contain" alt="Story">
+                                 class="w-full h-full object-contain" alt="Story"
+                                 @error="$event.target.src = '<?= base_url('img/destinations/yogyakarta.jpg') ?>'">
                         </template>
 
                         <!-- Mute/Unmute Toggle (video only) -->

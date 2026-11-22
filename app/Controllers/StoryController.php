@@ -164,7 +164,15 @@ class StoryController extends BaseController
                 if (is_file(FCPATH . 'img/destinations/' . $mapped)) {
                     $filePath = FCPATH . 'img/destinations/' . $mapped;
                 } else {
-                    throw PageNotFoundException::forPageNotFound('Media story tidak ditemukan.');
+                    // Graceful fallback to destination photos so story is NEVER black or 404
+                    $destFiles = ['yogyakarta.jpg', 'bali.jpg', 'labuan-bajo.jpg', 'bandung.jpg', 'malang.jpg', 'lombok.jpg', 'danau-toba.jpg', 'raja-ampat.jpg'];
+                    $idx = abs(crc32($safeFile)) % count($destFiles);
+                    $fallback = FCPATH . 'img/destinations/' . $destFiles[$idx];
+                    if (is_file($fallback)) {
+                        $filePath = $fallback;
+                    } else {
+                        throw PageNotFoundException::forPageNotFound('Media story tidak ditemukan.');
+                    }
                 }
             }
         }

@@ -434,7 +434,19 @@ class PostController extends BaseController
         $filePath = WRITEPATH . 'uploads/posts/' . $safeFile;
 
         if (! is_file($filePath)) {
-            throw PageNotFoundException::forPageNotFound('Gambar/video tidak ditemukan.');
+            $destFile = FCPATH . 'img/destinations/' . $safeFile;
+            if (is_file($destFile)) {
+                $filePath = $destFile;
+            } else {
+                $destFiles = ['yogyakarta.jpg', 'bali.jpg', 'labuan-bajo.jpg', 'bandung.jpg', 'malang.jpg', 'lombok.jpg', 'danau-toba.jpg', 'raja-ampat.jpg'];
+                $idx = abs(crc32($safeFile)) % count($destFiles);
+                $fallback = FCPATH . 'img/destinations/' . $destFiles[$idx];
+                if (is_file($fallback)) {
+                    $filePath = $fallback;
+                } else {
+                    throw PageNotFoundException::forPageNotFound('Gambar/video tidak ditemukan.');
+                }
+            }
         }
 
         $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));

@@ -205,7 +205,11 @@
                                 <?php if (! empty($userProfile['avatar'])): ?>
                                     <img src="<?= str_starts_with($userProfile['avatar'], 'http') ? esc($userProfile['avatar']) : site_url('/uploads/avatars/' . $userProfile['avatar']) ?>"
                                          alt="<?= esc(auth()->user()->username) ?>"
-                                         class="w-8 h-8 rounded-full object-cover border border-brand-300 shadow-soft">
+                                         class="w-8 h-8 rounded-full object-cover border border-brand-300 shadow-soft"
+                                         onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                    <span class="w-8 h-8 rounded-full bg-[#9c4a24] text-white items-center justify-center font-bold text-xs shadow-soft uppercase tracking-tight hidden">
+                                         <?= esc(substr(auth()->user()->username ?? 'KK', 0, 2)) ?>
+                                    </span>
                                 <?php else: ?>
                                     <span class="w-8 h-8 rounded-full bg-[#9c4a24] text-white flex items-center justify-center font-bold text-xs shadow-soft uppercase tracking-tight">
                                         <?= esc(substr(auth()->user()->username ?? 'KK', 0, 2)) ?>
