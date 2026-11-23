@@ -48,6 +48,124 @@ function feedPage() {
             return group.stories.every(s => this.viewedStoryIds.includes(s.id));
         },
 
+        // Crop Modal State & Methods (Instagram Aspect Ratios)
+        cropModal: false,
+        cropTargetType: 'feed', // 'feed' or 'story'
+        cropTargetIndex: 0,
+        cropImageSrc: '',
+        cropperInstance: null,
+        cropAspectRatio: 1, // 1 for 1:1, 4/5 for 4:5, 16/9 for 16:9, 9/16 for 9:16, NaN for free
+        cropRatioLabel: '1:1',
+
+        openCropper(file, targetType = 'feed', targetIndex = 0, defaultRatio = '1:1') {
+            if (!file || !file.type.startsWith('image/')) return;
+            this.cropTargetType = targetType;
+            this.cropTargetIndex = targetIndex;
+            this.setCropRatio(defaultRatio);
+            this.cropImageSrc = URL.createObjectURL(file);
+            this.cropModal = true;
+            this.$nextTick(() => {
+                const img = document.getElementById('cropImageTarget');
+                if (img) {
+                    if (this.cropperInstance) {
+                        this.cropperInstance.destroy();
+                    }
+                    this.cropperInstance = new Cropper(img, {
+                        aspectRatio: this.cropAspectRatio,
+                        viewMode: 2,
+                        autoCropArea: 0.95,
+                        responsive: true,
+                        restore: false,
+                        guides: true,
+                        center: true,
+                        highlight: false,
+                        cropBoxMovable: true,
+                        cropBoxResizable: true,
+                        toggleDragModeOnDblclick: false,
+                    });
+                }
+            });
+        },
+
+        setCropRatio(ratio) {
+            this.cropRatioLabel = ratio;
+            if (ratio === '1:1') {
+                this.cropAspectRatio = 1 / 1;
+            } else if (ratio === '4:5') {
+                this.cropAspectRatio = 4 / 5;
+            } else if (ratio === '16:9') {
+                this.cropAspectRatio = 16 / 9;
+            } else if (ratio === '9:16') {
+                this.cropAspectRatio = 9 / 16;
+            } else {
+                this.cropAspectRatio = NaN; // Free / Asli
+            }
+            if (this.cropperInstance) {
+                this.cropperInstance.setAspectRatio(this.cropAspectRatio);
+            }
+        },
+
+        rotateCrop(deg = 90) {
+            if (this.cropperInstance) {
+                this.cropperInstance.rotate(deg);
+            }
+        },
+
+        zoomCrop(ratio = 0.1) {
+            if (this.cropperInstance) {
+                this.cropperInstance.zoom(ratio);
+            }
+        },
+
+        resetCrop() {
+            if (this.cropperInstance) {
+                this.cropperInstance.reset();
+            }
+        },
+
+        applyCrop() {
+            if (!this.cropperInstance) {
+                this.closeCropper();
+                return;
+            }
+            const canvas = this.cropperInstance.getCroppedCanvas({
+                maxWidth: 2048,
+                maxHeight: 2048,
+                imageSmoothingQuality: 'high',
+            });
+            if (!canvas) {
+                this.closeCropper();
+                return;
+            }
+            canvas.toBlob((blob) => {
+                if (!blob) {
+                    this.closeCropper();
+                    return;
+                }
+                const newFile = new File([blob], 'cropped_' + Date.now() + '.jpg', { type: 'image/jpeg' });
+                
+                if (this.cropTargetType === 'feed') {
+                    window.dispatchEvent(new CustomEvent('feed-media-cropped', {
+                        detail: { index: this.cropTargetIndex, file: newFile }
+                    }));
+                } else if (this.cropTargetType === 'story') {
+                    window.dispatchEvent(new CustomEvent('story-media-cropped', {
+                        detail: { file: newFile }
+                    }));
+                }
+                this.closeCropper();
+            }, 'image/jpeg', 0.92);
+        },
+
+        closeCropper() {
+            if (this.cropperInstance) {
+                this.cropperInstance.destroy();
+                this.cropperInstance = null;
+            }
+            this.cropModal = false;
+            this.cropImageSrc = '';
+        },
+
         // Report modal state
         reportModal: false,
         reportPostId: null,
@@ -205,14 +323,37 @@ document.addEventListener('alpine:init', () => {
                              class="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
                              @click.outside="showForm = false">
                             <div class="bg-surface rounded-card border border-line p-6 max-w-sm w-full shadow-lift space-y-4" @click.stop
-                                 x-data="{ previewUrl: null, isVideo: false, handleFile(e) {
-                                     const f = e.target.files[0];
-                                     if(!f) { this.previewUrl = null; return; }
-                                     this.isVideo = f.type.startsWith('video/');
-                                     this.previewUrl = URL.createObjectURL(f);
-                                 }}">
+                                 x-data="{
+                                     previewUrl: null,
+                                     isVideo: false,
+                                     storyFile: null,
+                                     handleFile(e) {
+                                         const f = e.target.files[0];
+                                         if(!f) { this.previewUrl = null; this.storyFile = null; return; }
+                                         this.storyFile = f;
+                                         this.isVideo = f.type.startsWith('video/');
+                                         this.previewUrl = URL.createObjectURL(f);
+                                     },
+                                     onStoryCropped(e) {
+                                         const { file } = e.detail;
+                                         if (file) {
+                                             this.storyFile = file;
+                                             this.isVideo = false;
+                                             this.previewUrl = URL.createObjectURL(file);
+                                             const dt = new DataTransfer();
+                                             dt.items.add(file);
+                                             if ($refs.storyFileInp) {
+                                                 $refs.storyFileInp.files = dt.files;
+                                             }
+                                         }
+                                     }
+                                 }"
+                                 @story-media-cropped.window="onStoryCropped($event)">
                                 <div class="flex justify-between items-center border-b border-line pb-2">
-                                    <h4 class="font-display font-bold text-sm text-ink">Unggah Story (Aktif 24 Jam)</h4>
+                                    <h4 class="font-display font-bold text-sm text-ink flex items-center gap-1.5">
+                                        <i class="fa-solid fa-circle-plus text-brand-500"></i>
+                                        <span>Unggah Story (Aktif 24 Jam)</span>
+                                    </h4>
                                     <button type="button" @click="showForm = false" class="text-ink-faint hover:text-ink text-lg">&times;</button>
                                 </div>
                                 <form action="<?= site_url('/stories') ?>" method="post" enctype="multipart/form-data" class="space-y-3">
@@ -231,14 +372,26 @@ document.addEventListener('alpine:init', () => {
                                                @change="handleFile($event); $refs.storyFileInp.files = $event.target.files" class="hidden">
                                     </div>
 
-                                    <!-- Media Preview -->
+                                    <!-- Media Preview & Crop Button -->
                                     <template x-if="previewUrl">
-                                        <div class="relative rounded-xl overflow-hidden bg-black max-h-48 aspect-[9/16] mx-auto flex items-center justify-center">
-                                            <template x-if="isVideo">
-                                                <video :src="previewUrl" class="w-full h-full object-cover" controls autoplay muted playsinline></video>
-                                            </template>
-                                            <template x-if="!isVideo">
-                                                <img :src="previewUrl" class="w-full h-full object-cover" alt="Preview">
+                                        <div class="space-y-2">
+                                            <div class="relative rounded-xl overflow-hidden bg-black max-h-52 aspect-[9/16] mx-auto flex items-center justify-center shadow-inner group/story">
+                                                <template x-if="isVideo">
+                                                    <video :src="previewUrl" class="w-full h-full object-cover" controls autoplay muted playsinline></video>
+                                                </template>
+                                                <template x-if="!isVideo">
+                                                    <img :src="previewUrl" class="w-full h-full object-cover" alt="Preview">
+                                                </template>
+                                            </div>
+
+                                            <template x-if="!isVideo && storyFile">
+                                                <div class="flex items-center justify-center">
+                                                    <button type="button" @click="openCropper(storyFile, 'story', 0, '9:16')"
+                                                            class="px-3.5 py-1.5 rounded-full bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs">
+                                                        <i class="fa-solid fa-crop-simple text-xs"></i>
+                                                        <span>Atur Crop Story (9:16 Instagram)</span>
+                                                    </button>
+                                                </div>
                                             </template>
                                         </div>
                                     </template>
@@ -550,8 +703,8 @@ document.addEventListener('alpine:init', () => {
                     <form x-show="openForm" x-cloak action="<?= site_url('/posts') ?>" method="post" enctype="multipart/form-data" 
                           class="mt-4 pt-4 border-t border-line space-y-3" x-transition
                           x-data="{
-                              selectedMedia: [],
                               selectedFiles: [],
+                              selectedMedia: [],
                               onSelectMedia(e) {
                                   const incoming = Array.from(e.target.files || []);
                                   if (incoming.length === 0) return;
@@ -567,38 +720,98 @@ document.addEventListener('alpine:init', () => {
                                       this.selectedMedia = this.selectedFiles;
                                   }
                               },
+                              removeMedia(idx) {
+                                  this.selectedFiles.splice(idx, 1);
+                                  const dt = new DataTransfer();
+                                  this.selectedFiles.forEach(f => dt.items.add(f));
+                                  const inp = document.getElementById('feed-media-input');
+                                  if (inp) inp.files = dt.files;
+                                  this.selectedMedia = [...this.selectedFiles];
+                              },
                               clearMedia() {
                                   this.selectedMedia = [];
                                   this.selectedFiles = [];
                                   const inp = document.getElementById('feed-media-input');
                                   if (inp) inp.value = '';
+                              },
+                              onCropped(e) {
+                                  const { index, file } = e.detail;
+                                  if (this.selectedFiles[index]) {
+                                      this.selectedFiles[index] = file;
+                                      const dt = new DataTransfer();
+                                      this.selectedFiles.forEach(f => dt.items.add(f));
+                                      const inp = document.getElementById('feed-media-input');
+                                      if (inp) inp.files = dt.files;
+                                      this.selectedMedia = [...this.selectedFiles];
+                                  }
                               }
-                          }">
+                          }"
+                          @feed-media-cropped.window="onCropped($event)">
                         <?= csrf_field() ?>
                         <textarea name="caption" rows="3" placeholder="Tuliskan pengalaman atau tips liburan Anda..."
                                   class="w-full p-3.5 bg-canvas text-xs rounded-field border border-line focus:ring-2 focus:ring-brand-500 text-ink"></textarea>
 
-                        <!-- Selected Media Previews (Carousel preview) -->
-                        <div x-show="selectedMedia.length > 0" x-cloak class="p-3 rounded-2xl bg-canvas border border-line space-y-2">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-ink"
-                                      x-text="selectedMedia.length > 1 ? selectedMedia.length + ' Media Terpilih (Carousel Instagram)' : (selectedMedia[0]?.type.startsWith('video/') ? '1 Video Terpilih' : '1 Foto Terpilih')"></span>
-                                <button type="button" @click="clearMedia()" class="text-xs text-danger-500 hover:underline font-semibold cursor-pointer">
-                                    Hapus
+                        <!-- Selected Media Previews (Instagram Carousel & Crop Setting) -->
+                        <div x-show="selectedMedia.length > 0" x-cloak class="p-3.5 rounded-2xl bg-canvas border border-line space-y-3">
+                            <div class="flex items-center justify-between flex-wrap gap-2 border-b border-line pb-2.5">
+                                <div>
+                                    <span class="text-xs font-bold text-ink flex items-center gap-1.5"
+                                          x-text="selectedMedia.length > 1 ? selectedMedia.length + ' Media Terpilih (Carousel Instagram)' : (selectedMedia[0]?.type.startsWith('video/') ? '1 Video Terpilih' : '1 Foto Terpilih')"></span>
+                                    <p class="text-[11px] text-ink-soft">Klik tombol Crop pada foto untuk sesuaikan rasio Instagram</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" @click="clearMedia()" class="text-xs text-danger-500 hover:underline font-semibold cursor-pointer">
+                                        Hapus Semua
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Quick Instagram Aspect Ratio Presets Bar -->
+                            <div class="flex items-center gap-1.5 flex-wrap text-xs bg-surface/80 p-2 rounded-xl border border-line">
+                                <span class="text-[11px] font-bold text-ink-faint flex items-center gap-1">
+                                    <i class="fa-solid fa-sliders text-brand-500 text-[10px]"></i>
+                                    <span>Pilihan Rasio Instagram:</span>
+                                </span>
+                                <button type="button" @click="if(selectedFiles[0] && selectedFiles[0].type.startsWith('image/')) openCropper(selectedFiles[0], 'feed', 0, '1:1')"
+                                        class="px-2.5 py-1 rounded-lg bg-canvas hover:bg-brand-50 text-ink-soft hover:text-brand-600 border border-line text-[11px] font-bold flex items-center gap-1 cursor-pointer transition">
+                                    <i class="fa-regular fa-square text-[9px]"></i> 1:1 Persegi
+                                </button>
+                                <button type="button" @click="if(selectedFiles[0] && selectedFiles[0].type.startsWith('image/')) openCropper(selectedFiles[0], 'feed', 0, '4:5')"
+                                        class="px-2.5 py-1 rounded-lg bg-canvas hover:bg-brand-50 text-ink-soft hover:text-brand-600 border border-line text-[11px] font-bold flex items-center gap-1 cursor-pointer transition">
+                                    <i class="fa-solid fa-mobile-screen text-[9px]"></i> 4:5 Potret IG
+                                </button>
+                                <button type="button" @click="if(selectedFiles[0] && selectedFiles[0].type.startsWith('image/')) openCropper(selectedFiles[0], 'feed', 0, '16:9')"
+                                        class="px-2.5 py-1 rounded-lg bg-canvas hover:bg-brand-50 text-ink-soft hover:text-brand-600 border border-line text-[11px] font-bold flex items-center gap-1 cursor-pointer transition">
+                                    <i class="fa-solid fa-tv text-[9px]"></i> 16:9 Lanskap
                                 </button>
                             </div>
-                            <div class="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
+
+                            <!-- Horizontal Scrollable Thumbnail Previews with Crop Buttons -->
+                            <div class="flex gap-3 overflow-x-auto pb-1 scrollbar-thin">
                                 <template x-for="(f, idx) in selectedMedia" :key="idx">
-                                    <div class="w-16 h-16 rounded-xl overflow-hidden bg-surface border border-line flex-shrink-0 flex items-center justify-center relative shadow-2xs">
+                                    <div class="w-24 h-24 rounded-xl overflow-hidden bg-surface border border-line flex-shrink-0 flex items-center justify-center relative shadow-2xs group/thumb">
                                         <template x-if="f.type.startsWith('image/')">
-                                            <img :src="URL.createObjectURL(f)" class="w-full h-full object-cover">
+                                            <div class="w-full h-full relative">
+                                                <img :src="URL.createObjectURL(f)" class="w-full h-full object-cover">
+                                                <!-- Hover Crop Overlay Button -->
+                                                <button type="button" @click="openCropper(f, 'feed', idx, '1:1')"
+                                                        class="absolute inset-0 bg-black/60 hover:bg-black/80 text-white flex flex-col items-center justify-center gap-1 opacity-0 group-hover/thumb:opacity-100 transition cursor-pointer text-[10px] font-bold backdrop-blur-[1px]">
+                                                    <i class="fa-solid fa-crop-simple text-sm text-brand-300"></i>
+                                                    <span>Atur Crop</span>
+                                                </button>
+                                            </div>
                                         </template>
                                         <template x-if="f.type.startsWith('video/')">
                                             <div class="w-full h-full bg-ink text-white flex flex-col items-center justify-center text-[10px] gap-1">
-                                                <i class="fa-solid fa-video text-brand-400"></i>
+                                                <i class="fa-solid fa-video text-brand-400 text-base"></i>
                                                 <span class="text-[9px]">Video</span>
                                             </div>
                                         </template>
+                                        <!-- Individual Remove Button -->
+                                        <button type="button" @click.stop="removeMedia(idx)"
+                                                class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-danger-500 text-white flex items-center justify-center text-[10px] transition cursor-pointer z-10" title="Hapus foto ini">
+                                            <i class="fa-solid fa-xmark"></i>
+                                        </button>
                                     </div>
                                 </template>
                             </div>
@@ -1152,6 +1365,110 @@ document.addEventListener('alpine:init', () => {
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Instagram-Style Photo Crop Modal (Feed & Story) -->
+    <div x-show="cropModal" x-transition x-cloak class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3 sm:p-4 backdrop-blur-sm" @click.outside="closeCropper()">
+        <div class="bg-surface rounded-2xl border border-line p-4 sm:p-6 max-w-2xl w-full shadow-lift space-y-4 flex flex-col max-h-[92vh] overflow-hidden" @click.stop>
+            
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center border-b border-line pb-3">
+                <div>
+                    <h4 class="font-display font-bold text-base text-ink flex items-center gap-2">
+                        <i class="fa-solid fa-crop-simple text-brand-500"></i>
+                        <span x-text="cropTargetType === 'story' ? 'Sesuaikan Ukuran Story (Instagram)' : 'Sesuaikan Ukuran Foto (Instagram Feed)'"></span>
+                    </h4>
+                    <p class="text-[11px] text-ink-soft">Geser dan atur perbesaran foto agar pas dengan format Instagram</p>
+                </div>
+                <button type="button" @click="closeCropper()" class="text-ink-faint hover:text-ink text-xl cursor-pointer p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Instagram Ratio Selection Pills -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap text-xs">
+                <span class="text-[11px] font-bold text-ink-faint mr-1">Pilihan Rasio:</span>
+                
+                <template x-if="cropTargetType === 'feed'">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" @click="setCropRatio('1:1')"
+                                :class="cropRatioLabel === '1:1' ? 'bg-brand-500 text-white border-brand-500 shadow-sm' : 'bg-canvas text-ink-soft border-line hover:border-brand-300'"
+                                class="px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                            <i class="fa-regular fa-square text-[10px]"></i> 1:1 Persegi
+                        </button>
+                        <button type="button" @click="setCropRatio('4:5')"
+                                :class="cropRatioLabel === '4:5' ? 'bg-brand-500 text-white border-brand-500 shadow-sm' : 'bg-canvas text-ink-soft border-line hover:border-brand-300'"
+                                class="px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                            <i class="fa-solid fa-mobile-screen text-[10px]"></i> 4:5 Potret IG
+                        </button>
+                        <button type="button" @click="setCropRatio('16:9')"
+                                :class="cropRatioLabel === '16:9' ? 'bg-brand-500 text-white border-brand-500 shadow-sm' : 'bg-canvas text-ink-soft border-line hover:border-brand-300'"
+                                class="px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                            <i class="fa-solid fa-tv text-[10px]"></i> 16:9 Lanskap
+                        </button>
+                        <button type="button" @click="setCropRatio('free')"
+                                :class="cropRatioLabel === 'free' ? 'bg-brand-500 text-white border-brand-500 shadow-sm' : 'bg-canvas text-ink-soft border-line hover:border-brand-300'"
+                                class="px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                            <i class="fa-solid fa-expand text-[10px]"></i> Asli (Bebas)
+                        </button>
+                    </div>
+                </template>
+
+                <template x-if="cropTargetType === 'story'">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" @click="setCropRatio('9:16')"
+                                :class="cropRatioLabel === '9:16' ? 'bg-brand-500 text-white border-brand-500 shadow-sm' : 'bg-canvas text-ink-soft border-line hover:border-brand-300'"
+                                class="px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                            <i class="fa-solid fa-mobile text-[10px]"></i> 9:16 Story Vertikal
+                        </button>
+                        <button type="button" @click="setCropRatio('1:1')"
+                                :class="cropRatioLabel === '1:1' ? 'bg-brand-500 text-white border-brand-500 shadow-sm' : 'bg-canvas text-ink-soft border-line hover:border-brand-300'"
+                                class="px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                            <i class="fa-regular fa-square text-[10px]"></i> 1:1 Persegi
+                        </button>
+                        <button type="button" @click="setCropRatio('free')"
+                                :class="cropRatioLabel === 'free' ? 'bg-brand-500 text-white border-brand-500 shadow-sm' : 'bg-canvas text-ink-soft border-line hover:border-brand-300'"
+                                class="px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                            <i class="fa-solid fa-expand text-[10px]"></i> Asli (Bebas)
+                        </button>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Cropper Viewport Container -->
+            <div class="relative bg-slate-900 rounded-xl overflow-hidden flex items-center justify-center min-h-[280px] max-h-[50vh] w-full">
+                <template x-if="cropImageSrc">
+                    <img id="cropImageTarget" :src="cropImageSrc" alt="Crop Target" class="max-w-full block" style="max-height: 48vh;">
+                </template>
+            </div>
+
+            <!-- Zoom, Rotate & Tool Controls -->
+            <div class="flex items-center justify-between gap-2 border-t border-line pt-3 flex-wrap">
+                <div class="flex items-center gap-1.5">
+                    <button type="button" @click="zoomCrop(0.1)" class="w-8 h-8 rounded-lg bg-canvas hover:bg-brand-50 text-ink border border-line flex items-center justify-center text-xs cursor-pointer shadow-2xs" title="Perbesar">
+                        <i class="fa-solid fa-magnifying-glass-plus"></i>
+                    </button>
+                    <button type="button" @click="zoomCrop(-0.1)" class="w-8 h-8 rounded-lg bg-canvas hover:bg-brand-50 text-ink border border-line flex items-center justify-center text-xs cursor-pointer shadow-2xs" title="Perkecil">
+                        <i class="fa-solid fa-magnifying-glass-minus"></i>
+                    </button>
+                    <button type="button" @click="rotateCrop(90)" class="w-8 h-8 rounded-lg bg-canvas hover:bg-brand-50 text-ink border border-line flex items-center justify-center text-xs cursor-pointer shadow-2xs" title="Putar 90 Derajat">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                    <button type="button" @click="resetCrop()" class="px-2.5 h-8 rounded-lg bg-canvas hover:bg-brand-50 text-ink-soft hover:text-ink border border-line flex items-center gap-1 text-[11px] font-bold cursor-pointer shadow-2xs" title="Reset">
+                        <i class="fa-solid fa-arrow-rotate-left text-[10px]"></i> Reset
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" @click="closeCropper()" class="px-4 py-2 rounded-full border border-line hover:bg-canvas text-xs font-bold text-ink cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="button" @click="applyCrop()" class="px-5 py-2 rounded-full bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-lift cursor-pointer flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-check text-xs"></i> Terapkan Crop
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 

@@ -88,6 +88,8 @@
             animation: shimmer 2s infinite;
         }
     </style>
+    <link rel="stylesheet" href="<?= base_url('assets/css/cropper.min.css') ?>">
+    <script src="<?= base_url('assets/js/cropper.min.js') ?>"></script>
     <script defer src="<?= base_url('assets/js/alpine.min.js') ?>"></script>
     <script src="<?= base_url('assets/js/htmx.min.js') ?>"></script>
     <?= csrf_meta() ?>
