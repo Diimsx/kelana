@@ -135,19 +135,28 @@ class StoryController extends BaseController
                 ->countAllResults();
 
             if ($alreadyViewed === 0) {
-                $db->table('story_views')->insert([
-                    'story_id'   => $id,
-                    'user_id'    => $viewerId,
-                    'created_at' => date('Y-m-d H:i:s'),
-                ]);
+                try {
+                    $db->table('story_views')->insert([
+                        'story_id'   => $id,
+                        'user_id'    => $viewerId,
+                        'created_at' => date('Y-m-d H:i:s'),
+                    ]);
 
-                $this->storyModel->builder()
-                    ->where('id', $id)
-                    ->increment('views_count', 1);
+                    $this->storyModel->builder()
+                        ->where('id', $id)
+                        ->increment('views_count', 1);
+                } catch (\Throwable $e) {
+                    // Ignore duplicate unique-key race from concurrent view pings
+                }
             }
         }
 
-        return $this->response->setJSON(['success' => true]);
+        $updated = $this->storyModel->find($id);
+
+        return $this->response->setJSON([
+            'success'     => true,
+            'views_count' => (int) ($updated['views_count'] ?? 0),
+        ]);
     }
 
     /**
@@ -184,13 +193,16 @@ class StoryController extends BaseController
             ->getResultArray();
 
         $viewers = array_map(function ($row) {
+            $uid = (int) $row['user_id'];
             $displayName = ! empty($row['display_name']) ? $row['display_name'] : $row['username'];
             $timeAgo = $this->formatTimeAgo($row['created_at']);
             return [
-                'user_id'      => (int) $row['user_id'],
+                'user_id'      => $uid,
                 'username'     => $row['username'],
                 'display_name' => $displayName,
                 'avatar'       => $row['avatar'] ?? null,
+                'avatar_url'   => avatar_url($row['avatar'] ?? null),
+                'profile_url'  => profile_url($row['username'], $uid),
                 'time_ago'     => $timeAgo,
             ];
         }, $rows);

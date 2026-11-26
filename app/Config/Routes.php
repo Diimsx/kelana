@@ -99,6 +99,10 @@ $routes->group('', ['filter' => ['session', 'sanction']], static function ($rout
     $routes->post('/comments/(:num)/delete', 'PostController::deleteComment/$1');
 
     // Profile & Social Follow/Block
+    $routes->get('/u/id/(:num)', 'ProfileController::showById/$1');
+    $routes->post('/u/id/(:num)/follow', 'ProfileController::followById/$1');
+    $routes->post('/u/id/(:num)/unfollow', 'ProfileController::unfollowById/$1');
+    $routes->post('/u/id/(:num)/block', 'ProfileController::blockById/$1');
     $routes->get('/u/(:segment)', 'ProfileController::show/$1');
     $routes->post('/u/(:segment)/follow', 'ProfileController::follow/$1');
     $routes->post('/u/(:segment)/unfollow', 'ProfileController::unfollow/$1');

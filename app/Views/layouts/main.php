@@ -226,7 +226,7 @@
                                     <p class="text-[10px] font-semibold text-ink-faint uppercase tracking-wider">Akun Terdaftar</p>
                                     <p class="font-bold text-ink truncate"><?= esc(auth()->user()->email) ?></p>
                                 </div>
-                                <a href="<?= site_url('/u/' . auth()->user()->username) ?>" class="block px-4 py-2.5 text-ink hover:bg-brand-50 hover:text-brand-600 transition font-medium">
+                                <a href="<?= profile_url(auth()->user()->username, (int) auth()->id()) ?>" class="block px-4 py-2.5 text-ink hover:bg-brand-50 hover:text-brand-600 transition font-medium">
                                     <i class="fa-regular fa-user mr-2 text-brand-500"></i> Profil Saya
                                 </a>
                                 <a href="<?= site_url('/bookmarks') ?>" class="block px-4 py-2.5 text-ink hover:bg-brand-50 hover:text-brand-600 transition font-medium">
@@ -400,7 +400,7 @@
                         <ul class="space-y-2.5 text-ink-soft text-xs sm:text-sm">
                             <li><a href="<?= site_url('/feed') ?>" class="hover:text-brand-600 transition">Feed & Cerita</a></li>
                             <li><a href="<?= site_url('/messages') ?>" class="hover:text-brand-600 transition">Obrolan Langsung</a></li>
-                            <li><a href="<?= auth()->loggedIn() ? site_url('/u/' . auth()->user()->username) : site_url('/login') ?>" class="hover:text-brand-600 transition">Profil Saya</a></li>
+                            <li><a href="<?= auth()->loggedIn() ? profile_url(auth()->user()->username, (int) auth()->id()) : site_url('/login') ?>" class="hover:text-brand-600 transition">Profil Saya</a></li>
                             <li><a href="<?= site_url('/notifications') ?>" class="hover:text-brand-600 transition">Notifikasi</a></li>
                         </ul>
                     </div>

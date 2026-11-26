@@ -203,4 +203,59 @@ class SocialTest extends CIUnitTestCase
         $this->assertNotEmpty($data['users']);
         $this->assertEquals('bayu_travels', $data['users'][0]['username']);
     }
+
+    public function testStoryViewersAndClickableAccountProfile()
+    {
+        $userModel = model(UserModel::class);
+        $userA = $userModel->findByCredentials(['email' => 'dimas@kelana.test']);
+        $userB = $userModel->findByCredentials(['email' => 'nisa@kelana.test']);
+        $this->assertNotNull($userA);
+        $this->assertNotNull($userB);
+
+        $storyModel = new \App\Models\StoryModel();
+        $storyId = $storyModel->insert([
+            'user_id'    => $userA->id,
+            'photo'      => 'bali.jpg',
+            'media_type' => 'image',
+            'caption'    => 'Test story viewer tracking',
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        // 1. User B views User A's story
+        $viewRes = $this->actingAs($userB)->post("/stories/{$storyId}/view");
+        $viewRes->assertStatus(200);
+        $viewJson = json_decode($viewRes->getJSON(), true);
+        $this->assertTrue($viewJson['success']);
+        $this->assertSame(1, $viewJson['views_count']);
+
+        // 2. Duplicate view from User B does not double-count
+        $viewRes2 = $this->actingAs($userB)->post("/stories/{$storyId}/view");
+        $viewRes2->assertStatus(200);
+        $viewJson2 = json_decode($viewRes2->getJSON(), true);
+        $this->assertSame(1, $viewJson2['views_count']);
+
+        // 3. Non-author User B cannot inspect User A's viewer list
+        $forbiddenRes = $this->actingAs($userB)->get("/stories/{$storyId}/viewers");
+        $forbiddenRes->assertStatus(403);
+
+        // 4. Author User A fetches viewer list with clickable profile URL
+        $viewersRes = $this->actingAs($userA)->get("/stories/{$storyId}/viewers");
+        $viewersRes->assertStatus(200);
+        $viewersJson = json_decode($viewersRes->getJSON(), true);
+        $this->assertTrue($viewersJson['success']);
+        $this->assertSame(1, $viewersJson['views_count']);
+        $this->assertCount(1, $viewersJson['viewers']);
+        $this->assertSame((int) $userB->id, $viewersJson['viewers'][0]['user_id']);
+        $this->assertSame($userB->username, $viewersJson['viewers'][0]['username']);
+        $this->assertNotEmpty($viewersJson['viewers'][0]['profile_url']);
+
+        // 5. User A clicks viewer account via ID route
+        $profileRes = $this->actingAs($userA)->get("/u/id/{$userB->id}");
+        $profileRes->assertStatus(200);
+        $profileRes->assertSee('@' . $userB->username);
+
+        // Cleanup
+        db_connect()->table('story_views')->where('story_id', $storyId)->delete();
+        $storyModel->delete($storyId);
+    }
 }

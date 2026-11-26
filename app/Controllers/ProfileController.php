@@ -30,17 +30,37 @@ class ProfileController extends BaseController
     }
 
     /**
-     * Public profile page.
+     * Public profile page by username.
      */
     public function show(string $username)
     {
-        $viewerId = auth()->id();
-        $targetUser = $this->userModel->where('username', $username)->first();
+        $decoded = rawurldecode($username);
+        $targetUser = $this->userModel->where('username', $decoded)->first()
+            ?? $this->userModel->where('username', $username)->first();
 
+        return $this->renderProfile($targetUser);
+    }
+
+    /**
+     * Public profile page by user ID (supports any arbitrary characters in username).
+     */
+    public function showById(int $userId)
+    {
+        $targetUser = $this->userModel->findById($userId);
+
+        return $this->renderProfile($targetUser);
+    }
+
+    /**
+     * Shared profile rendering logic.
+     */
+    protected function renderProfile($targetUser)
+    {
         if (! $targetUser) {
             throw PageNotFoundException::forPageNotFound('Pengguna tidak ditemukan.');
         }
 
+        $viewerId = auth()->id();
         $targetId = $targetUser->id;
 
         // Block check: 404 if blocked
@@ -87,12 +107,28 @@ class ProfileController extends BaseController
     }
 
     /**
-     * Follow a user.
+     * Follow a user by username.
      */
     public function follow(string $username)
     {
+        $decoded = rawurldecode($username);
+        $targetUser = $this->userModel->where('username', $decoded)->first()
+            ?? $this->userModel->where('username', $username)->first();
+
+        return $this->performFollow($targetUser);
+    }
+
+    /**
+     * Follow a user by ID.
+     */
+    public function followById(int $userId)
+    {
+        return $this->performFollow($this->userModel->findById($userId));
+    }
+
+    protected function performFollow($targetUser)
+    {
         $viewerId = auth()->id();
-        $targetUser = $this->userModel->where('username', $username)->first();
 
         if (! $targetUser || $targetUser->id === $viewerId) {
             return redirect()->back()->with('error', 'Aksi tidak valid.');
@@ -134,17 +170,33 @@ class ProfileController extends BaseController
             }
         }
 
-        $msg = $isPrivate ? 'Permintaan mengikuti telah dikirim ke pemilik akun.' : 'Anda sekarang mengikuti @' . $username;
+        $msg = $isPrivate ? 'Permintaan mengikuti telah dikirim ke pemilik akun.' : 'Anda sekarang mengikuti @' . $targetUser->username;
         return redirect()->back()->with('message', $msg);
     }
 
     /**
-     * Unfollow a user.
+     * Unfollow a user by username.
      */
     public function unfollow(string $username)
     {
+        $decoded = rawurldecode($username);
+        $targetUser = $this->userModel->where('username', $decoded)->first()
+            ?? $this->userModel->where('username', $username)->first();
+
+        return $this->performUnfollow($targetUser, $decoded);
+    }
+
+    /**
+     * Unfollow a user by ID.
+     */
+    public function unfollowById(int $userId)
+    {
+        return $this->performUnfollow($this->userModel->findById($userId));
+    }
+
+    protected function performUnfollow($targetUser, string $fallbackName = '')
+    {
         $viewerId = auth()->id();
-        $targetUser = $this->userModel->where('username', $username)->first();
 
         if ($targetUser) {
             $this->followModel->where('follower_id', $viewerId)
@@ -152,16 +204,33 @@ class ProfileController extends BaseController
                 ->delete();
         }
 
-        return redirect()->back()->with('message', 'Berhenti mengikuti @' . $username);
+        $name = $targetUser ? $targetUser->username : $fallbackName;
+        return redirect()->back()->with('message', 'Berhenti mengikuti @' . $name);
     }
 
     /**
-     * Block a user.
+     * Block a user by username.
      */
     public function block(string $username)
     {
+        $decoded = rawurldecode($username);
+        $targetUser = $this->userModel->where('username', $decoded)->first()
+            ?? $this->userModel->where('username', $username)->first();
+
+        return $this->performBlock($targetUser);
+    }
+
+    /**
+     * Block a user by ID.
+     */
+    public function blockById(int $userId)
+    {
+        return $this->performBlock($this->userModel->findById($userId));
+    }
+
+    protected function performBlock($targetUser)
+    {
         $viewerId = auth()->id();
-        $targetUser = $this->userModel->where('username', $username)->first();
 
         if (! $targetUser || $targetUser->id === $viewerId) {
             return redirect()->back()->with('error', 'Aksi tidak valid.');
@@ -181,7 +250,7 @@ class ProfileController extends BaseController
             $this->followModel->removeMutualFollow($viewerId, $targetId);
         }
 
-        return redirect()->to('/feed')->with('message', 'Pengguna @' . $username . ' berhasil diblokir.');
+        return redirect()->to('/feed')->with('message', 'Pengguna @' . $targetUser->username . ' berhasil diblokir.');
     }
 
     /**

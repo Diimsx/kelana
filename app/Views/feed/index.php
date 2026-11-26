@@ -20,17 +20,17 @@ function feedPage() {
         isMuted: true,
         videoProgress: 0,
 
-        // Viewed stories tracking in browser
+        // Viewed stories tracking in browser (scoped per user ID so switching accounts or fresh tables always ping)
         viewedStoryIds: (function() {
             try {
-                return JSON.parse(localStorage.getItem('kelana_viewed_stories') || '[]');
+                return JSON.parse(localStorage.getItem('kelana_viewed_stories_v2_<?= (int) (auth()->id() ?? 0) ?>') || '[]');
             } catch(e) { return []; }
         })(),
         markStoryViewed(id) {
             if (!id || this.viewedStoryIds.includes(id)) return;
             this.viewedStoryIds.push(id);
             try {
-                localStorage.setItem('kelana_viewed_stories', JSON.stringify(this.viewedStoryIds));
+                localStorage.setItem('kelana_viewed_stories_v2_<?= (int) (auth()->id() ?? 0) ?>', JSON.stringify(this.viewedStoryIds));
             } catch(e) {}
 
             // Send silent view ping to server
@@ -1284,21 +1284,25 @@ document.addEventListener('alpine:init', () => {
                     <!-- Story Author Info & Active Time Indicator (Request 6) -->
                     <div class="p-4 pt-6 flex items-center justify-between gap-2.5 absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-black/85 via-black/40 to-transparent">
                         <div class="flex items-center gap-2.5 min-w-0">
-                            <template x-if="currentUserAvatar">
-                                <div class="relative w-8 h-8 rounded-full overflow-hidden flex-shrink-0 border border-white/50">
-                                    <img :src="currentUserAvatar.startsWith('http') ? currentUserAvatar : '<?= rtrim(site_url('/uploads/avatars'), '/') ?>/' + currentUserAvatar"
-                                         class="w-full h-full object-cover" alt=""
-                                         @error="$event.target.style.display='none'; $event.target.nextElementSibling.style.display='flex'">
-                                    <span class="w-full h-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white items-center justify-center font-bold text-xs hidden"
+                            <a :href="currentStories[currentStoryIdx]?.user_id ? ('<?= site_url('/u/id/') ?>' + currentStories[currentStoryIdx].user_id) : '#'"
+                               class="flex items-center gap-2.5 min-w-0 group/author hover:opacity-90 transition">
+                                <template x-if="currentUserAvatar">
+                                    <div class="relative w-8 h-8 rounded-full overflow-hidden flex-shrink-0 border border-white/50">
+                                        <img :src="currentUserAvatar.startsWith('http') ? currentUserAvatar : '<?= rtrim(site_url('/uploads/avatars'), '/') ?>/' + currentUserAvatar"
+                                             class="w-full h-full object-cover" alt=""
+                                             @error="$event.target.style.display='none'; $event.target.nextElementSibling.style.display='flex'">
+                                        <span class="w-full h-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white items-center justify-center font-bold text-xs hidden"
+                                              x-text="currentUser.charAt(0).toUpperCase()"></span>
+                                    </div>
+                                </template>
+                                <template x-if="!currentUserAvatar">
+                                    <span class="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-xs border border-white/50 flex-shrink-0"
                                           x-text="currentUser.charAt(0).toUpperCase()"></span>
-                                </div>
-                            </template>
-                            <template x-if="!currentUserAvatar">
-                                <span class="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-xs border border-white/50 flex-shrink-0"
-                                      x-text="currentUser.charAt(0).toUpperCase()"></span>
-                            </template>
+                                </template>
+                            </a>
                             <div class="min-w-0">
-                                <p class="text-white text-xs font-bold leading-tight truncate" x-text="currentUser"></p>
+                                <a :href="currentStories[currentStoryIdx]?.user_id ? ('<?= site_url('/u/id/') ?>' + currentStories[currentStoryIdx].user_id) : '#'"
+                                   class="text-white text-xs font-bold leading-tight truncate block hover:underline" x-text="currentUser"></a>
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <p class="text-white/70 text-[10px]" x-text="currentStories[currentStoryIdx]?.time_ago || ''"></p>
                                     <template x-if="currentStories[currentStoryIdx]?.is_self">
@@ -1328,7 +1332,7 @@ document.addEventListener('alpine:init', () => {
                             <video x-ref="storyVideo"
                                    :key="'video-' + currentStories[currentStoryIdx]?.id"
                                    :src="getStoryMediaUrl(currentStories[currentStoryIdx]?.photo)"
-                                   class="w-full h-full object-contain"
+                                   class="w-full h-full object-contain relative z-10"
                                    playsinline
                                    autoplay
                                    :muted="isMuted"
@@ -1339,7 +1343,7 @@ document.addEventListener('alpine:init', () => {
                         <template x-if="currentStories[currentStoryIdx]?.media_type !== 'video'">
                             <img :key="'img-' + currentStories[currentStoryIdx]?.id"
                                  :src="getStoryMediaUrl(currentStories[currentStoryIdx]?.photo)"
-                                 class="w-full h-full object-contain" alt="Story"
+                                 class="w-full h-full object-contain relative z-10" alt="Story"
                                  @error="$event.target.src = '<?= base_url('img/destinations/yogyakarta.jpg') ?>'">
                         </template>
 
@@ -1396,31 +1400,44 @@ document.addEventListener('alpine:init', () => {
                 <div class="py-8 text-center text-ink-faint text-xs space-y-2">
                     <i class="fa-solid fa-user-group text-2xl text-ink-faint/50"></i>
                     <p class="font-medium text-ink">Belum Ada Penonton</p>
-                    <p class="text-[11px] text-ink-faint">Saat traveler lain melihat story Anda, mereka akan muncul di sini.</p>
+                    <p class="text-[11px] text-ink-faint" x-text="(currentStories[currentStoryIdx]?.views_count || 0) > 0 ? 'Daftar akun penonton tercatat otomatis untuk tayangan terbaru.' : 'Saat traveler lain melihat story Anda, akun mereka akan muncul dan bisa diklik di sini.'"></p>
                 </div>
             </template>
 
             <!-- Viewers List -->
             <template x-if="!storyViewersLoading && storyViewersList.length > 0">
-                <div class="max-h-72 overflow-y-auto space-y-2.5 pr-1 divide-y divide-line/40">
+                <div class="max-h-72 overflow-y-auto space-y-1.5 pr-1">
                     <template x-for="v in storyViewersList" :key="v.user_id">
-                        <div class="flex items-center justify-between pt-2.5 first:pt-0">
+                        <a :href="v.profile_url || ('<?= site_url('/u/id/') ?>' + v.user_id)"
+                           class="flex items-center justify-between gap-2 p-2 rounded-xl hover:bg-brand-50/70 border border-transparent hover:border-brand-200/70 transition group">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <template x-if="v.avatar">
-                                    <img :src="v.avatar.startsWith('http') ? v.avatar : '<?= rtrim(site_url('/uploads/avatars'), '/') ?>/' + v.avatar"
-                                         class="w-8 h-8 rounded-full object-cover border border-line flex-shrink-0" alt="">
+                                    <div class="relative w-9 h-9 rounded-full overflow-hidden border border-line flex-shrink-0">
+                                        <img :src="v.avatar_url || (v.avatar.startsWith('http') ? v.avatar : '<?= rtrim(site_url('/uploads/avatars'), '/') ?>/' + v.avatar)"
+                                             class="w-full h-full object-cover" alt=""
+                                             @error="$event.target.style.display='none'; $event.target.nextElementSibling.style.display='flex'">
+                                        <span class="w-full h-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white items-center justify-center font-bold text-xs hidden"
+                                              x-text="(v.display_name || v.username).charAt(0).toUpperCase()"></span>
+                                    </div>
                                 </template>
                                 <template x-if="!v.avatar">
-                                    <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-xs flex-shrink-0"
+                                    <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-xs flex-shrink-0"
                                          x-text="(v.display_name || v.username).charAt(0).toUpperCase()"></div>
                                 </template>
                                 <div class="min-w-0">
-                                    <p class="text-xs font-bold text-ink truncate" x-text="v.display_name"></p>
-                                    <p class="text-[10px] text-ink-faint truncate" x-text="'@' + v.username"></p>
+                                    <p class="text-xs font-bold text-ink group-hover:text-brand-600 truncate transition" x-text="v.display_name"></p>
+                                    <p class="text-[10px] text-ink-faint truncate">
+                                        <span x-text="'@' + v.username"></span>
+                                        <span> &bull; </span>
+                                        <span x-text="v.time_ago"></span>
+                                    </p>
                                 </div>
                             </div>
-                            <span class="text-[10px] text-ink-faint whitespace-nowrap ml-2" x-text="v.time_ago"></span>
-                        </div>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-50 text-brand-600 group-hover:bg-brand-500 group-hover:text-white text-[10px] font-bold whitespace-nowrap transition flex-shrink-0">
+                                <span>Lihat Akun</span>
+                                <i class="fa-solid fa-chevron-right text-[9px]"></i>
+                            </span>
+                        </a>
                     </template>
                 </div>
             </template>

@@ -33,3 +33,22 @@ if (! function_exists('avatar_url')) {
     }
 }
 
+if (! function_exists('profile_url')) {
+    /**
+     * Return a URL-safe public profile link for any username (including free characters).
+     */
+    function profile_url(?string $username, ?int $userId = null): string
+    {
+        $username = (string) $username;
+        if ($username !== '' && preg_match('/^[a-zA-Z0-9_-]+$/', $username)) {
+            return site_url('/u/' . $username);
+        }
+
+        if ($userId !== null && $userId > 0) {
+            return site_url('/u/id/' . $userId);
+        }
+
+        return site_url('/u/' . rawurlencode($username));
+    }
+}
+

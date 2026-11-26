@@ -49,7 +49,7 @@
                 <?php else: ?>
                     <!-- Follow / Unfollow / Pending -->
                     <?php if ($followStatus === 'accepted'): ?>
-                        <form action="<?= site_url('/u/' . $user->username . '/unfollow') ?>" method="post">
+                        <form action="<?= site_url('/u/id/' . $user->id . '/unfollow') ?>" method="post">
                             <?= csrf_field() ?>
                             <button type="submit" class="px-5 py-2.5 bg-canvas hover:bg-danger-50 text-ink-soft hover:text-danger-500 border border-line font-bold text-xs rounded-full transition shadow-soft">
                                 Mengikuti (Batal)
@@ -60,7 +60,7 @@
                             Permintaan Terkirim
                         </button>
                     <?php else: ?>
-                        <form action="<?= site_url('/u/' . $user->username . '/follow') ?>" method="post">
+                        <form action="<?= site_url('/u/id/' . $user->id . '/follow') ?>" method="post">
                             <?= csrf_field() ?>
                             <button type="submit" class="px-6 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-full shadow-soft transition flex items-center gap-1.5">
                                 <i class="fa-solid fa-user-plus text-[11px]"></i>
@@ -70,7 +70,7 @@
                     <?php endif; ?>
 
                     <!-- Block user -->
-                    <form action="<?= site_url('/u/' . $user->username . '/block') ?>" method="post" onsubmit="return confirm('Blokir pengguna ini? Hubungan mengikuti akan terputus dua arah.')">
+                    <form action="<?= site_url('/u/id/' . $user->id . '/block') ?>" method="post" onsubmit="return confirm('Blokir pengguna ini? Hubungan mengikuti akan terputus dua arah.')">
                         <?= csrf_field() ?>
                         <button type="submit" class="p-2 text-ink-faint hover:text-danger-500 transition" title="Blokir Pengguna">
                             <i class="fa-solid fa-ban"></i>
@@ -142,7 +142,7 @@
                 <?php else: ?>
                     <?php foreach ($followersList as $f): ?>
                         <?php $fAv = avatar_url($f['avatar'] ?? null); ?>
-                        <a href="<?= site_url('/u/' . esc($f['username'])) ?>" class="flex items-center justify-between p-2 hover:bg-canvas rounded-xl transition group">
+                        <a href="<?= profile_url($f['username'], (int) $f['id']) ?>" class="flex items-center justify-between p-2 hover:bg-canvas rounded-xl transition group">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <?php if ($fAv): ?>
                                     <img src="<?= esc($fAv) ?>" class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-brand-200" alt="">
@@ -182,7 +182,7 @@
                 <?php else: ?>
                     <?php foreach ($followingList as $f): ?>
                         <?php $fAv = avatar_url($f['avatar'] ?? null); ?>
-                        <a href="<?= site_url('/u/' . esc($f['username'])) ?>" class="flex items-center justify-between p-2 hover:bg-canvas rounded-xl transition group">
+                        <a href="<?= profile_url($f['username'], (int) $f['id']) ?>" class="flex items-center justify-between p-2 hover:bg-canvas rounded-xl transition group">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <?php if ($fAv): ?>
                                     <img src="<?= esc($fAv) ?>" class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-brand-200" alt="">
