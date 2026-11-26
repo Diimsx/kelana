@@ -5,6 +5,8 @@ writable/cache/*
 writable/logs/*
 writable/session/*
 writable/uploads/*
+writable/locks/*
+writable/debugbar/*
 !writable/uploads/.gitkeep
 node_modules/
 .git/
