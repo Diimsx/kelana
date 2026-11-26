@@ -405,12 +405,12 @@
         </div>
     </div>
 
-    <!-- 6. Demo Credentials Box for UAS Evaluators -->
+    <!-- 6. Demo Credentials Box for System Evaluators -->
     <div class="bg-ink text-white rounded-card p-6 sm:p-8 shadow-lift border border-line/20 space-y-4">
         <div class="flex items-center justify-between flex-wrap gap-2">
             <div class="flex items-center gap-2.5">
                 <span class="w-3 h-3 rounded-full bg-emerald-400 animate-ping"></span>
-                <span class="font-display font-bold text-sm tracking-wide uppercase text-brand-400">Akun Demo Pengujian UAS</span>
+                <span class="font-display font-bold text-sm tracking-wide uppercase text-brand-400">Akun Demo Pengujian Sistem</span>
             </div>
             <span class="text-[11px] text-white/50">Siap login langsung tanpa setup</span>
         </div>

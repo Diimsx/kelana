@@ -38,6 +38,26 @@
     $budgetPercent = $budget > 0 ? min(100, round(($spendingTotal / $budget) * 100)) : 100;
     $remainingBudget = $budget - $spendingTotal;
     $isOverBudget = $remainingBudget < 0;
+
+    // Prepare packing items & IDs for Smart Packing
+    $packingGroups = [];
+    $allPackingIds = [];
+    if (!empty($packing)) {
+        foreach ($packing as $p) {
+            $cat = !empty($p['category']) ? $p['category'] : 'Umum';
+            $packingGroups[$cat][] = $p;
+            $allPackingIds[] = (string)($p['id'] ?? $p['item_name'] ?? '');
+        }
+    } elseif (!empty($packingByCategory)) {
+        $pIdx = 1;
+        foreach ($packingByCategory as $cat => $items) {
+            foreach ($items as $name) {
+                $pObj = is_array($name) ? $name : ['id' => $pIdx++, 'category' => $cat, 'item_name' => $name];
+                $packingGroups[$cat][] = $pObj;
+                $allPackingIds[] = (string)$pObj['id'];
+            }
+        }
+    }
 ?>
 
 <div class="space-y-6" x-data="tripDetail()">
@@ -754,27 +774,6 @@
 
     <!-- Tab 4: Packing List -->
     <div x-show="tab === 'packing'" class="space-y-6">
-        <?php
-            // Group packing by category
-            $packingGroups = [];
-            $allPackingIds = [];
-            if (!empty($packing)) {
-                foreach ($packing as $p) {
-                    $cat = !empty($p['category']) ? $p['category'] : 'Umum';
-                    $packingGroups[$cat][] = $p;
-                    $allPackingIds[] = $p['id'] ?? (string)($p['item_name'] ?? '');
-                }
-            } elseif (!empty($packingByCategory)) {
-                $pIdx = 1;
-                foreach ($packingByCategory as $cat => $items) {
-                    foreach ($items as $name) {
-                        $pObj = is_array($name) ? $name : ['id' => $pIdx++, 'category' => $cat, 'item_name' => $name];
-                        $packingGroups[$cat][] = $pObj;
-                        $allPackingIds[] = $pObj['id'];
-                    }
-                }
-            }
-        ?>
 
         <!-- Progress Card -->
         <div class="bg-ink text-white rounded-card p-6 sm:p-8 shadow-lift border border-line/20 space-y-4">
@@ -785,12 +784,12 @@
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <button type="button" @click="checkAll(<?= json_encode($allPackingIds) ?>)"
-                            class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition">
+                    <button type="button" @click="checkAll()"
+                            class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition cursor-pointer">
                         Tandai Semua
                     </button>
-                    <button type="button" @click="resetAll(<?= json_encode($allPackingIds) ?>)"
-                            class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold text-white/70 transition">
+                    <button type="button" @click="resetAll()"
+                            class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold text-white/70 transition cursor-pointer">
                         Reset
                     </button>
                 </div>
@@ -800,11 +799,11 @@
             <div class="space-y-2">
                 <div class="flex justify-between text-xs text-white/80 font-bold">
                     <span>Kelengkapan Tas</span>
-                    <span x-text="getCheckedCount(<?= json_encode($allPackingIds) ?>) + ' / <?= count($allPackingIds) ?> Item'"></span>
+                    <span x-text="getCheckedCount() + ' / ' + allPackingIds.length + ' Item'"></span>
                 </div>
                 <div class="w-full bg-white/20 rounded-full h-3 overflow-hidden">
                     <div class="bg-brand-500 h-3 rounded-full transition-all duration-300"
-                         :style="'width: ' + ((getCheckedCount(<?= json_encode($allPackingIds) ?>) / <?= max(1, count($allPackingIds)) ?>) * 100) + '%'"></div>
+                         :style="'width: ' + (allPackingIds.length ? Math.round((getCheckedCount() / allPackingIds.length) * 100) : 0) + '%'"></div>
                 </div>
             </div>
         </div>
@@ -824,11 +823,11 @@
                         <?php foreach ($pItems as $item): ?>
                             <div class="flex items-center justify-between p-2 rounded-xl hover:bg-canvas transition group">
                                 <label class="flex items-center gap-3 cursor-pointer select-none flex-1 min-w-0">
-                                    <input type="checkbox" @change="togglePacking(<?= $item['id'] ?>)"
-                                           :checked="!!packingDone[<?= $item['id'] ?>]"
+                                    <input type="checkbox" @change="togglePacking('<?= esc($item['id']) ?>')"
+                                           :checked="!!packingDone['<?= esc($item['id']) ?>']"
                                            class="w-4 h-4 rounded text-brand-500 focus:ring-brand-500 border-line">
                                     <span class="text-xs font-medium text-ink truncate"
-                                          :class="packingDone[<?= $item['id'] ?>] ? 'line-through text-ink-faint' : ''">
+                                          :class="packingDone['<?= esc($item['id']) ?>'] ? 'line-through text-ink-faint' : ''">
                                         <?= esc($item['item_name']) ?>
                                     </span>
                                 </label>
@@ -1570,6 +1569,7 @@ function tripDetail() {
             return loc + ', ' + dest;
         },
 
+        allPackingIds: <?= json_encode(array_values(array_map('strval', $allPackingIds))) ?>,
         packingDone: (function() {
             try {
                 return JSON.parse(localStorage.getItem('kelana_packing_<?= $trip['id'] ?>') || '{}');
@@ -1581,25 +1581,26 @@ function tripDetail() {
             } catch(e) {}
         },
         togglePacking(id) {
+            const strId = String(id);
             const next = { ...this.packingDone };
-            next[id] = !next[id];
+            next[strId] = !next[strId];
             this.packingDone = next;
             this.savePackingState();
         },
-        checkAll(ids) {
+        checkAll() {
             const next = { ...this.packingDone };
-            ids.forEach(id => { next[id] = true; });
+            this.allPackingIds.forEach(id => { next[String(id)] = true; });
             this.packingDone = next;
             this.savePackingState();
         },
-        resetAll(ids) {
+        resetAll() {
             const next = { ...this.packingDone };
-            ids.forEach(id => { next[id] = false; });
+            this.allPackingIds.forEach(id => { next[String(id)] = false; });
             this.packingDone = next;
             this.savePackingState();
         },
-        getCheckedCount(ids) {
-            return ids.filter(id => !!this.packingDone[id]).length;
+        getCheckedCount() {
+            return this.allPackingIds.filter(id => !!this.packingDone[String(id)]).length;
         },
 
         requestRevision() {

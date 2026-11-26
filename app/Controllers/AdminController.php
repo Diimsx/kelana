@@ -48,16 +48,18 @@ class AdminController extends BaseController
 
         $llmMode = $modeRow ? $modeRow->value : 'gemini';
         $dailyQuota = $quotaRow ? (int) $quotaRow->value : 5;
+        $pendingAppealsCount = $this->appealModel->where('status', 'pending')->countAllResults();
 
         return view('admin/dashboard', [
-            'title'          => 'Super Admin Dashboard - KELANA',
-            'totalUsers'     => $totalUsers,
-            'totalTrips'     => $totalTrips,
-            'openReports'    => $openReports,
-            'totalLlmCalls'  => $totalLlmCalls,
-            'recentLlmCalls' => $recentLlmCalls,
-            'llmMode'        => $llmMode,
-            'dailyQuota'     => $dailyQuota,
+            'title'               => 'Super Admin Dashboard - KELANA',
+            'totalUsers'          => $totalUsers,
+            'totalTrips'          => $totalTrips,
+            'openReports'         => $openReports,
+            'totalLlmCalls'       => $totalLlmCalls,
+            'recentLlmCalls'      => $recentLlmCalls,
+            'llmMode'             => $llmMode,
+            'dailyQuota'          => $dailyQuota,
+            'pendingAppealsCount' => $pendingAppealsCount,
         ]);
     }
 
@@ -230,6 +232,15 @@ class AdminController extends BaseController
         }
 
         $db->transComplete();
+
+        try {
+            $notif = new \App\Models\NotificationModel();
+            if ($decision === 'approve') {
+                $notif->notify((int)$appeal['user_id'], 'appeal_approved', "Permohonan banding Anda disetujui! Sanksi telah dicabut: {$note}", ['url' => site_url('/feed')]);
+            } else {
+                $notif->notify((int)$appeal['user_id'], 'appeal_rejected', "Permohonan banding Anda ditolak: {$note}", ['url' => site_url('/dashboard')]);
+            }
+        } catch (\Throwable $e) {}
 
         return redirect()->to('/admin/appeals')->with('message', 'Keputusan banding berhasil disimpan.');
     }

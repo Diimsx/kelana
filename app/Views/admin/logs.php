@@ -10,7 +10,7 @@
                 </span>
                 <span>Audit Log & Log Panggilan LLM</span>
             </h1>
-            <p class="text-xs text-ink-soft">Catatan riwayat aksi administratif bersifat <em>append-only</em> dan tidak dapat disunting demi integritas audit UAS.</p>
+            <p class="text-xs text-ink-soft">Catatan riwayat aksi administratif bersifat <em>append-only</em> dan tidak dapat disunting demi integritas audit dan kepatuhan sistem.</p>
         </div>
         <a href="<?= site_url('/admin') ?>" class="px-4 py-2 bg-canvas hover:bg-brand-50 text-ink-soft hover:text-brand-600 border border-line font-bold text-xs rounded-full transition shadow-soft flex items-center gap-1.5">
             <i class="fa-solid fa-arrow-left text-[11px]"></i>

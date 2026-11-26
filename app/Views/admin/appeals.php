@@ -34,7 +34,7 @@
                                 Sanksi Terkena: <?= strtoupper($app['sanction_type']) ?>
                             </span>
                             <h3 class="font-display font-bold text-ink text-sm mt-2">
-                                Permohonan Banding dari @<?= esc($app['username']) ?> (<?= esc($app['email']) ?>)
+                                Permohonan Banding dari @<?= esc($app['username']) ?><?= ! empty($app['email']) ? ' (' . esc($app['email']) . ')' : '' ?>
                             </h3>
                             <p class="text-xs text-ink-faint">Diajukan pada: <?= date('d M Y H:i', strtotime($app['created_at'])) ?></p>
                         </div>

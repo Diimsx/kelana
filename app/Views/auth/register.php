@@ -186,7 +186,7 @@
                                class="w-full pl-11 pr-4 py-3 bg-surface border border-line rounded-field text-ink placeholder:text-ink-faint/60
                                       focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition">
                     </div>
-                    <p class="text-[11px] text-ink-faint mt-1">Hanya huruf, angka, titik (.), dan garis bawah (_). Min. 3 karakter.</p>
+                    <p class="text-[11px] text-ink-faint mt-1">Bebas gunakan karakter apapun (nama/panggilan). Min. 2 karakter.</p>
                 </div>
 
                 <!-- Email -->

@@ -20,8 +20,14 @@
             <a href="<?= site_url('/admin/users') ?>" class="px-4 py-2 bg-surface border border-line hover:bg-canvas text-ink-soft font-bold text-xs rounded-full shadow-soft transition">
                 <i class="fa-solid fa-users mr-1 text-brand-500"></i> Pengguna
             </a>
-            <a href="<?= site_url('/admin/appeals') ?>" class="px-4 py-2 bg-surface border border-line hover:bg-canvas text-ink-soft font-bold text-xs rounded-full shadow-soft transition">
-                <i class="fa-solid fa-gavel mr-1 text-brand-500"></i> Banding
+            <a href="<?= site_url('/admin/appeals') ?>" class="px-4 py-2 bg-surface border border-line hover:bg-canvas text-ink-soft font-bold text-xs rounded-full shadow-soft transition flex items-center gap-1.5">
+                <i class="fa-solid fa-gavel text-brand-500"></i>
+                <span>Banding</span>
+                <?php if (! empty($pendingAppealsCount)): ?>
+                    <span class="px-1.5 py-0.2 rounded-full bg-danger-500 text-white text-[10px] font-extrabold animate-pulse">
+                        <?= $pendingAppealsCount ?>
+                    </span>
+                <?php endif; ?>
             </a>
             <a href="<?= site_url('/admin/logs') ?>" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-full shadow-soft transition">
                 <i class="fa-solid fa-list-check mr-1"></i> Audit & LLM Logs

@@ -127,13 +127,90 @@ class StoryController extends BaseController
     {
         $viewerId = auth()->id();
         $story = $this->storyModel->find($id);
-        if ($story && $story['user_id'] != $viewerId) {
-            $this->storyModel->builder()
-                ->where('id', $id)
-                ->increment('views_count', 1);
+        if ($story && $viewerId && (int)$story['user_id'] !== (int)$viewerId) {
+            $db = \Config\Database::connect();
+            $alreadyViewed = $db->table('story_views')
+                ->where('story_id', $id)
+                ->where('user_id', $viewerId)
+                ->countAllResults();
+
+            if ($alreadyViewed === 0) {
+                $db->table('story_views')->insert([
+                    'story_id'   => $id,
+                    'user_id'    => $viewerId,
+                    'created_at' => date('Y-m-d H:i:s'),
+                ]);
+
+                $this->storyModel->builder()
+                    ->where('id', $id)
+                    ->increment('views_count', 1);
+            }
         }
 
         return $this->response->setJSON(['success' => true]);
+    }
+
+    /**
+     * Get list of users who viewed this story.
+     * Only available to story author or moderator/superadmin.
+     */
+    public function viewers(int $id)
+    {
+        if (! auth()->loggedIn()) {
+            return $this->response->setStatusCode(401)->setJSON(['error' => 'Unauthenticated']);
+        }
+
+        $story = $this->storyModel->find($id);
+        if (! $story) {
+            return $this->response->setStatusCode(404)->setJSON(['error' => 'Story tidak ditemukan.']);
+        }
+
+        $currentUserId = auth()->id();
+        $isAuthor = (int)$story['user_id'] === (int)$currentUserId;
+        $isStaff  = auth()->user()->inGroup('moderator', 'superadmin');
+
+        if (! $isAuthor && ! $isStaff) {
+            return $this->response->setStatusCode(403)->setJSON(['error' => 'Akses ditolak.']);
+        }
+
+        $db = \Config\Database::connect();
+        $rows = $db->table('story_views')
+            ->select('story_views.created_at, users.id as user_id, users.username, profiles.display_name, profiles.avatar')
+            ->join('users', 'users.id = story_views.user_id')
+            ->join('profiles', 'profiles.user_id = users.id', 'left')
+            ->where('story_views.story_id', $id)
+            ->orderBy('story_views.created_at', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        $viewers = array_map(function ($row) {
+            $displayName = ! empty($row['display_name']) ? $row['display_name'] : $row['username'];
+            $timeAgo = $this->formatTimeAgo($row['created_at']);
+            return [
+                'user_id'      => (int) $row['user_id'],
+                'username'     => $row['username'],
+                'display_name' => $displayName,
+                'avatar'       => $row['avatar'] ?? null,
+                'time_ago'     => $timeAgo,
+            ];
+        }, $rows);
+
+        return $this->response->setJSON([
+            'success'     => true,
+            'story_id'    => $id,
+            'views_count' => count($viewers),
+            'viewers'     => $viewers,
+        ]);
+    }
+
+    private function formatTimeAgo(string $datetime): string
+    {
+        $time = strtotime($datetime);
+        $diff = time() - $time;
+        if ($diff < 60) return 'Baru saja';
+        if ($diff < 3600) return floor($diff / 60) . ' mnt lalu';
+        if ($diff < 86400) return floor($diff / 3600) . ' jam lalu';
+        return floor($diff / 86400) . ' hr lalu';
     }
 
     /**

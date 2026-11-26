@@ -290,6 +290,45 @@ function feedPage() {
                 this.videoDurationSec = vid.duration;
                 this.videoProgress = (vid.currentTime / vid.duration) * 100;
             }
+        },
+
+        // Story Viewers Modal
+        storyViewersModal: false,
+        storyViewersLoading: false,
+        storyViewersList: [],
+        storyViewersCount: 0,
+        openStoryViewers(storyId) {
+            if (!storyId) return;
+            // Pause story timer while modal is open
+            clearInterval(this.storyInterval);
+            clearInterval(this.storyTimer);
+            const vid = this.$refs.storyVideo;
+            if (vid) { vid.pause(); }
+
+            this.storyViewersModal = true;
+            this.storyViewersLoading = true;
+            this.storyViewersList = [];
+            this.storyViewersCount = 0;
+
+            fetch('<?= site_url('/stories') ?>/' + storyId + '/viewers', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                this.storyViewersLoading = false;
+                if (data.success) {
+                    this.storyViewersList = data.viewers || [];
+                    this.storyViewersCount = data.views_count || 0;
+                }
+            })
+            .catch(() => {
+                this.storyViewersLoading = false;
+            });
+        },
+        closeStoryViewers() {
+            this.storyViewersModal = false;
+            // Resume story playback
+            this.startStory();
         }
     };
 }
@@ -342,8 +381,8 @@ document.addEventListener('alpine:init', () => {
                                              this.previewUrl = URL.createObjectURL(file);
                                              const dt = new DataTransfer();
                                              dt.items.add(file);
-                                             if ($refs.storyFileInp) {
-                                                 $refs.storyFileInp.files = dt.files;
+                                             if (this.$refs.storyFileInp) {
+                                                 this.$refs.storyFileInp.files = dt.files;
                                              }
                                          }
                                      }
@@ -981,7 +1020,7 @@ document.addEventListener('alpine:init', () => {
                                         <?php if ($m['media_type'] === 'video'): ?>
                                             <video src="<?= site_url('/uploads/posts/' . $m['media_path']) ?>" controls playsinline preload="metadata" class="w-full max-h-[32rem] object-contain bg-black"></video>
                                         <?php else: ?>
-                                            <img src="<?= site_url('/uploads/posts/' . $m['media_path']) ?>" alt="Foto Post" class="w-full object-cover cursor-pointer" @click="window.open('<?= site_url('/uploads/posts/' . $m['media_path']) ?>', '_blank')">
+                                            <img src="<?= site_url('/uploads/posts/' . $m['media_path']) ?>" alt="Foto Post" class="w-full max-h-[32rem] object-contain cursor-pointer" @click="window.open('<?= site_url('/uploads/posts/' . $m['media_path']) ?>', '_blank')">
                                         <?php endif; ?>
                                     </div>
                                 <?php else: ?>
@@ -994,7 +1033,7 @@ document.addEventListener('alpine:init', () => {
                                                         <?php if ($m['media_type'] === 'video'): ?>
                                                             <video src="<?= site_url('/uploads/posts/' . $m['media_path']) ?>" controls playsinline preload="metadata" class="w-full max-h-[32rem] object-contain bg-black"></video>
                                                         <?php else: ?>
-                                                            <img src="<?= site_url('/uploads/posts/' . $m['media_path']) ?>" alt="Foto" class="w-full max-h-[32rem] object-cover cursor-pointer" @click="window.open('<?= site_url('/uploads/posts/' . $m['media_path']) ?>', '_blank')">
+                                                            <img src="<?= site_url('/uploads/posts/' . $m['media_path']) ?>" alt="Foto" class="w-full max-h-[32rem] object-contain cursor-pointer" @click="window.open('<?= site_url('/uploads/posts/' . $m['media_path']) ?>', '_blank')">
                                                         <?php endif; ?>
                                                     </div>
                                                 <?php endforeach; ?>
@@ -1263,10 +1302,12 @@ document.addEventListener('alpine:init', () => {
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <p class="text-white/70 text-[10px]" x-text="currentStories[currentStoryIdx]?.time_ago || ''"></p>
                                     <template x-if="currentStories[currentStoryIdx]?.is_self">
-                                        <span class="text-brand-300 text-[10px] font-bold flex items-center gap-1">
+                                        <button type="button" @click.stop="openStoryViewers(currentStories[currentStoryIdx]?.id)"
+                                                class="text-brand-300 hover:text-white bg-white/10 hover:bg-white/20 px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition cursor-pointer"
+                                                title="Klik untuk melihat siapa saja yang telah menonton story Anda">
                                             <i class="fa-solid fa-eye text-[9px]"></i>
                                             <span x-text="(currentStories[currentStoryIdx]?.views_count || 0) + ' penonton'"></span>
-                                        </span>
+                                        </button>
                                     </template>
                                 </div>
                             </div>
@@ -1277,6 +1318,12 @@ document.addEventListener('alpine:init', () => {
 
                     <!-- Story Media (Image or Video) -->
                     <div class="relative aspect-[9/16] max-h-[75vh] bg-black flex items-center justify-center overflow-hidden">
+                        <!-- Ambient blurred background for non-9:16 images so it never looks cut in half -->
+                        <template x-if="currentStories[currentStoryIdx]?.media_type !== 'video'">
+                            <img :src="getStoryMediaUrl(currentStories[currentStoryIdx]?.photo)"
+                                 class="absolute inset-0 w-full h-full object-cover blur-2xl opacity-40 scale-125 pointer-events-none select-none" alt="">
+                        </template>
+
                         <template x-if="currentStories[currentStoryIdx]?.media_type === 'video'">
                             <video x-ref="storyVideo"
                                    :key="'video-' + currentStories[currentStoryIdx]?.id"
@@ -1315,6 +1362,75 @@ document.addEventListener('alpine:init', () => {
                     </template>
                 </div>
             </template>
+        </div>
+    </div>
+
+    <!-- Story Viewers Modal -->
+    <div x-show="storyViewersModal" x-cloak x-transition
+         class="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4"
+         @click.outside="closeStoryViewers()">
+        <div class="bg-surface rounded-card border border-line max-w-sm w-full p-6 shadow-lift space-y-4" @click.stop>
+            <div class="flex items-center justify-between border-b border-line pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center text-xs">
+                        <i class="fa-solid fa-eye"></i>
+                    </span>
+                    <h3 class="font-display font-bold text-sm text-ink flex items-center gap-1.5">
+                        <span>Penonton Story</span>
+                        <span class="text-xs text-ink-faint font-normal" x-text="'(' + storyViewersCount + ' orang)'"></span>
+                    </h3>
+                </div>
+                <button type="button" @click="closeStoryViewers()" class="text-ink-faint hover:text-ink text-lg cursor-pointer">&times;</button>
+            </div>
+
+            <!-- Loading State -->
+            <template x-if="storyViewersLoading">
+                <div class="py-8 text-center text-ink-faint text-xs space-y-2">
+                    <i class="fa-solid fa-spinner fa-spin text-xl text-brand-500"></i>
+                    <p>Memuat daftar penonton...</p>
+                </div>
+            </template>
+
+            <!-- Empty State -->
+            <template x-if="!storyViewersLoading && storyViewersList.length === 0">
+                <div class="py-8 text-center text-ink-faint text-xs space-y-2">
+                    <i class="fa-solid fa-user-group text-2xl text-ink-faint/50"></i>
+                    <p class="font-medium text-ink">Belum Ada Penonton</p>
+                    <p class="text-[11px] text-ink-faint">Saat traveler lain melihat story Anda, mereka akan muncul di sini.</p>
+                </div>
+            </template>
+
+            <!-- Viewers List -->
+            <template x-if="!storyViewersLoading && storyViewersList.length > 0">
+                <div class="max-h-72 overflow-y-auto space-y-2.5 pr-1 divide-y divide-line/40">
+                    <template x-for="v in storyViewersList" :key="v.user_id">
+                        <div class="flex items-center justify-between pt-2.5 first:pt-0">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <template x-if="v.avatar">
+                                    <img :src="v.avatar.startsWith('http') ? v.avatar : '<?= rtrim(site_url('/uploads/avatars'), '/') ?>/' + v.avatar"
+                                         class="w-8 h-8 rounded-full object-cover border border-line flex-shrink-0" alt="">
+                                </template>
+                                <template x-if="!v.avatar">
+                                    <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-500 to-amber-500 text-white flex items-center justify-center font-bold text-xs flex-shrink-0"
+                                         x-text="(v.display_name || v.username).charAt(0).toUpperCase()"></div>
+                                </template>
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold text-ink truncate" x-text="v.display_name"></p>
+                                    <p class="text-[10px] text-ink-faint truncate" x-text="'@' + v.username"></p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] text-ink-faint whitespace-nowrap ml-2" x-text="v.time_ago"></span>
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <div class="pt-2">
+                <button type="button" @click="closeStoryViewers()"
+                        class="w-full py-2 bg-canvas hover:bg-line/40 text-ink font-bold text-xs rounded-full transition cursor-pointer">
+                    Tutup & Lanjutkan Story
+                </button>
+            </div>
         </div>
     </div>
 

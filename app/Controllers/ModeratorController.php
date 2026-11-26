@@ -28,9 +28,27 @@ class ModeratorController extends BaseController
     {
         $reports = $this->reportModel->getOpenReports();
 
+        $historyReports = $this->reportModel
+            ->select('reports.*, reporter.username as reporter_username, reported.username as reported_username, handler.username as handler_username')
+            ->join('users as reporter', 'reporter.id = reports.reporter_id')
+            ->join('users as reported', 'reported.id = reports.reported_user_id', 'left')
+            ->join('users as handler', 'handler.id = reports.handled_by', 'left')
+            ->whereIn('reports.status', ['handled', 'dismissed'])
+            ->orderBy('reports.updated_at', 'DESC')
+            ->findAll(30);
+
+        $sanctions = $this->sanctionModel
+            ->select('sanctions.*, users.username as sanctioned_username, issuer.username as issuer_username')
+            ->join('users', 'users.id = sanctions.user_id')
+            ->join('users as issuer', 'issuer.id = sanctions.issued_by', 'left')
+            ->orderBy('sanctions.id', 'DESC')
+            ->findAll(30);
+
         return view('moderator/index', [
-            'title'   => 'Panel Moderasi Komunitas - KELANA',
-            'reports' => $reports,
+            'title'          => 'Panel Moderasi Komunitas - KELANA',
+            'reports'        => $reports,
+            'historyReports' => $historyReports,
+            'sanctions'      => $sanctions,
         ]);
     }
 
@@ -139,5 +157,50 @@ class ModeratorController extends BaseController
         $db->transComplete();
 
         return redirect()->to('/moderator')->with('message', 'Tindakan moderasi berhasil diterapkan dan dicatat di audit log.');
+    }
+
+    /**
+     * Cancel / Lift a sanction (batalkan suspend / cabut sanksi).
+     */
+    public function cancelSanction(int $id)
+    {
+        $moderatorId = auth()->id();
+        $sanction = $this->sanctionModel->find($id);
+
+        if (! $sanction) {
+            return redirect()->to('/moderator')->with('error', 'Sanksi tidak ditemukan.');
+        }
+
+        $reason = trim((string) $this->request->getPost('cancel_reason')) ?: 'Dibatalkan oleh moderator';
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        // Delete the sanction to restore user access immediately
+        $this->sanctionModel->delete($id);
+
+        // Record in audit log
+        $this->auditLog->record(
+            $moderatorId,
+            'CANCEL_SANCTION',
+            'sanction',
+            $id,
+            "Sanksi {$sanction['type']} untuk user #{$sanction['user_id']} dibatalkan: {$reason}"
+        );
+
+        // Notify the user that their sanction has been lifted
+        try {
+            $notif = new NotificationModel();
+            $notif->notify(
+                (int) $sanction['user_id'],
+                'sanction_lifted',
+                "Sanksi akun Anda telah dicabut oleh moderator: {$reason}",
+                ['url' => site_url('/feed')]
+            );
+        } catch (\Throwable $e) {}
+
+        $db->transComplete();
+
+        return redirect()->to('/moderator')->with('message', 'Sanksi berhasil dibatalkan. Pengguna telah dapat beraktivitas kembali.');
     }
 }

@@ -120,6 +120,7 @@ $routes->group('', ['filter' => ['session', 'sanction']], static function ($rout
     // Stories (M2b)
     $routes->post('/stories', 'StoryController::create');
     $routes->get('/stories/(:num)', 'StoryController::show/$1');
+    $routes->get('/stories/(:num)/viewers', 'StoryController::viewers/$1');
     $routes->post('/stories/(:num)/view', 'StoryController::recordView/$1');
     $routes->post('/stories/(:num)/delete', 'StoryController::delete/$1');
 
@@ -134,6 +135,7 @@ $routes->group('', ['filter' => ['session', 'sanction']], static function ($rout
 $routes->group('moderator', ['filter' => ['session', 'group:moderator,superadmin']], static function ($routes) {
     $routes->get('/', 'ModeratorController::index');
     $routes->post('reports/(:num)/action', 'ModeratorController::handleAction/$1');
+    $routes->post('sanctions/(:num)/cancel', 'ModeratorController::cancelSanction/$1');
 });
 
 // Super Admin Routes
