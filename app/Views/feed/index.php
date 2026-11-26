@@ -1550,21 +1550,9 @@ document.addEventListener('alpine:init', () => {
 
                 <template x-if="cropTargetType === 'story'">
                     <div class="flex items-center gap-1.5 flex-wrap">
-                        <button type="button" @click="setCropRatio('9:16')"
-                                :class="cropRatioLabel === '9:16' ? 'bg-brand-500 text-white border-brand-500 shadow-sm' : 'bg-canvas text-ink-soft border-line hover:border-brand-300'"
-                                class="px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
-                            <i class="fa-solid fa-mobile text-[10px]"></i> 9:16 Story Vertikal
-                        </button>
-                        <button type="button" @click="setCropRatio('1:1')"
-                                :class="cropRatioLabel === '1:1' ? 'bg-brand-500 text-white border-brand-500 shadow-sm' : 'bg-canvas text-ink-soft border-line hover:border-brand-300'"
-                                class="px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
-                            <i class="fa-regular fa-square text-[10px]"></i> 1:1 Persegi
-                        </button>
-                        <button type="button" @click="setCropRatio('free')"
-                                :class="cropRatioLabel === 'free' ? 'bg-brand-500 text-white border-brand-500 shadow-sm' : 'bg-canvas text-ink-soft border-line hover:border-brand-300'"
-                                class="px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
-                            <i class="fa-solid fa-expand text-[10px]"></i> Asli (Bebas)
-                        </button>
+                        <span class="px-3 py-1.5 rounded-full border bg-brand-500 text-white border-brand-500 shadow-sm text-xs font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-mobile text-[10px]"></i> 9:16 Story Vertikal (Terkunci)
+                        </span>
                     </div>
                 </template>
             </div>
