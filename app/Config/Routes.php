@@ -18,6 +18,12 @@ $routes->get('login/magic-link', 'Auth\MagicLinkController::loginView', ['as' =>
 $routes->post('login/magic-link', 'Auth\MagicLinkController::loginAction');
 $routes->get('login/verify-magic-link', 'Auth\MagicLinkController::verify', ['as' => 'verify-magic-link']);
 
+// Password Reset Flow (send 6-digit code -> verify & set new password -> redirect to login)
+$routes->get('forgot-password', 'Auth\PasswordResetController::showForgotForm', ['as' => 'forgot-password']);
+$routes->post('forgot-password', 'Auth\PasswordResetController::sendResetCode');
+$routes->get('reset-password', 'Auth\PasswordResetController::showResetForm', ['as' => 'reset-password']);
+$routes->post('reset-password', 'Auth\PasswordResetController::resetPassword');
+
 // Google OAuth 2.0 Single Sign-On
 $routes->get('/auth/google', 'GoogleAuthController::redirect');
 $routes->get('/auth/google/callback', 'GoogleAuthController::callback');

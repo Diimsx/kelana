@@ -24,6 +24,15 @@ return [
     'magicLinkDisabled'  => 'Fitur masuk tanpa password sedang dinonaktifkan.',
     'successLogout'      => 'Anda telah berhasil keluar.',
 
+    'resetCode'                    => 'Kode Verifikasi',
+    'passwordResetSubject'         => 'Kode Reset Password — KELANA',
+    'passwordResetCodeSent'        => 'Kode reset password telah dikirim ke {0}. Periksa kotak masuk atau folder spam Anda.',
+    'passwordResetCodeFormat'      => 'Kode verifikasi harus terdiri dari 6 digit angka.',
+    'passwordResetInvalidCode'     => 'Kode verifikasi atau email tidak sesuai. Silakan periksa kembali.',
+    'passwordResetCodeExpired'     => 'Kode verifikasi sudah kedaluwarsa. Silakan minta kode reset baru.',
+    'passwordResetTooManyAttempts' => 'Terlalu banyak percobaan kode yang salah. Silakan minta kode reset baru.',
+    'passwordResetSuccess'         => 'Password Anda berhasil diperbarui! Silakan masuk menggunakan password terbaru Anda.',
+
     'errorPasswordLength'       => 'Password minimal harus terdiri dari {0, number} karakter.',
     'suggestPasswordLength'     => 'Gunakan minimal 8 karakter dengan kombinasi huruf dan angka agar lebih aman.',
     'errorPasswordCommon'       => 'Password terlalu umum dan mudah ditebak. Gunakan kombinasi yang lebih unik.',

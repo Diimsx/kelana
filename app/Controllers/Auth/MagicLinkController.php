@@ -6,39 +6,7 @@ use CodeIgniter\Shield\Controllers\MagicLinkController as ShieldMagicLinkControl
 
 class MagicLinkController extends ShieldMagicLinkController
 {
-    /**
-     * Check whether outbound email delivery (SMTP or local sendmail) is available.
-     */
-    protected function isEmailDeliveryConfigured(): bool
-    {
-        $emailConfig = config('Email');
-        $protocol    = strtolower((string) ($emailConfig->protocol ?? 'mail'));
-
-        if ($protocol === 'smtp') {
-            return ! empty($emailConfig->SMTPHost) && ! empty($emailConfig->SMTPUser);
-        }
-
-        if ($protocol === 'sendmail') {
-            $path = (string) ($emailConfig->mailPath ?? '/usr/sbin/sendmail');
-            return is_executable($path);
-        }
-
-        return ! empty(ini_get('sendmail_path')) && is_executable((string) strtok((string) ini_get('sendmail_path'), ' '));
-    }
-
-    /**
-     * Check whether an email belongs to Google/Gmail and Google OAuth is configured.
-     */
-    protected function canConnectWithGoogle(string $email): bool
-    {
-        $googleConfig = config('Google');
-        if (empty($googleConfig->clientId) || empty($googleConfig->clientSecret)) {
-            return false;
-        }
-
-        $domain = strtolower((string) substr(strrchr($email, '@') ?: '', 1));
-        return in_array($domain, ['gmail.com', 'googlemail.com'], true);
-    }
+    use AuthDeliveryTrait;
 
     public function loginView()
     {
@@ -73,7 +41,7 @@ class MagicLinkController extends ShieldMagicLinkController
         // redirect directly to Google OAuth pre-filled with that email.
         if (! $this->isEmailDeliveryConfigured()) {
             if ($this->canConnectWithGoogle($email)) {
-                return redirect()->to(site_url('/auth/google') . '?login_hint=' . urlencode($email));
+                return redirect()->to($this->googleLoginHintUrl($email));
             }
 
             return redirect()->route('magic-link')
