@@ -90,13 +90,6 @@
             </div>
             <?php endif; ?>
 
-            <?php if (isset($smtpConfigured) && ! $smtpConfigured): ?>
-            <div class="mb-5 bg-amber-50 border border-amber-200 text-amber-800 rounded-field px-4 py-3 text-xs flex items-start gap-2 leading-relaxed">
-                <i class="fa-solid fa-circle-info mt-0.5 text-amber-600"></i>
-                <span>Jika Anda memasukkan email <strong>Gmail</strong> yang sudah terdaftar, sistem akan langsung mengarahkan Anda ke <strong>Login Google</strong> untuk verifikasi akun secara instan.</span>
-            </div>
-            <?php endif; ?>
-
             <form action="<?= url_to('magic-link') ?>" method="POST" class="space-y-4">
                 <?= csrf_field() ?>
 
