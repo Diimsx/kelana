@@ -38,15 +38,29 @@
                         <?= esc($destination['tagline']) ?>
                     </p>
 
+                    <?php
+                        $gPlace          = $destination['google_place'] ?? null;
+                        $communityCount  = (int) ($breakdown['total'] ?? 0);
+                        $communityAvg    = $communityCount > 0 ? (float) ($breakdown['avg'] ?? 0) : 0.0;
+                        $hasGoogleRating = ! empty($gPlace['is_verified']) && ! empty($gPlace['rating']);
+                    ?>
+
                     <!-- Rating summary in hero -->
-                    <div class="flex items-center gap-3 pt-1 text-xs">
-                        <div class="flex items-center gap-1 text-yellow-400 font-extrabold text-sm">
+                    <div class="flex flex-wrap items-center gap-3 pt-1 text-xs">
+                        <?php if ($hasGoogleRating): ?>
+                            <a href="<?= esc($gPlace['google_maps_url']) ?>" target="_blank" rel="noopener noreferrer"
+                               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-600/90 hover:bg-emerald-600 text-white font-bold shadow-sm transition">
+                                <i class="fa-brands fa-google text-[10px]"></i>
+                                <span><?= number_format((float) $gPlace['rating'], 1) ?></span>
+                                <?php if (! empty($gPlace['user_rating_count'])): ?>
+                                    <span class="text-white/85 font-normal">(<?= number_format((int) $gPlace['user_rating_count'], 0, ',', '.') ?> ulasan Google)</span>
+                                <?php endif; ?>
+                            </a>
+                        <?php endif; ?>
+                        <a href="#reviews" class="inline-flex items-center gap-1.5 text-yellow-400 hover:underline font-extrabold text-sm">
                             <i class="fa-solid fa-star"></i>
-                            <span><?= number_format((float) $destination['avg_rating'], 2) ?></span>
-                        </div>
-                        <span class="text-white/70">&bull;</span>
-                        <a href="#reviews" class="text-white/90 hover:underline font-semibold">
-                            <?= (int) $destination['review_count'] ?> Ulasan Komunitas
+                            <span><?= $communityCount > 0 ? number_format($communityAvg, 1) : '0.0' ?></span>
+                            <span class="text-white/90 font-semibold text-xs ml-0.5">(<?= $communityCount ?> Ulasan Komunitas)</span>
                         </a>
                         <span class="text-white/70">&bull;</span>
                         <span class="text-brand-300 font-medium">
@@ -125,8 +139,14 @@
                 <i class="fa-solid fa-users"></i>
             </div>
             <div>
-                <span class="text-[10px] text-ink-faint font-semibold uppercase tracking-wider block">Tingkat Minat</span>
-                <span class="text-xs sm:text-sm font-bold text-ink"><?= (int) $destination['review_count'] ?> Traveler Review</span>
+                <span class="text-[10px] text-ink-faint font-semibold uppercase tracking-wider block">Ulasan &amp; Minat</span>
+                <?php if ($hasGoogleRating && ! empty($gPlace['user_rating_count'])): ?>
+                    <span class="text-xs sm:text-sm font-bold text-ink">
+                        <?= number_format((int) $gPlace['user_rating_count'], 0, ',', '.') ?> Google &bull; <?= $communityCount ?> Komunitas
+                    </span>
+                <?php else: ?>
+                    <span class="text-xs sm:text-sm font-bold text-ink"><?= $communityCount ?> Ulasan Komunitas</span>
+                <?php endif; ?>
             </div>
         </div>
     </div>
@@ -365,18 +385,27 @@
 
                 <!-- Rating Score & Breakdown Bar Chart -->
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center p-6 bg-canvas rounded-2xl border border-line">
-                    <!-- Left: Big Average Number -->
-                    <div class="md:col-span-4 text-center md:border-r md:border-line/80 md:pr-6 space-y-1">
+                    <!-- Left: Big Average Number (Community Reviews) -->
+                    <div class="md:col-span-4 text-center md:border-r md:border-line/80 md:pr-6 space-y-1.5">
                         <span class="font-display font-black text-5xl text-brand-600 block">
-                            <?= number_format((float) $destination['avg_rating'], 1) ?>
+                            <?= $communityCount > 0 ? number_format($communityAvg, 1) : '0.0' ?>
                         </span>
                         <div class="flex items-center justify-center gap-1 text-yellow-400 text-base">
-                            <?php $stars = round((float) $destination['avg_rating']); ?>
+                            <?php $stars = $communityCount > 0 ? round($communityAvg) : 0; ?>
                             <?php for ($i = 1; $i <= 5; $i++): ?>
                                 <i class="fa-solid fa-star <?= $i <= $stars ? 'text-yellow-400' : 'text-line' ?>"></i>
                             <?php endfor; ?>
                         </div>
-                        <p class="text-xs text-ink-faint">Berdasarkan <?= (int) $destination['review_count'] ?> ulasan</p>
+                        <p class="text-xs text-ink-faint">Berdasarkan <?= $communityCount ?> ulasan komunitas</p>
+                        <?php if ($hasGoogleRating): ?>
+                            <div class="pt-1">
+                                <a href="<?= esc($gPlace['google_maps_url']) ?>" target="_blank" rel="noopener noreferrer"
+                                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold hover:bg-emerald-100 transition">
+                                    <i class="fa-brands fa-google text-[9px]"></i>
+                                    <span>Google: <?= number_format((float) $gPlace['rating'], 1) ?> (<?= number_format((int) ($gPlace['user_rating_count'] ?? 0), 0, ',', '.') ?> ulasan)</span>
+                                </a>
+                            </div>
+                        <?php endif; ?>
                     </div>
 
                     <!-- Right: TripAdvisor-style Breakdown Bars -->

@@ -93,4 +93,35 @@ class AuthTest extends CIUnitTestCase
         $sanctionModel->delete($sanctionId);
         $users->delete($testUser->id, true);
     }
+
+    public function testMagicLinkShowsGoogleFallbackAndIndonesianErrorWhenSmtpUnconfigured()
+    {
+        auth()->logout();
+
+        $viewRes = $this->get('/login/magic-link');
+        $viewRes->assertStatus(200);
+        $viewRes->assertSee('Lanjutkan dengan Google');
+
+        $postRes = $this->post('/login/magic-link', ['email' => 'dimas@kelana.test']);
+        $postRes->assertStatus(302);
+        $postRes->assertSessionHas('error');
+        $this->assertStringContainsString('SMTP', (string) session('error'));
+    }
+
+    public function testDuplicateEmailRegistrationShowsIndonesianMessage()
+    {
+        auth()->logout();
+
+        $res = $this->post('/register', [
+            'username'         => 'unique_tester_' . time(),
+            'email'            => 'dimas@kelana.test',
+            'password'         => 'KelanaPass99!',
+            'password_confirm' => 'KelanaPass99!',
+        ]);
+
+        $res->assertStatus(302);
+        $errors = session('errors');
+        $this->assertIsArray($errors);
+        $this->assertStringContainsString('sudah terdaftar', implode(' ', $errors));
+    }
 }

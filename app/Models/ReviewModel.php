@@ -77,13 +77,18 @@ class ReviewModel extends Model
             ->get()->getResultArray();
 
         $total = 0;
+        $weightedSum = 0;
         foreach ($rows as $row) {
             $star = (int) $row['rating'];
             if (isset($counts[$star])) {
-                $counts[$star] = (int) $row['count'];
-                $total += $counts[$star];
+                $cnt = (int) $row['count'];
+                $counts[$star] = $cnt;
+                $total += $cnt;
+                $weightedSum += ($star * $cnt);
             }
         }
+
+        $avg = $total > 0 ? round($weightedSum / $total, 2) : 0.0;
 
         $percentages = [];
         foreach ($counts as $star => $count) {
@@ -94,6 +99,7 @@ class ReviewModel extends Model
             'counts'      => $counts,
             'percentages' => $percentages,
             'total'       => $total,
+            'avg'         => $avg,
         ];
     }
 }

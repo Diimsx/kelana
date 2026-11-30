@@ -124,4 +124,15 @@ class ExploreTest extends CIUnitTestCase
         $revertedReview = $reviewModel->find($review['id']);
         $this->assertEquals($initialHelpful, (int) $revertedReview['helpful_count']);
     }
+
+    public function testExploreShowDisplaysConsistentCommunityReviewCount()
+    {
+        $reviewModel = new ReviewModel();
+        $breakdown = $reviewModel->getRatingBreakdown('bali');
+        $expectedCount = (int) $breakdown['total'];
+
+        $res = $this->get('/explore/bali');
+        $res->assertStatus(200);
+        $res->assertSee("Berdasarkan {$expectedCount} ulasan komunitas");
+    }
 }

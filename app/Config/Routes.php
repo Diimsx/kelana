@@ -13,7 +13,10 @@ $routes->get('/trips/(:num)/public', 'TripController::publicView/$1');
 $routes->get('/trips/share/(:segment)', 'TripController::shareView/$1');
 
 // Shield Auth Routes (register, login, logout, etc.)
-service('auth')->routes($routes);
+service('auth')->routes($routes, ['except' => ['magic-link']]);
+$routes->get('login/magic-link', 'Auth\MagicLinkController::loginView', ['as' => 'magic-link']);
+$routes->post('login/magic-link', 'Auth\MagicLinkController::loginAction');
+$routes->get('login/verify-magic-link', 'Auth\MagicLinkController::verify', ['as' => 'verify-magic-link']);
 
 // Google OAuth 2.0 Single Sign-On
 $routes->get('/auth/google', 'GoogleAuthController::redirect');
