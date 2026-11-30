@@ -41,6 +41,11 @@ class GoogleAuthController extends BaseController
             'prompt'        => 'select_account',
         ];
 
+        $loginHint = trim((string) $this->request->getGet('login_hint'));
+        if ($loginHint !== '' && filter_var($loginHint, FILTER_VALIDATE_EMAIL)) {
+            $params['login_hint'] = $loginHint;
+        }
+
         $authUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query($params);
 
         return redirect()->to($authUrl);

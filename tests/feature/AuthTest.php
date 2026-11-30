@@ -108,6 +108,32 @@ class AuthTest extends CIUnitTestCase
         $this->assertStringContainsString('SMTP', (string) session('error'));
     }
 
+    public function testMagicLinkRedirectsRegisteredGmailToGoogleOauthWhenSmtpUnconfigured()
+    {
+        auth()->logout();
+
+        $users = model(UserModel::class);
+        $gmail = 'kelana_forgot_' . time() . '@gmail.com';
+        $tempUser = new User([
+            'username' => 'kelana_forgot_' . time(),
+            'email'    => $gmail,
+            'password' => 'KelanaPass99!',
+        ]);
+        $users->save($tempUser);
+        $created = $users->findById($users->getInsertID());
+        $created->activate();
+
+        $postRes = $this->post('/login/magic-link', ['email' => $gmail]);
+        $postRes->assertStatus(302);
+
+        $location = $postRes->getRedirectUrl();
+        $this->assertStringContainsString('/auth/google', $location);
+        $this->assertStringContainsString('login_hint=' . urlencode($gmail), $location);
+
+        // Cleanup
+        $users->delete($created->id, true);
+    }
+
     public function testDuplicateEmailRegistrationShowsIndonesianMessage()
     {
         auth()->logout();
