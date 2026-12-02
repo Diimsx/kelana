@@ -41,7 +41,7 @@
                         </span>
                     </a>
 
-                    <nav aria-label="Navigasi utama" class="hidden md:flex items-center gap-0.5 lg:gap-1 text-xs font-semibold text-ink-soft min-w-0">
+                    <nav aria-label="Navigasi utama" class="hidden lg:flex items-center gap-0.5 xl:gap-1 text-xs font-semibold text-ink-soft min-w-0">
                         <?php $desktopHomeUrl = auth()->loggedIn() ? site_url('/dashboard') : site_url('/'); ?>
                         <a href="<?= $desktopHomeUrl ?>"
                            <?= (url_is('/') || url_is('dashboard*')) ? 'aria-current="page"' : '' ?>
@@ -230,19 +230,19 @@
         <?php endif; ?>
 
         <div x-show="toastMsg" x-transition x-cloak role="status" aria-live="polite"
-             class="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full text-white text-xs font-bold shadow-lift flex items-center gap-2 max-w-[90vw]"
+             class="fixed bottom-24 lg:bottom-8 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full text-white text-xs font-bold shadow-lift flex items-center gap-2 max-w-[90vw]"
              :class="toastType === 'error' ? 'bg-danger-500' : 'bg-ink'">
             <i class="fa-solid shrink-0" aria-hidden="true" :class="toastType === 'error' ? 'fa-circle-exclamation text-white' : 'fa-circle-check text-brand-400'"></i>
             <span x-text="toastMsg"></span>
         </div>
     </div>
 
-    <main id="main-content" tabindex="-1" class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full pb-32 md:pb-12 outline-none">
+    <main id="main-content" tabindex="-1" class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full pb-32 lg:pb-12 outline-none">
         <?= $this->renderSection('content') ?>
     </main>
 
     <nav aria-label="Navigasi seluler"
-         class="md:hidden fixed bottom-3 inset-x-3 max-w-md mx-auto z-40 bg-surface rounded-3xl border border-line shadow-lift px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex justify-around items-center text-[11px] font-semibold text-ink-soft">
+         class="lg:hidden fixed bottom-3 inset-x-3 max-w-md mx-auto z-40 bg-surface rounded-3xl border border-line shadow-lift px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex justify-around items-center text-[11px] font-semibold text-ink-soft">
         <?php if (auth()->loggedIn()): ?>
             <a href="<?= site_url('/dashboard') ?>"
                <?= url_is('dashboard*') ? 'aria-current="page"' : '' ?>
@@ -312,7 +312,7 @@
         <?php endif; ?>
     </nav>
 
-    <footer class="bg-surface border-t border-line mt-auto pt-14 pb-28 md:pb-12">
+    <footer class="bg-surface border-t border-line mt-auto pt-14 pb-28 lg:pb-12">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col lg:flex-row justify-between gap-10 lg:gap-16">
                 <div class="max-w-sm space-y-3.5">
