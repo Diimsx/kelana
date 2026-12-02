@@ -121,29 +121,29 @@
                     <span class="text-xs font-bold text-ink-soft block">Inspirasi Cepat (Klik untuk mencoba):</span>
                     <div class="flex flex-wrap gap-2 text-xs">
                         <button type="button" @click="setQuickPrompt('Liburan 3 hari ke Bali budget 3 juta berdua, suka kuliner seafood jimbaran dan pantai sunset')"
-                                class="px-3.5 py-1.5 rounded-full bg-canvas border border-line hover:border-brand-300 hover:bg-brand-50 text-ink-soft text-[11px] transition">
-                            🌴 Bali 3 Hari Romantis (Rp3 Jt)
+                                class="min-h-[40px] px-3.5 py-2 rounded-full bg-canvas border border-line hover:border-brand-300 hover:bg-brand-50 text-ink-soft text-xs font-medium transition">
+                            Bali 3 Hari Romantis (Rp3 Jt)
                         </button>
                         <button type="button" @click="setQuickPrompt('Solo trip 2 hari ke Jogja budget 800rb hemat, suka candi prambanan, gudeg, dan kopi joss')"
-                                class="px-3.5 py-1.5 rounded-full bg-canvas border border-line hover:border-brand-300 hover:bg-brand-50 text-ink-soft text-[11px] transition">
-                            🏛️ Jogja 2 Hari Budaya (Rp800rb)
+                                class="min-h-[40px] px-3.5 py-2 rounded-full bg-canvas border border-line hover:border-brand-300 hover:bg-brand-50 text-ink-soft text-xs font-medium transition">
+                            Jogja 2 Hari Budaya (Rp800rb)
                         </button>
                         <button type="button" @click="setQuickPrompt('Petualangan 4 hari ke Labuan Bajo budget 6 juta bertiga, trekking pulau padar dan snorkeling manta')"
-                                class="px-3.5 py-1.5 rounded-full bg-canvas border border-line hover:border-brand-300 hover:bg-brand-50 text-ink-soft text-[11px] transition">
-                            🦎 Labuan Bajo 4 Hari (Rp6 Jt)
+                                class="min-h-[40px] px-3.5 py-2 rounded-full bg-canvas border border-line hover:border-brand-300 hover:bg-brand-50 text-ink-soft text-xs font-medium transition">
+                            Labuan Bajo 4 Hari (Rp6 Jt)
                         </button>
                         <button type="button" @click="setQuickPrompt('Liburan 2 hari ke Bandung hawa sejuk kawah putih dan kafe estetik berempat budget 2.5 juta')"
-                                class="px-3.5 py-1.5 rounded-full bg-canvas border border-line hover:border-brand-300 hover:bg-brand-50 text-ink-soft text-[11px] transition">
-                            ☕ Bandung 2 Hari Sejuk (Rp2.5 Jt)
+                                class="min-h-[40px] px-3.5 py-2 rounded-full bg-canvas border border-line hover:border-brand-300 hover:bg-brand-50 text-ink-soft text-xs font-medium transition">
+                            Bandung 2 Hari Sejuk (Rp2.5 Jt)
                         </button>
                     </div>
                 </div>
 
                 <div class="pt-3">
                     <button type="submit"
-                            class="w-full py-4 bg-brand-500 hover:bg-brand-600 text-white font-extrabold rounded-full text-sm sm:text-base transition shadow-lift hover:shadow-xl flex items-center justify-center gap-2 cursor-pointer">
-                        <i class="fa-solid fa-wand-magic-sparkles text-base"></i>
-                        <span>Generate Itinerary Seketika</span>
+                            class="w-full min-h-[48px] py-3.5 bg-brand-600 hover:bg-brand-700 text-white font-extrabold rounded-full text-sm sm:text-base transition shadow-lift flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-route text-base" aria-hidden="true"></i>
+                        <span>Generate Itinerary Sekarang</span>
                     </button>
                 </div>
             </form>
@@ -480,24 +480,24 @@
                                     <span class="text-sm font-extrabold text-ink" x-text="formatRupiah(perPersonPerDay())"></span>
                                 </div>
                                 <div class="text-[11px] text-ink/60 font-semibold">Gaya Anggaran (Klik untuk atur cepat):</div>
-                                <div class="flex flex-wrap gap-1.5 pt-0.5">
+                                <div class="flex flex-wrap gap-2 pt-0.5">
                                     <button type="button" @click="applyTierBudget('backpacker')"
-                                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer border flex items-center gap-1 shadow-2xs"
-                                            :class="tierBudget().tier === 'backpacker' ? 'bg-amber-500 text-white border-amber-600 shadow-sm' : 'bg-canvas text-ink/70 border-line hover:border-amber-400 hover:bg-amber-50'">
-                                        <span>🎒 Hemat (Backpacker)</span>
-                                        <span class="text-[9px] opacity-90">&ge;100rb</span>
+                                            class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer border flex items-center gap-1.5"
+                                            :class="tierBudget().tier === 'backpacker' ? 'bg-amber-700 text-white border-amber-800 shadow-sm' : 'bg-canvas text-ink-soft border-line hover:border-amber-400 hover:bg-amber-50'">
+                                        <span>Hemat (Backpacker)</span>
+                                        <span class="text-[11px] opacity-90">&ge;100rb</span>
                                     </button>
                                     <button type="button" @click="applyTierBudget('standar')"
-                                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer border flex items-center gap-1 shadow-2xs"
-                                            :class="tierBudget().tier === 'standar' ? 'bg-brand-500 text-white border-brand-600 shadow-sm' : 'bg-canvas text-ink/70 border-line hover:border-brand-400 hover:bg-brand-50'">
-                                        <span>☕ Standar</span>
-                                        <span class="text-[9px] opacity-90">~350rb</span>
+                                            class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer border flex items-center gap-1.5"
+                                            :class="tierBudget().tier === 'standar' ? 'bg-brand-600 text-white border-brand-700 shadow-sm' : 'bg-canvas text-ink-soft border-line hover:border-brand-400 hover:bg-brand-50'">
+                                        <span>Standar</span>
+                                        <span class="text-[11px] opacity-90">~350rb</span>
                                     </button>
                                     <button type="button" @click="applyTierBudget('premium')"
-                                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer border flex items-center gap-1 shadow-2xs"
-                                            :class="tierBudget().tier === 'premium' ? 'bg-purple-600 text-white border-purple-700 shadow-sm' : 'bg-canvas text-ink/70 border-line hover:border-purple-400 hover:bg-purple-50'">
-                                        <span>✨ Premium</span>
-                                        <span class="text-[9px] opacity-90">&ge;800rb</span>
+                                            class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer border flex items-center gap-1.5"
+                                            :class="tierBudget().tier === 'premium' ? 'bg-ink text-white border-ink shadow-sm' : 'bg-canvas text-ink-soft border-line hover:border-ink/40 hover:bg-canvas'">
+                                        <span>Premium</span>
+                                        <span class="text-[11px] opacity-90">&ge;800rb</span>
                                     </button>
                                 </div>
                             </div>

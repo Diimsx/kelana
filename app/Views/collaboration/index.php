@@ -10,10 +10,10 @@
                 <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Trip
             </a>
             <h1 class="text-2xl font-bold text-ink font-display">
-                <i class="fa-solid fa-users mr-2 text-brand-500"></i>
-                Kolaborator — <?= esc($trip['destination']) ?>
+                <i class="fa-solid fa-users mr-2 text-brand-600" aria-hidden="true"></i>
+                Kolaborator: <?= esc($trip['destination']) ?>
             </h1>
-            <p class="text-ink/60 mt-1">Undang teman untuk merencanakan perjalanan bersama</p>
+            <p class="text-ink-soft mt-1">Undang teman untuk merencanakan perjalanan bersama</p>
         </div>
     </div>
 
@@ -31,18 +31,18 @@
                     required>
             </div>
             <div class="w-full sm:w-40">
-                <select name="role" class="w-full px-4 py-3 rounded-xl border border-ink/10 bg-canvas text-ink focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition">
-                    <option value="viewer">👀 Viewer</option>
-                    <option value="editor">✏️ Editor</option>
+                <select name="role" aria-label="Peran kolaborator" class="w-full min-h-[44px] px-4 py-3 rounded-xl border border-line bg-canvas text-ink transition">
+                    <option value="viewer">Viewer</option>
+                    <option value="editor">Editor</option>
                 </select>
             </div>
-            <button type="submit" class="px-6 py-3 bg-brand-500 text-white rounded-xl font-semibold hover:bg-brand-600 transition shadow-sm whitespace-nowrap">
-                <i class="fa-solid fa-paper-plane mr-2"></i> Kirim Undangan
+            <button type="submit" class="min-h-[44px] px-6 py-3 bg-brand-600 text-white rounded-xl font-semibold hover:bg-brand-700 transition shadow-sm whitespace-nowrap">
+                <i class="fa-solid fa-paper-plane mr-2" aria-hidden="true"></i> Kirim Undangan
             </button>
         </form>
-        <div class="mt-3 text-xs text-ink/50">
-            <i class="fa-solid fa-circle-info mr-1"></i>
-            <strong>Viewer</strong> — hanya bisa melihat itinerary. <strong>Editor</strong> — bisa mengedit, menambah & menghapus aktivitas.
+        <div class="mt-3 text-xs text-ink-soft">
+            <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+            <strong>Viewer</strong>: hanya dapat melihat itinerary. <strong>Editor</strong>: dapat mengedit, menambah, dan menghapus aktivitas.
         </div>
     </div>
 

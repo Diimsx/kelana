@@ -186,8 +186,8 @@
                                         <td class="p-3.5">
                                             <?php if ($isActive): ?>
                                                 <div class="flex items-center gap-1.5">
-                                                    <span class="w-2 h-2 rounded-full bg-danger-500 animate-pulse"></span>
-                                                    <span class="font-bold text-danger-600">Aktif</span>
+                                                    <span class="w-2 h-2 rounded-full bg-danger-500" aria-hidden="true"></span>
+                                                    <span class="font-bold text-danger-500">Aktif</span>
                                                     <?php if (! empty($s['end_at'])): ?>
                                                         <span class="text-ink-faint">(s/d <?= date('d M Y H:i', strtotime($s['end_at'])) ?>)</span>
                                                     <?php endif; ?>

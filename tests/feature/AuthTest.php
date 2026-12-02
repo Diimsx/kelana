@@ -30,6 +30,14 @@ class AuthTest extends CIUnitTestCase
         $result->assertStatus(200);
         $result->assertSee('KELANA');
         $result->assertSee('Liburan');
+
+        $termsRes = $this->get('/terms');
+        $termsRes->assertStatus(200);
+        $termsRes->assertSee('Syarat dan Ketentuan Layanan');
+
+        $privacyRes = $this->get('/privacy');
+        $privacyRes->assertStatus(200);
+        $privacyRes->assertSee('Kebijakan Privasi');
     }
 
     public function testAuthenticatedUserIsRedirectedToDashboardFromLandingPage()

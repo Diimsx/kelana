@@ -6,6 +6,8 @@ use CodeIgniter\Router\RouteCollection;
 
 // Public / Guest Routes
 $routes->get('/', 'Home::index');
+$routes->get('/terms', 'Home::terms');
+$routes->get('/privacy', 'Home::privacy');
 $routes->get('/explore', 'ExploreController::index');
 $routes->get('/explore/(:segment)', 'ExploreController::show/$1');
 $routes->get('/destinations/(:segment)', 'ExploreController::show/$1');

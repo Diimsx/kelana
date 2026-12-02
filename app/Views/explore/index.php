@@ -10,9 +10,9 @@
         </div>
 
         <div class="relative z-10 max-w-3xl space-y-4">
-            <div class="inline-flex items-center gap-2 px-3 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs font-bold tracking-wide uppercase text-brand-200 border border-white/20">
-                <i class="fa-solid fa-compass"></i>
-                <span>Explore Nusantara &middot; TripAdvisor & Wanderlog Style</span>
+            <div class="inline-flex items-center gap-2 px-3 py-1 bg-[#1a0f09]/60 rounded-full text-xs font-bold tracking-wide uppercase text-brand-200 border border-white/20">
+                <i class="fa-solid fa-compass" aria-hidden="true"></i>
+                <span>Jelajah Nusantara</span>
             </div>
 
             <h1 class="font-display font-black text-3xl sm:text-5xl tracking-tight leading-tight">
@@ -74,19 +74,19 @@
 
                 <div class="md:col-span-4 flex items-center gap-2">
                     <div class="relative w-full">
-                        <select name="sort" onchange="this.form.submit()"
-                                class="w-full px-4 py-3 bg-canvas border border-line rounded-field text-ink text-sm appearance-none focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 cursor-pointer transition font-medium">
-                            <option value="popular" <?= $sort === 'popular' ? 'selected' : '' ?>>🔥 Paling Populer</option>
-                            <option value="rating" <?= $sort === 'rating' ? 'selected' : '' ?>>⭐ Rating Tertinggi</option>
-                            <option value="reviews" <?= $sort === 'reviews' ? 'selected' : '' ?>>💬 Ulasan Terbanyak</option>
-                            <option value="cheapest" <?= $sort === 'cheapest' ? 'selected' : '' ?>>💰 Paling Hemat</option>
-                            <option value="name" <?= $sort === 'name' ? 'selected' : '' ?>>🔤 Nama (A - Z)</option>
+                        <select name="sort" onchange="this.form.submit()" aria-label="Urutkan destinasi"
+                                class="w-full min-h-[44px] px-4 py-3 bg-canvas border border-line rounded-field text-ink text-sm appearance-none focus:border-brand-600 transition font-medium">
+                            <option value="popular" <?= $sort === 'popular' ? 'selected' : '' ?>>Paling Populer</option>
+                            <option value="rating" <?= $sort === 'rating' ? 'selected' : '' ?>>Rating Tertinggi</option>
+                            <option value="reviews" <?= $sort === 'reviews' ? 'selected' : '' ?>>Ulasan Terbanyak</option>
+                            <option value="cheapest" <?= $sort === 'cheapest' ? 'selected' : '' ?>>Paling Hemat</option>
+                            <option value="name" <?= $sort === 'name' ? 'selected' : '' ?>>Nama (A - Z)</option>
                         </select>
-                        <i class="fa-solid fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-xs text-ink-faint pointer-events-none"></i>
+                        <i class="fa-solid fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-xs text-ink-faint pointer-events-none" aria-hidden="true"></i>
                     </div>
 
-                    <button type="submit" class="px-5 py-3 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-field text-sm transition shadow-soft flex items-center gap-2 shrink-0">
-                        <i class="fa-solid fa-filter"></i>
+                    <button type="submit" class="min-h-[44px] px-5 py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-field text-sm transition shadow-soft flex items-center gap-2 shrink-0">
+                        <i class="fa-solid fa-filter" aria-hidden="true"></i>
                         <span class="hidden sm:inline">Terapkan</span>
                     </button>
                 </div>

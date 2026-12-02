@@ -19,8 +19,9 @@
     </div>
 
     <div class="bg-surface rounded-card border border-line overflow-hidden shadow-soft">
-        <table class="w-full text-xs text-left">
-            <thead class="bg-canvas text-ink-faint uppercase font-bold text-[10px] border-b border-line">
+        <div class="overflow-x-auto">
+        <table class="w-full min-w-[680px] text-xs text-left">
+            <thead class="bg-canvas text-ink-soft uppercase font-bold text-[11px] border-b border-line">
                 <tr>
                     <th class="p-4">Pengguna</th>
                     <th class="p-4">Email</th>
@@ -89,6 +90,7 @@
                 <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
     </div>
 
     <div class="mt-6">

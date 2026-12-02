@@ -12,4 +12,20 @@ class Home extends BaseController
 
         return view('home/index');
     }
+
+    public function terms()
+    {
+        return view('home/legal', [
+            'title'   => 'Syarat & Ketentuan - KELANA',
+            'docType' => 'terms',
+        ]);
+    }
+
+    public function privacy()
+    {
+        return view('home/legal', [
+            'title'   => 'Kebijakan Privasi - KELANA',
+            'docType' => 'privacy',
+        ]);
+    }
 }

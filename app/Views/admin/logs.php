@@ -36,10 +36,10 @@
         </nav>
     </div>
 
-    <!-- AUDIT LOGS TABLE -->
     <div x-show="logTab === 'audit'" class="bg-surface rounded-card border border-line overflow-hidden shadow-soft">
-        <table class="w-full text-xs text-left">
-            <thead class="bg-canvas text-ink-faint uppercase font-bold text-[10px] border-b border-line">
+        <div class="overflow-x-auto">
+        <table class="w-full min-w-[720px] text-xs text-left">
+            <thead class="bg-canvas text-ink-soft uppercase font-bold text-[11px] border-b border-line">
                 <tr>
                     <th class="p-4">Aktor</th>
                     <th class="p-4">Tindakan (Action)</th>
@@ -66,12 +66,13 @@
                 <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
     </div>
 
-    <!-- LLM LOGS TABLE -->
-    <div x-show="logTab === 'llm'" class="bg-surface rounded-card border border-line overflow-hidden shadow-soft">
-        <table class="w-full text-xs text-left">
-            <thead class="bg-canvas text-ink-faint uppercase font-bold text-[10px] border-b border-line">
+    <div x-show="logTab === 'llm'" x-cloak class="bg-surface rounded-card border border-line overflow-hidden shadow-soft">
+        <div class="overflow-x-auto">
+        <table class="w-full min-w-[760px] text-xs text-left">
+            <thead class="bg-canvas text-ink-soft uppercase font-bold text-[11px] border-b border-line">
                 <tr>
                     <th class="p-4">Provider</th>
                     <th class="p-4">Model</th>
@@ -100,6 +101,7 @@
                 <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
     </div>
 </div>
 <?= $this->endSection() ?>

@@ -31,9 +31,9 @@
             </a>
         </div>
 
-        <a href="<?= site_url('/trips/new') ?>" 
-           class="px-6 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-full shadow-lift transition flex items-center gap-2">
-            <i class="fa-solid fa-plus text-xs"></i>
+            <a href="<?= site_url('/trips/new') ?>"
+           class="min-h-[44px] px-6 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-full shadow-lift transition flex items-center gap-2">
+            <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
             <span>Buat Itinerary Baru</span>
         </a>
     </div>
@@ -53,8 +53,8 @@
                         <div>
                             <div class="flex items-center justify-between gap-2">
                                 <span class="font-bold text-sm text-ink font-display"><?= esc($inv['destination']) ?></span>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold <?= $inv['role'] === 'editor' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700' ?>">
-                                    <?= $inv['role'] === 'editor' ? '✏️ Editor' : '👀 Viewer' ?>
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold <?= $inv['role'] === 'editor' ? 'bg-success-50 text-success-500' : 'bg-brand-50 text-brand-700' ?>">
+                                    <?= $inv['role'] === 'editor' ? 'Editor' : 'Viewer' ?>
                                 </span>
                             </div>
                             <p class="text-xs text-ink-soft mt-1">
@@ -165,7 +165,7 @@
                                         Selesai
                                     </span>
                                 <?php elseif ($isPending): ?>
-                                    <span class="px-2.5 py-1 rounded-full bg-warning-50 text-warning-500 text-[10px] font-extrabold uppercase shadow-sm animate-pulse">
+                                    <span class="px-2.5 py-1 rounded-full bg-warning-50 text-warning-500 text-[11px] font-extrabold uppercase shadow-sm">
                                         Diproses
                                     </span>
                                 <?php else: ?>
@@ -291,8 +291,8 @@
                                 <div class="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/30 to-transparent"></div>
 
                                 <div class="absolute top-3 left-3 flex items-center gap-1.5">
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold <?= $ct['role'] === 'editor' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white' ?> shadow-sm">
-                                        <?= $ct['role'] === 'editor' ? '✏️ Editor' : '👀 Viewer' ?>
+                                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold <?= $ct['role'] === 'editor' ? 'bg-success-50 text-success-500' : 'bg-surface text-ink' ?> shadow-sm">
+                                        <?= $ct['role'] === 'editor' ? 'Editor' : 'Viewer' ?>
                                     </span>
                                 </div>
 

@@ -209,7 +209,7 @@
                                 </div>
 
                                 <?php if ($conv['unread_count'] > 0): ?>
-                                    <span class="w-5 h-5 bg-brand-500 text-white rounded-full text-[10px] flex items-center justify-center font-bold flex-shrink-0 shadow-sm animate-pulse">
+                                    <span class="min-w-[20px] h-5 px-1.5 bg-brand-600 text-white rounded-full text-[11px] flex items-center justify-center font-bold shrink-0 tabular-nums">
                                         <?= $conv['unread_count'] > 9 ? '9+' : $conv['unread_count'] ?>
                                     </span>
                                 <?php endif; ?>

@@ -1243,30 +1243,29 @@ document.addEventListener('alpine:init', () => {
 
     <!-- Story Fullscreen Modal Viewer -->
     <div x-show="storyModal" x-transition x-cloak
+         role="dialog" aria-modal="true" aria-label="Penampil Story"
          class="fixed inset-0 z-50 bg-black/95 flex items-center justify-center"
-         @keydown.escape.window="closeStory()"
-         @keydown.arrow-right.window="nextStory()"
-         @keydown.arrow-left.window="prevStory()">
+         @keydown.escape.window="if (storyModal) closeStory()"
+         @keydown.arrow-right.window="if (storyModal) nextStory()"
+         @keydown.arrow-left.window="if (storyModal) prevStory()">
 
         <div class="relative max-w-sm w-full mx-4">
-            <!-- Close button -->
-            <button @click="closeStory()" class="absolute -top-10 right-0 text-white/70 hover:text-white text-2xl z-20" title="Tutup Story (Esc)">
-                <i class="fa-solid fa-xmark"></i>
+            <button type="button" @click="closeStory()" aria-label="Tutup Story"
+                    class="absolute -top-12 right-0 w-11 h-11 rounded-full flex items-center justify-center text-white/90 hover:text-white text-2xl z-20" title="Tutup Story (Esc)">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
 
-            <!-- Navigation Arrow: Previous (Request 5) -->
-            <button type="button" @click.stop="prevStory()"
-                    class="absolute left-2 sm:-left-16 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/60 hover:bg-black/90 sm:bg-white/25 sm:hover:bg-white/45 text-white backdrop-blur-md flex items-center justify-center transition z-30 shadow-xl border border-white/20 group cursor-pointer focus:outline-none"
-                    :class="currentStoryIdx === 0 ? 'opacity-30 cursor-not-allowed pointer-events-none' : 'opacity-90 hover:opacity-100'"
+            <button type="button" @click.stop="prevStory()" aria-label="Story sebelumnya"
+                    class="absolute left-2 sm:-left-16 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/70 hover:bg-black/90 text-white flex items-center justify-center transition z-30 shadow-xl border border-white/25 group"
+                    :class="currentStoryIdx === 0 ? 'opacity-30 cursor-not-allowed pointer-events-none' : 'opacity-95 hover:opacity-100'"
                     title="Kembali ke Story Sebelumnya (Panah Kiri)">
-                <i class="fa-solid fa-chevron-left text-sm group-hover:-translate-x-0.5 transition-transform"></i>
+                <i class="fa-solid fa-chevron-left text-sm group-hover:-translate-x-0.5 transition-transform" aria-hidden="true"></i>
             </button>
 
-            <!-- Navigation Arrow: Next (Request 5) -->
-            <button type="button" @click.stop="nextStory()"
-                    class="absolute right-2 sm:-right-16 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/60 hover:bg-black/90 sm:bg-white/25 sm:hover:bg-white/45 text-white backdrop-blur-md flex items-center justify-center transition z-30 shadow-xl border border-white/20 group cursor-pointer focus:outline-none"
+            <button type="button" @click.stop="nextStory()" aria-label="Story berikutnya"
+                    class="absolute right-2 sm:-right-16 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/70 hover:bg-black/90 text-white flex items-center justify-center transition z-30 shadow-xl border border-white/25 group"
                     title="Lanjut ke Story Berikutnya (Panah Kanan)">
-                <i class="fa-solid fa-chevron-right text-sm group-hover:translate-x-0.5 transition-transform"></i>
+                <i class="fa-solid fa-chevron-right text-sm group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
             </button>
 
             <template x-if="currentStories.length > 0">
@@ -1451,17 +1450,18 @@ document.addEventListener('alpine:init', () => {
         </div>
     </div>
 
-    <!-- Feed Post Report Modal -->
     <div x-show="reportModal" x-cloak x-transition
+         role="dialog" aria-modal="true" aria-labelledby="report-modal-title"
          class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+         @keydown.escape.window="if (reportModal) reportModal = false"
          @click.outside="reportModal = false">
         <div class="bg-surface rounded-card border border-line max-w-sm w-full p-6 shadow-lift space-y-4" @click.stop>
             <div class="flex items-center justify-between border-b border-line pb-2.5">
-                <h3 class="font-display font-bold text-sm text-ink flex items-center gap-2">
-                    <i class="fa-solid fa-flag text-amber-500"></i>
+                <h3 id="report-modal-title" class="font-display font-bold text-sm text-ink flex items-center gap-2">
+                    <i class="fa-solid fa-flag text-warning-500" aria-hidden="true"></i>
                     <span>Laporkan Postingan</span>
                 </h3>
-                <button type="button" @click="reportModal = false" class="text-ink-faint hover:text-ink text-base">&times;</button>
+                <button type="button" @click="reportModal = false" aria-label="Tutup dialog laporan" class="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-ink-soft hover:text-ink text-lg">&times;</button>
             </div>
 
             <form action="<?= site_url('/reports') ?>" method="post" class="space-y-4">
@@ -1470,9 +1470,9 @@ document.addEventListener('alpine:init', () => {
                 <input type="hidden" name="content_id" :value="reportPostId">
 
                 <div>
-                    <label class="block text-xs font-bold text-ink mb-1.5">Alasan Pelaporan</label>
-                    <select name="reason" x-model="reportReason"
-                            class="w-full text-xs p-2.5 bg-canvas border border-line rounded-xl text-ink focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <label for="report-reason" class="block text-xs font-bold text-ink mb-1.5">Alasan Pelaporan</label>
+                    <select id="report-reason" name="reason" x-model="reportReason"
+                            class="w-full min-h-[44px] text-xs p-2.5 bg-canvas border border-line rounded-xl text-ink focus:border-brand-600">
                         <option value="Spam atau Iklan Tidak Pantas">Spam atau Iklan Tidak Pantas</option>
                         <option value="Pelecehan atau Kata-kata Kasar">Pelecehan atau Kata-kata Kasar</option>
                         <option value="Informasi Palsu / Misleading">Informasi Palsu / Misleading</option>
@@ -1482,18 +1482,18 @@ document.addEventListener('alpine:init', () => {
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-ink mb-1.5">Keterangan Tambahan (Opsional)</label>
-                    <textarea name="description" x-model="reportDescription" rows="2" placeholder="Jelaskan secara singkat kendala konten ini..."
-                              class="w-full text-xs p-2.5 bg-canvas border border-line rounded-xl text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                    <label for="report-description" class="block text-xs font-bold text-ink mb-1.5">Keterangan Tambahan (Opsional)</label>
+                    <textarea id="report-description" name="description" x-model="reportDescription" rows="2" placeholder="Jelaskan secara singkat kendala konten ini..."
+                              class="w-full text-xs p-2.5 bg-canvas border border-line rounded-xl text-ink focus:border-brand-600"></textarea>
                 </div>
 
                 <div class="flex items-center justify-end gap-2 pt-2 border-t border-line">
                     <button type="button" @click="reportModal = false"
-                            class="px-4 py-2 rounded-full border border-line text-xs font-bold text-ink-soft hover:bg-canvas transition">
+                            class="min-h-[44px] px-4 py-2 rounded-full border border-line text-xs font-bold text-ink-soft hover:bg-canvas transition">
                         Batal
                     </button>
                     <button type="submit"
-                            class="px-5 py-2 rounded-full bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition">
+                            class="min-h-[44px] px-5 py-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition">
                         Kirim Laporan
                     </button>
                 </div>
@@ -1501,21 +1501,23 @@ document.addEventListener('alpine:init', () => {
         </div>
     </div>
 
-    <!-- Instagram-Style Photo Crop Modal (Feed & Story) -->
-    <div x-show="cropModal" x-transition x-cloak class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3 sm:p-4 backdrop-blur-sm" @click.outside="closeCropper()">
+    <div x-show="cropModal" x-transition x-cloak
+         role="dialog" aria-modal="true" aria-labelledby="crop-modal-title"
+         class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3 sm:p-4"
+         @keydown.escape.window="if (cropModal) closeCropper()"
+         @click.outside="closeCropper()">
         <div class="bg-surface rounded-2xl border border-line p-4 sm:p-6 max-w-2xl w-full shadow-lift space-y-4 flex flex-col max-h-[92vh] overflow-hidden" @click.stop>
-            
-            <!-- Modal Header -->
+
             <div class="flex justify-between items-center border-b border-line pb-3">
                 <div>
-                    <h4 class="font-display font-bold text-base text-ink flex items-center gap-2">
-                        <i class="fa-solid fa-crop-simple text-brand-500"></i>
-                        <span x-text="cropTargetType === 'story' ? 'Sesuaikan Ukuran Story (Instagram)' : 'Sesuaikan Ukuran Foto (Instagram Feed)'"></span>
+                    <h4 id="crop-modal-title" class="font-display font-bold text-base text-ink flex items-center gap-2">
+                        <i class="fa-solid fa-crop-simple text-brand-600" aria-hidden="true"></i>
+                        <span x-text="cropTargetType === 'story' ? 'Sesuaikan Ukuran Story (9:16)' : 'Sesuaikan Ukuran Foto Feed'"></span>
                     </h4>
-                    <p class="text-[11px] text-ink-soft">Geser dan atur perbesaran foto agar pas dengan format Instagram</p>
+                    <p class="text-xs text-ink-soft">Geser dan atur perbesaran foto sesuai komposisi yang diinginkan</p>
                 </div>
-                <button type="button" @click="closeCropper()" class="text-ink-faint hover:text-ink text-xl cursor-pointer p-1">
-                    <i class="fa-solid fa-xmark"></i>
+                <button type="button" @click="closeCropper()" aria-label="Tutup editor foto" class="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-ink-soft hover:text-ink text-xl transition">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
             </div>
 

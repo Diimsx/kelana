@@ -13,18 +13,17 @@
         <?php if (! empty($photoUrl)): ?>
             <!-- Photo Backdrop with warm dark orange overlay -->
             <div class="absolute inset-0 -z-0 opacity-15 overflow-hidden">
-                <img src="<?= esc($photoUrl) ?>" alt="<?= esc($trip['destination']) ?>" 
-                     class="w-full h-full object-cover scale-110 blur-sm animate-pulse">
+                <img src="<?= esc($photoUrl) ?>" alt="<?= esc($trip['destination']) ?>"
+                     class="w-full h-full object-cover scale-105 blur-sm">
             </div>
         <?php endif; ?>
 
-        <!-- Animated Center Icon -->
         <div class="relative w-28 h-28 mx-auto flex items-center justify-center z-10">
             <template x-if="status !== 'failed'">
                 <div class="relative">
-                    <div class="w-28 h-28 border-4 border-brand-100 border-t-brand-500 rounded-full animate-spin"></div>
-                    <div class="absolute inset-0 flex items-center justify-center text-brand-600 text-3xl animate-bounce">
-                        <i class="fa-solid fa-plane-departure"></i>
+                    <div class="w-28 h-28 border-4 border-brand-100 border-t-brand-600 rounded-full animate-spin"></div>
+                    <div class="absolute inset-0 flex items-center justify-center text-brand-600 text-3xl">
+                        <i class="fa-solid fa-plane-departure" aria-hidden="true"></i>
                     </div>
                 </div>
             </template>

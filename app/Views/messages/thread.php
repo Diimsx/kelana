@@ -71,12 +71,11 @@
                     </button>
                 </div>
 
-                <!-- Voice Recording Live Bar -->
-                <div x-show="isRecording" x-cloak class="flex items-center justify-between gap-3 p-2 bg-rose-50/70 border border-rose-200 rounded-xl animate-fadeIn">
+                <div x-show="isRecording" x-cloak class="flex items-center justify-between gap-3 p-2 bg-danger-50 border border-red-200 rounded-xl">
                     <div class="flex items-center gap-2">
-                        <span class="w-3 h-3 rounded-full bg-rose-500 animate-ping"></span>
-                        <span class="text-xs font-bold text-rose-600 font-mono" x-text="formatRecordTime(recordSeconds)"></span>
-                        <span class="text-[11px] text-rose-700 font-medium ml-1">Merekam pesan suara...</span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-danger-500" aria-hidden="true"></span>
+                        <span class="text-xs font-bold text-danger-500 font-mono tabular-nums" x-text="formatRecordTime(recordSeconds)"></span>
+                        <span class="text-xs text-danger-500 font-medium ml-1">Merekam pesan suara...</span>
                     </div>
                     <div class="flex items-center gap-2">
                         <button type="button" @click="cancelRecording()" class="px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-100 text-xs font-bold transition flex items-center gap-1 cursor-pointer">

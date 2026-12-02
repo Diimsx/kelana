@@ -588,8 +588,8 @@
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-line pb-4">
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-brand-500 animate-ping"></span>
-                        <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Peta & Navigasi Wisata</span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-brand-600" aria-hidden="true"></span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-700">Peta &amp; Navigasi Wisata</span>
                     </div>
                     <h3 class="font-display font-extrabold text-2xl text-ink mt-0.5">
                         Eksplorasi Wilayah <?= esc($trip['destination']) ?>

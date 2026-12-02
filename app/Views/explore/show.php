@@ -93,8 +93,8 @@
                     </a>
 
                     <a href="<?= site_url('/trips/new?destination=' . urlencode($destination['name'])) ?>"
-                       class="px-6 py-3 rounded-full bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold transition shadow-lift flex items-center gap-2">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                       class="min-h-[44px] px-6 py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-lift flex items-center gap-2">
+                        <i class="fa-solid fa-route" aria-hidden="true"></i>
                         <span>Rancang Liburan AI</span>
                     </a>
                 </div>

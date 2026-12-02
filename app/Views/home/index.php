@@ -1,438 +1,457 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<div class="space-y-24 py-6" x-data="{
+<div class="space-y-16 sm:space-y-24 py-4 sm:py-6" x-data="{
     destinations: ['Yogyakarta', 'Bali', 'Labuan Bajo', 'Bandung', 'Raja Ampat', 'Lombok', 'Danau Toba', 'Malang'],
     currentDestIdx: 0,
     init() {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
         setInterval(() => {
             this.currentDestIdx = (this.currentDestIdx + 1) % this.destinations.length;
-        }, 2500);
+        }, 2600);
     }
 }">
 
-    <!-- Hero Section -->
-    <div class="relative -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 overflow-hidden pt-2 pb-6">
-        <!-- Subtle Ambient Glow & Matrix Dotted Backdrop from Figma -->
-        <div class="absolute inset-0 -z-10 bg-[radial-gradient(#ecdcd0_1.2px,transparent_1.2px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_70%_60%_at_65%_40%,#000_60%,transparent_100%)] opacity-60"></div>
-        <div class="absolute top-2 right-4 sm:right-12 w-[540px] h-[500px] bg-gradient-to-bl from-orange-200/40 via-brand-200/25 to-transparent rounded-full blur-3xl -z-10 pointer-events-none"></div>
+    <section class="relative pt-2 pb-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center pt-2 lg:pt-6">
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center pt-4 lg:pt-8">
-            
-            <!-- Left: Copy & Actions Matching Figma Spec -->
             <div class="lg:col-span-6 space-y-6">
-                <!-- Eyebrow Badge: ✨ Itinerary AI · 5 generate gratis per hari -->
-                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-50/70 border border-brand-200/80 text-brand-700 text-xs font-semibold shadow-2xs">
-                    <i class="fa-solid fa-wand-magic-sparkles text-[11px] text-brand-500"></i>
-                    <span>Itinerary AI &bull; 5 generate gratis per hari</span>
-                </div>
-
-                <!-- Headline: Liburan ke [Destinasi with brush highlight] tanpa ribet. -->
-                <h1 class="font-display font-extrabold text-5xl sm:text-6xl lg:text-7xl tracking-tight leading-[1.08] text-[#2c201a]">
+                <h1 class="font-display font-extrabold text-4xl sm:text-6xl lg:text-7xl tracking-tight leading-[1.08] text-ink">
                     Liburan ke<br>
-                    <span class="relative inline-block text-brand-500">
-                        <span x-text="destinations[currentDestIdx]" class="relative z-10 transition-all duration-500">Yogyakarta</span>
-                        <!-- Hand-drawn brush highlight backing matching Figma -->
-                        <svg class="absolute -bottom-1 -left-2 -right-2 w-[calc(100%+16px)] h-4 sm:h-5 text-brand-300/80 -z-0" viewBox="0 0 100 20" preserveAspectRatio="none">
+                    <span class="relative inline-block text-brand-600">
+                        <span x-text="destinations[currentDestIdx]" class="relative z-10 transition-colors duration-300">Yogyakarta</span>
+                        <svg class="absolute -bottom-1 -left-2 -right-2 w-[calc(100%+16px)] h-3.5 sm:h-5 text-brand-200 -z-0" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
                             <path d="M2,14 C25,5 75,4 98,12 C75,18 28,17 4,15" fill="currentColor"/>
                         </svg>
                     </span><br>
                     tanpa ribet.
                 </h1>
 
-                <!-- Subtitle matching exact Figma wording -->
                 <p class="text-base sm:text-lg text-ink-soft max-w-lg leading-relaxed font-normal">
-                    Masukkan destinasi, tanggal, budget, dan filter, Kelana menyusun itinerary per jam, rencana cadangan, daftar bawaan, dan estimasi biaya dalam hitungan detik.
+                    Masukkan destinasi, tanggal, anggaran, dan preferensi. Kelana menyusun jadwal per jam, rencana cadangan cuaca, daftar bawaan, serta estimasi biaya dalam satu dokumen, dengan kuota 5 rencana gratis setiap hari.
                 </p>
 
-                <!-- Actions -->
                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-1">
-                    <a href="<?= site_url('/trips/new') ?>" 
-                       class="px-7 py-3.5 bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm rounded-full shadow-lift transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
+                    <a href="<?= site_url('/trips/new') ?>"
+                       class="min-h-[48px] px-7 py-3.5 bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold text-sm rounded-full shadow-lift transition flex items-center justify-center gap-2.5">
+                        <i class="fa-solid fa-route text-sm" aria-hidden="true"></i>
                         <span>Mulai Planning Sekarang</span>
                     </a>
-                    <a href="#destinasi" 
-                       class="px-6 py-3.5 bg-white/80 hover:bg-white text-ink-soft hover:text-ink font-semibold text-sm rounded-full border border-line shadow-soft transition flex items-center justify-center gap-2">
-                        <span>Lihat Destinasi</span>
-                        <i class="fa-solid fa-arrow-down text-xs text-ink-faint"></i>
+                    <a href="#destinasi"
+                       class="min-h-[48px] px-6 py-3.5 bg-surface hover:bg-brand-50 text-ink font-semibold text-sm rounded-full border border-line shadow-soft transition flex items-center justify-center">
+                        <span>Lihat Pilihan Destinasi</span>
                     </a>
                 </div>
             </div>
 
-            <!-- Right: Figma Floating Interactive Composition -->
             <div class="lg:col-span-6 relative">
-                <div class="relative w-full max-w-[480px] h-[440px] sm:h-[480px] mx-auto select-none">
-                    
-                    <!-- Dashed Orbit Path SVG & Airplane -->
-                    <svg class="absolute inset-0 w-full h-full pointer-events-none -z-0" viewBox="0 0 480 440" fill="none">
-                        <path d="M 60,110 C 160,30 360,20 420,130 C 470,220 410,340 260,370 C 140,390 60,320 80,240" 
+                <!-- Mobile stacked showcase (avoids overlapping cards below 640px) -->
+                <div class="sm:hidden space-y-3">
+                    <div class="bg-surface rounded-card border border-line p-3 shadow-soft space-y-3">
+                        <div class="relative aspect-[16/10] rounded-2xl overflow-hidden">
+                            <img src="<?= base_url('img/destinations/raja-ampat.jpg') ?>"
+                                 alt="Kepulauan Wayag, Raja Ampat"
+                                 width="640" height="400"
+                                 fetchpriority="high"
+                                 class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-[#1a0f09]/90 via-transparent to-transparent"></div>
+                            <span class="absolute bottom-2.5 left-3 text-xs font-bold text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-location-dot text-brand-300" aria-hidden="true"></i>
+                                <span>Wayag, Raja Ampat</span>
+                            </span>
+                        </div>
+                        <div class="px-1.5 pb-1 space-y-2">
+                            <div class="flex items-center justify-between border-b border-line pb-2">
+                                <span class="px-2.5 py-0.5 bg-brand-600 text-white rounded-full text-xs font-bold">Hari 1</span>
+                                <span class="text-xs font-semibold text-ink-soft">Yogyakarta &middot; 3 hari</span>
+                            </div>
+                            <div class="text-xs text-ink-soft space-y-1.5">
+                                <p>08:30 &middot; Candi Prambanan &amp; Ratu Boko</p>
+                                <p>13:00 &middot; Kuliner Gudeg &amp; Malioboro Walk</p>
+                            </div>
+                            <div class="flex items-center justify-between pt-2 border-t border-line text-xs">
+                                <span class="text-ink-soft font-medium">Estimasi Hari 1</span>
+                                <span class="font-display font-bold text-ink tabular-nums">Rp305.000</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tablet & Desktop editorial collage -->
+                <div class="hidden sm:block relative w-full max-w-[480px] h-[460px] mx-auto select-none">
+                    <svg class="absolute inset-0 w-full h-full pointer-events-none -z-0" viewBox="0 0 480 440" fill="none" aria-hidden="true">
+                        <path d="M 60,110 C 160,30 360,20 420,130 C 470,220 410,340 260,370 C 140,390 60,320 80,240"
                               stroke="#fed7aa" stroke-width="1.5" stroke-dasharray="4 6"/>
                     </svg>
 
-                    <!-- Airplane Marker on Orbit Path -->
-                    <div class="absolute top-10 right-28 w-8 h-8 rounded-full bg-white shadow-soft border border-orange-100 flex items-center justify-center z-20">
-                        <i class="fa-solid fa-plane text-brand-500 text-xs rotate-45"></i>
+                    <div class="absolute top-10 right-28 w-8 h-8 rounded-full bg-surface shadow-soft border border-brand-200 flex items-center justify-center z-20" aria-hidden="true">
+                        <i class="fa-solid fa-plane text-brand-600 text-xs rotate-45"></i>
                     </div>
 
-                    <!-- Card 1: Wayag, Raja Ampat Photo Card (Top Left) -->
-                    <div class="absolute top-4 left-2 sm:left-4 w-44 sm:w-48 bg-white rounded-2xl p-2 shadow-soft border border-line/60 z-10 transition hover:scale-105 duration-300">
-                        <img src="<?= base_url('img/destinations/raja-ampat.jpg') ?>" alt="Wayag, Raja Ampat" class="w-full h-24 sm:h-28 object-cover rounded-xl">
-                        <div class="pt-2 px-1 flex items-center gap-1.5 text-[11px] font-semibold text-ink">
-                            <i class="fa-solid fa-location-dot text-brand-500 text-[10px]"></i>
-                            <span class="truncate">Wayag, Raja Am...</span>
+                    <div class="absolute top-4 left-4 w-48 bg-surface rounded-2xl p-2 shadow-soft border border-line z-10">
+                        <img src="<?= base_url('img/destinations/raja-ampat.jpg') ?>"
+                             alt="Wayag, Raja Ampat"
+                             width="320" height="200"
+                             fetchpriority="high"
+                             class="w-full h-28 object-cover rounded-xl">
+                        <div class="pt-2 px-1 flex items-center gap-1.5 text-xs font-semibold text-ink">
+                            <i class="fa-solid fa-location-dot text-brand-600 text-[11px]" aria-hidden="true"></i>
+                            <span class="truncate">Wayag, Raja Ampat</span>
                         </div>
                     </div>
 
-                    <!-- Card 2: Spending Card (Top Right) -->
-                    <div class="absolute top-2 right-0 w-52 sm:w-56 bg-white rounded-2xl p-4 shadow-soft border border-line/60 z-20 transition hover:scale-105 duration-300">
+                    <div class="absolute top-2 right-0 w-56 bg-surface rounded-2xl p-4 shadow-soft border border-line z-20">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-7 h-7 rounded-xl bg-brand-500 text-white flex items-center justify-center text-xs shadow-xs">
-                                <i class="fa-solid fa-bag-shopping"></i>
-                            </div>
-                            <span class="text-xs font-bold text-ink">Spending</span>
+                            <span class="w-7 h-7 rounded-xl bg-brand-600 text-white flex items-center justify-center text-xs">
+                                <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+                            </span>
+                            <span class="text-xs font-bold text-ink">Pengeluaran Contoh</span>
                         </div>
-                        <p class="text-[11px] text-ink-soft mt-2 font-medium">Rp3,15 jt dari Rp3,5 jt</p>
-                        <div class="w-full bg-orange-100 rounded-full h-2 mt-1.5 overflow-hidden">
-                            <div class="bg-gradient-to-r from-brand-400 to-brand-500 h-2 rounded-full w-[90%]"></div>
+                        <p class="text-xs text-ink-soft mt-2 font-medium tabular-nums">Rp3,15 jt dari Rp3,5 jt</p>
+                        <div class="w-full bg-brand-100 rounded-full h-2 mt-1.5 overflow-hidden">
+                            <div class="bg-brand-500 h-2 rounded-full w-[90%]"></div>
                         </div>
                     </div>
 
-                    <!-- Card 3: Main Base Card (Center Day 1 Card) -->
-                    <div class="absolute top-28 left-8 right-4 sm:left-14 sm:right-6 bg-white rounded-3xl p-5 sm:p-6 shadow-soft border border-line/60 min-h-[220px] sm:min-h-[250px] flex flex-col justify-between z-10">
+                    <div class="absolute top-28 left-14 right-6 bg-surface rounded-card p-6 shadow-lift border border-line min-h-[245px] flex flex-col justify-between z-10">
                         <div>
-                            <div class="flex items-center justify-between border-b border-line/50 pb-3">
-                                <span class="px-3 py-1 bg-brand-500 text-white rounded-full text-xs font-bold">Hari 1</span>
-                                <span class="text-xs font-semibold text-ink-soft">Yogyakarta &bull; 3 hari</span>
+                            <div class="flex items-center justify-between border-b border-line pb-3">
+                                <span class="px-3 py-1 bg-brand-600 text-white rounded-full text-xs font-bold">Hari 1</span>
+                                <span class="text-xs font-semibold text-ink-soft">Yogyakarta &middot; 3 hari</span>
                             </div>
                             <div class="py-4 space-y-2.5">
                                 <div class="flex items-center gap-2 text-xs text-ink-soft">
-                                    <span class="w-2 h-2 rounded-full bg-brand-500"></span>
-                                    <span>08:30 &bull; Candi Prambanan & Ratu Boko</span>
+                                    <span class="w-2 h-2 rounded-full bg-brand-500 shrink-0"></span>
+                                    <span>08:30 &middot; Candi Prambanan &amp; Ratu Boko</span>
                                 </div>
                                 <div class="flex items-center gap-2 text-xs text-ink-soft">
-                                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                                    <span>13:00 &bull; Kuliner Gudeg & Malioboro Walk</span>
+                                    <span class="w-2 h-2 rounded-full bg-ink shrink-0"></span>
+                                    <span>13:00 &middot; Kuliner Gudeg &amp; Malioboro Walk</span>
                                 </div>
                             </div>
                         </div>
-                        <div class="text-right pt-2 border-t border-line/40">
-                            <span class="font-display font-bold text-ink text-sm sm:text-base">Rp305.000</span>
+                        <div class="text-right pt-2 border-t border-line">
+                            <span class="font-display font-bold text-ink text-base tabular-nums">Rp305.000</span>
                         </div>
                     </div>
 
-                    <!-- Card 4: Worst Case Notification Card (Bottom Left) -->
-                    <div class="absolute bottom-6 left-0 sm:-left-2 w-60 sm:w-64 bg-white rounded-2xl p-3.5 shadow-soft border border-line/60 flex items-start gap-3 z-30 transition hover:scale-105 duration-300">
-                        <div class="w-9 h-9 rounded-xl bg-[#2d221c] text-white flex items-center justify-center text-sm shrink-0 shadow-xs">
-                            <i class="fa-solid fa-cloud-showers-heavy"></i>
+                    <div class="absolute bottom-6 -left-2 w-64 bg-surface rounded-2xl p-3.5 shadow-soft border border-line flex items-start gap-3 z-30">
+                        <div class="w-9 h-9 rounded-xl bg-ink text-white flex items-center justify-center text-sm shrink-0">
+                            <i class="fa-solid fa-cloud-showers-heavy" aria-hidden="true"></i>
                         </div>
                         <div class="space-y-0.5">
-                            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold text-brand-600 bg-brand-50 uppercase tracking-wide">Worst case</span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-brand-700 bg-brand-50 uppercase tracking-wide">Worst case</span>
                             <p class="text-xs font-bold text-ink leading-tight">Hujan deras di Merapi</p>
-                            <p class="text-[11px] text-ink-soft leading-tight">Pindah ke Museum Ullen Sentalu</p>
+                            <p class="text-xs text-ink-soft leading-tight">Pindah ke Museum Ullen Sentalu</p>
                         </div>
                     </div>
 
-                    <!-- Card 5: Packing Pill (Bottom Right) -->
-                    <div class="absolute bottom-6 right-2 sm:right-4 bg-white rounded-full px-4 py-2 shadow-soft border border-line/60 flex items-center gap-2 z-30 transition hover:scale-105 duration-300">
-                        <span class="w-6 h-6 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center text-[10px]">
-                            <i class="fa-solid fa-suitcase-rolling"></i>
+                    <div class="absolute bottom-6 right-4 bg-surface rounded-full px-4 py-2 shadow-soft border border-line flex items-center gap-2 z-30">
+                        <span class="w-6 h-6 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center text-[11px]">
+                            <i class="fa-solid fa-suitcase-rolling" aria-hidden="true"></i>
                         </span>
-                        <span class="text-xs font-semibold text-ink">Packing 12/18 siap</span>
+                        <span class="text-xs font-semibold text-ink tabular-nums">Packing 12/18 siap</span>
                     </div>
-
                 </div>
             </div>
         </div>
 
-        <!-- Destination Quick Filter Pills Matching Figma Bar -->
-        <div class="pt-6 pb-2 border-t border-line/60">
-            <div class="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-none">
-                <div class="flex items-center gap-3 min-w-max mx-auto px-1">
-                    <!-- Yogyakarta -->
-                    <a href="<?= site_url('/trips/new?destination=Yogyakarta') ?>" class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/90 hover:bg-white border border-line/80 hover:border-brand-300 shadow-2xs transition group">
-                        <img src="<?= base_url('img/destinations/yogyakarta.jpg') ?>" alt="Yogyakarta" class="w-5 h-5 rounded-full object-cover">
-                        <span class="text-xs font-semibold text-ink group-hover:text-brand-600 transition">Yogyakarta</span>
-                        <span class="text-xs text-ink-faint">&bull; Budaya</span>
+        <div class="mt-8 pt-6 border-t border-line">
+            <div class="flex items-center gap-2.5 overflow-x-auto pb-2">
+                <div class="flex items-center gap-2.5 min-w-max mx-auto px-1">
+                    <a href="<?= site_url('/trips/new?destination=Yogyakarta') ?>" class="min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-full bg-surface hover:bg-brand-50 border border-line hover:border-brand-300 transition group">
+                        <img src="<?= base_url('img/destinations/yogyakarta.jpg') ?>" alt="" width="20" height="20" class="w-5 h-5 rounded-full object-cover">
+                        <span class="text-xs font-semibold text-ink group-hover:text-brand-700 transition">Yogyakarta</span>
+                        <span class="text-xs text-ink-soft">&middot; Budaya</span>
                     </a>
-                    <!-- Bali -->
-                    <a href="<?= site_url('/trips/new?destination=Bali') ?>" class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/90 hover:bg-white border border-line/80 hover:border-brand-300 shadow-2xs transition group">
-                        <span class="text-xs font-semibold text-ink group-hover:text-brand-600 transition">Bali</span>
-                        <span class="text-xs text-ink-faint">&bull; Pura</span>
+                    <a href="<?= site_url('/trips/new?destination=Bali') ?>" class="min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-full bg-surface hover:bg-brand-50 border border-line hover:border-brand-300 transition group">
+                        <span class="text-xs font-semibold text-ink group-hover:text-brand-700 transition">Bali</span>
+                        <span class="text-xs text-ink-soft">&middot; Pura</span>
                     </a>
-                    <!-- Labuan Bajo -->
-                    <a href="<?= site_url('/trips/new?destination=Labuan+Bajo') ?>" class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/90 hover:bg-white border border-line/80 hover:border-brand-300 shadow-2xs transition group">
-                        <span class="text-xs font-semibold text-ink group-hover:text-brand-600 transition">Labuan Bajo</span>
-                        <span class="text-xs text-ink-faint">&bull; Petualangan</span>
+                    <a href="<?= site_url('/trips/new?destination=Labuan+Bajo') ?>" class="min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-full bg-surface hover:bg-brand-50 border border-line hover:border-brand-300 transition group">
+                        <span class="text-xs font-semibold text-ink group-hover:text-brand-700 transition">Labuan Bajo</span>
+                        <span class="text-xs text-ink-soft">&middot; Petualangan</span>
                     </a>
-                    <!-- Bandung -->
-                    <a href="<?= site_url('/trips/new?destination=Bandung') ?>" class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/90 hover:bg-white border border-line/80 hover:border-brand-300 shadow-2xs transition group">
-                        <img src="<?= base_url('img/destinations/bandung.jpg') ?>" alt="Bandung" class="w-5 h-5 rounded-full object-cover">
-                        <span class="text-xs font-semibold text-ink group-hover:text-brand-600 transition">Bandung</span>
-                        <span class="text-xs text-ink-faint">&bull; Kawah</span>
+                    <a href="<?= site_url('/trips/new?destination=Bandung') ?>" class="min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-full bg-surface hover:bg-brand-50 border border-line hover:border-brand-300 transition group">
+                        <img src="<?= base_url('img/destinations/bandung.jpg') ?>" alt="" width="20" height="20" class="w-5 h-5 rounded-full object-cover">
+                        <span class="text-xs font-semibold text-ink group-hover:text-brand-700 transition">Bandung</span>
+                        <span class="text-xs text-ink-soft">&middot; Kawah</span>
                     </a>
-                    <!-- Malang -->
-                    <a href="<?= site_url('/trips/new?destination=Malang') ?>" class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/90 hover:bg-white border border-line/80 hover:border-brand-300 shadow-2xs transition group">
-                        <span class="text-xs font-semibold text-ink group-hover:text-brand-600 transition">Malang</span>
-                        <span class="text-xs text-ink-faint">&bull; Kota sejuk</span>
+                    <a href="<?= site_url('/trips/new?destination=Malang') ?>" class="min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-full bg-surface hover:bg-brand-50 border border-line hover:border-brand-300 transition group">
+                        <span class="text-xs font-semibold text-ink group-hover:text-brand-700 transition">Malang</span>
+                        <span class="text-xs text-ink-soft">&middot; Kota sejuk</span>
                     </a>
-                    <!-- Lombok -->
-                    <a href="<?= site_url('/trips/new?destination=Lombok') ?>" class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/90 hover:bg-white border border-line/80 hover:border-brand-300 shadow-2xs transition group">
-                        <span class="text-xs font-semibold text-ink group-hover:text-brand-600 transition">Lombok</span>
-                        <span class="text-xs text-ink-faint">&bull; Gunung</span>
+                    <a href="<?= site_url('/trips/new?destination=Lombok') ?>" class="min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-full bg-surface hover:bg-brand-50 border border-line hover:border-brand-300 transition group">
+                        <span class="text-xs font-semibold text-ink group-hover:text-brand-700 transition">Lombok</span>
+                        <span class="text-xs text-ink-soft">&middot; Gunung</span>
                     </a>
-                    <!-- Jelajahi Seluruh Indonesia -->
-                    <a href="<?= site_url('/explore') ?>" class="flex items-center gap-2 px-4 py-2 rounded-full bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-700 shadow-2xs transition group">
-                        <i class="fa-solid fa-compass text-xs text-brand-500"></i>
-                        <span class="text-xs font-bold">Jelajah Semua Destinasi</span>
+                    <a href="<?= site_url('/explore') ?>" class="min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-full bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-700 transition font-bold text-xs">
+                        <i class="fa-solid fa-compass text-xs text-brand-600" aria-hidden="true"></i>
+                        <span>Jelajah Semua Destinasi</span>
                     </a>
                 </div>
             </div>
         </div>
-    </div>
+    </section>
 
-    <!-- Popular Destinations Bento Grid -->
-    <div id="destinasi" class="space-y-6 pt-6">
+    <section id="destinasi" class="space-y-6 pt-2">
         <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-2">
             <div>
-                <span class="text-xs font-bold uppercase tracking-widest text-brand-600">Inspirasi Liburan</span>
+                <p class="text-xs font-bold uppercase tracking-widest text-brand-700">Inspirasi Liburan</p>
                 <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-ink mt-1">Destinasi Populer</h2>
             </div>
-            <p class="text-xs text-ink-soft max-w-sm">
-                Klik salah satu destinasi untuk langsung mengisi formulir wizard dan membuat itinerary dalam hitungan detik.
+            <p class="text-xs sm:text-sm text-ink-soft max-w-sm">
+                Pilih destinasi untuk langsung mengisi formulir perencana perjalanan.
             </p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            
-            <!-- Raja Ampat (2x2 Grid Bento) -->
             <a href="<?= site_url('/trips/new?destination=Raja+Ampat') ?>"
-               class="sm:col-span-2 sm:row-span-2 relative rounded-card overflow-hidden group min-h-[340px] sm:min-h-[420px] shadow-lift">
-                <img src="<?= base_url('img/destinations/raja-ampat.jpg') ?>" alt="Kepulauan Wayag, Raja Ampat" 
+               class="sm:col-span-2 sm:row-span-2 relative rounded-card overflow-hidden group min-h-[300px] sm:min-h-[420px] shadow-lift">
+                <img src="<?= base_url('img/destinations/raja-ampat.jpg') ?>" alt="Kepulauan Wayag, Raja Ampat"
+                     width="1200" height="800" loading="lazy"
                      class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
-                <div class="absolute inset-0 bg-gradient-to-t from-brand-900/90 via-brand-900/40 to-transparent"></div>
-                <div class="absolute bottom-0 inset-x-0 p-6 text-white space-y-1">
-                    <span class="px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-md text-[10px] font-bold uppercase tracking-wider">Wisata Bahari Dunia</span>
+                <div class="absolute inset-0 bg-gradient-to-t from-[#1a0f09]/92 via-[#1a0f09]/40 to-transparent"></div>
+                <div class="absolute bottom-0 inset-x-0 p-6 text-white space-y-1.5">
+                    <span class="inline-block px-2.5 py-1 rounded-full bg-[#1a0f09]/80 border border-white/20 text-[11px] font-bold uppercase tracking-wider text-orange-100">Wisata Bahari Dunia</span>
                     <h3 class="font-display font-bold text-2xl sm:text-3xl">Raja Ampat</h3>
-                    <p class="text-xs text-white/80 line-clamp-2">Kepulauan karang ikonik Wayag, biota bawah laut terkaya, dan laguna toska memukau.</p>
+                    <p class="text-xs sm:text-sm text-orange-50 line-clamp-2">Kepulauan karang Wayag, biota bawah laut terkaya, dan laguna toska.</p>
                 </div>
             </a>
 
-            <!-- Danau Toba (2x1 Grid Bento) -->
             <a href="<?= site_url('/trips/new?destination=Danau+Toba') ?>"
                class="sm:col-span-2 relative rounded-card overflow-hidden group min-h-[200px] shadow-soft hover:shadow-lift transition">
-                <img src="<?= base_url('img/destinations/danau-toba.jpg') ?>" alt="Danau Toba & Samosir" 
+                <img src="<?= base_url('img/destinations/danau-toba.jpg') ?>" alt="Danau Toba, Sumatera Utara"
+                     width="800" height="450" loading="lazy"
                      class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
-                <div class="absolute inset-0 bg-gradient-to-t from-brand-900/85 via-brand-900/30 to-transparent"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-[#1a0f09]/92 via-[#1a0f09]/35 to-transparent"></div>
                 <div class="absolute bottom-0 inset-x-0 p-5 text-white">
-                    <span class="text-[10px] font-bold text-brand-300 uppercase">Sumatera Utara</span>
+                    <span class="text-[11px] font-bold text-brand-300 uppercase">Sumatera Utara</span>
                     <h3 class="font-display font-bold text-xl">Danau Toba</h3>
-                    <p class="text-xs text-white/80">Danau vulkanik raksasa dan kekayaan tradisi Samosir.</p>
+                    <p class="text-xs text-orange-50">Danau vulkanik raksasa dan tradisi Pulau Samosir.</p>
                 </div>
             </a>
 
-            <!-- Bali (1x1) -->
             <a href="<?= site_url('/trips/new?destination=Bali') ?>"
                class="relative rounded-card overflow-hidden group min-h-[200px] shadow-soft hover:shadow-lift transition">
-                <img src="<?= base_url('img/destinations/bali.jpg') ?>" alt="Pura Ulun Danu Beratan, Bali" 
+                <img src="<?= base_url('img/destinations/bali.jpg') ?>" alt="Pura Ulun Danu Beratan, Bali"
+                     width="640" height="427" loading="lazy"
                      class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
-                <div class="absolute inset-0 bg-gradient-to-t from-brand-900/85 via-brand-900/30 to-transparent"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-[#1a0f09]/92 via-[#1a0f09]/35 to-transparent"></div>
                 <div class="absolute bottom-0 inset-x-0 p-4 text-white">
                     <h3 class="font-display font-bold text-lg">Bali</h3>
-                    <p class="text-[11px] text-white/80">Pantai, pura, dan sunset.</p>
+                    <p class="text-xs text-orange-50">Pantai, pura, dan senja.</p>
                 </div>
             </a>
 
-            <!-- Labuan Bajo (1x1) -->
             <a href="<?= site_url('/trips/new?destination=Labuan+Bajo') ?>"
                class="relative rounded-card overflow-hidden group min-h-[200px] shadow-soft hover:shadow-lift transition">
-                <img src="<?= base_url('img/destinations/labuan-bajo.jpg') ?>" alt="Pulau Padar, Labuan Bajo" 
+                <img src="<?= base_url('img/destinations/labuan-bajo.jpg') ?>" alt="Pulau Padar, Labuan Bajo"
+                     width="640" height="427" loading="lazy"
                      class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
-                <div class="absolute inset-0 bg-gradient-to-t from-brand-900/85 via-brand-900/30 to-transparent"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-[#1a0f09]/92 via-[#1a0f09]/35 to-transparent"></div>
                 <div class="absolute bottom-0 inset-x-0 p-4 text-white">
                     <h3 class="font-display font-bold text-lg">Labuan Bajo</h3>
-                    <p class="text-[11px] text-white/80">Pulau Padar & Komodo.</p>
+                    <p class="text-xs text-orange-50">Pulau Padar &amp; Komodo.</p>
                 </div>
             </a>
 
-            <!-- Yogyakarta (1x1) -->
             <a href="<?= site_url('/trips/new?destination=Yogyakarta') ?>"
                class="relative rounded-card overflow-hidden group min-h-[200px] shadow-soft hover:shadow-lift transition">
-                <img src="<?= base_url('img/destinations/yogyakarta.jpg') ?>" alt="Tugu Yogyakarta" 
+                <img src="<?= base_url('img/destinations/yogyakarta.jpg') ?>" alt="Tugu Yogyakarta"
+                     width="640" height="427" loading="lazy"
                      class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
-                <div class="absolute inset-0 bg-gradient-to-t from-brand-900/85 via-brand-900/30 to-transparent"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-[#1a0f09]/92 via-[#1a0f09]/35 to-transparent"></div>
                 <div class="absolute bottom-0 inset-x-0 p-4 text-white">
                     <h3 class="font-display font-bold text-lg">Yogyakarta</h3>
-                    <p class="text-[11px] text-white/80">Kraton, candi & kuliner.</p>
+                    <p class="text-xs text-orange-50">Kraton, candi &amp; kuliner.</p>
                 </div>
             </a>
 
-            <!-- Bandung (1x1) -->
             <a href="<?= site_url('/trips/new?destination=Bandung') ?>"
                class="relative rounded-card overflow-hidden group min-h-[200px] shadow-soft hover:shadow-lift transition">
-                <img src="<?= base_url('img/destinations/bandung.jpg') ?>" alt="Kawah Putih, Bandung" 
+                <img src="<?= base_url('img/destinations/bandung.jpg') ?>" alt="Kawah Putih, Bandung"
+                     width="640" height="427" loading="lazy"
                      class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
-                <div class="absolute inset-0 bg-gradient-to-t from-brand-900/85 via-brand-900/30 to-transparent"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-[#1a0f09]/92 via-[#1a0f09]/35 to-transparent"></div>
                 <div class="absolute bottom-0 inset-x-0 p-4 text-white">
                     <h3 class="font-display font-bold text-lg">Bandung</h3>
-                    <p class="text-[11px] text-white/80">Kawah putih & kafe sejuk.</p>
+                    <p class="text-xs text-orange-50">Kawah putih &amp; kafe sejuk.</p>
                 </div>
             </a>
 
-            <!-- Malang (1x1) -->
             <a href="<?= site_url('/trips/new?destination=Malang') ?>"
                class="relative rounded-card overflow-hidden group min-h-[200px] shadow-soft hover:shadow-lift transition">
-                <img src="<?= base_url('img/destinations/malang.jpg') ?>" alt="Bromo, Malang" 
+                <img src="<?= base_url('img/destinations/malang.jpg') ?>" alt="Bromo, Malang"
+                     width="640" height="427" loading="lazy"
                      class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
-                <div class="absolute inset-0 bg-gradient-to-t from-brand-900/85 via-brand-900/30 to-transparent"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-[#1a0f09]/92 via-[#1a0f09]/35 to-transparent"></div>
                 <div class="absolute bottom-0 inset-x-0 p-4 text-white">
-                    <h3 class="font-display font-bold text-lg">Malang & Bromo</h3>
-                    <p class="text-[11px] text-white/80">Lautan pasir & apel segar.</p>
+                    <h3 class="font-display font-bold text-lg">Malang &amp; Bromo</h3>
+                    <p class="text-xs text-orange-50">Lautan pasir &amp; apel segar.</p>
                 </div>
             </a>
 
-            <!-- Lombok (1x1) -->
             <a href="<?= site_url('/trips/new?destination=Lombok') ?>"
                class="relative rounded-card overflow-hidden group min-h-[200px] shadow-soft hover:shadow-lift transition">
-                <img src="<?= base_url('img/destinations/lombok.jpg') ?>" alt="Segara Anak, Lombok" 
+                <img src="<?= base_url('img/destinations/lombok.jpg') ?>" alt="Segara Anak, Lombok"
+                     width="640" height="427" loading="lazy"
                      class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
-                <div class="absolute inset-0 bg-gradient-to-t from-brand-900/85 via-brand-900/30 to-transparent"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-[#1a0f09]/92 via-[#1a0f09]/35 to-transparent"></div>
                 <div class="absolute bottom-0 inset-x-0 p-4 text-white">
                     <h3 class="font-display font-bold text-lg">Lombok</h3>
-                    <p class="text-[11px] text-white/80">Gunung Rinjani & Gili.</p>
+                    <p class="text-xs text-orange-50">Gunung Rinjani &amp; Gili.</p>
                 </div>
             </a>
         </div>
 
         <div class="text-center pt-4">
-            <a href="<?= site_url('/explore') ?>" class="inline-flex items-center gap-2.5 px-6 py-3 bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-700 font-bold rounded-full text-xs transition shadow-2xs">
-                <i class="fa-solid fa-compass text-brand-500"></i>
-                <span>Jelajahi Semua Destinasi & Panduan Lengkap</span>
-                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+            <a href="<?= site_url('/explore') ?>" class="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-700 font-bold rounded-full text-xs transition">
+                <i class="fa-solid fa-compass text-brand-600" aria-hidden="true"></i>
+                <span>Jelajahi Semua Destinasi &amp; Panduan</span>
             </a>
         </div>
-    </div>
+    </section>
 
-    <!-- 4 Core Pillars -->
-    <div class="space-y-8 pt-8">
-        <div class="text-center max-w-2xl mx-auto space-y-2">
-            <span class="text-xs font-bold uppercase tracking-widest text-brand-600">Empat Pilar Utama</span>
+    <section class="space-y-8 pt-2">
+        <div class="max-w-2xl space-y-2">
+            <p class="text-xs font-bold uppercase tracking-widest text-brand-700">Empat Hasil Rencana</p>
             <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-ink">Bukan Sekadar Daftar Tempat</h2>
-            <p class="text-xs sm:text-sm text-ink-soft">
-                Kelana menyajikan satu dokumen rencana liburan menyeluruh yang menjawab apa yang harus dikunjungi, apa resikonya, barang apa yang harus dibawa, dan berapa anggarannya.
+            <p class="text-sm text-ink-soft">
+                Kelana menyatukan jadwal per jam, antisipasi kendala lapangan, daftar bawaan, dan perhitungan biaya di server dalam satu paket terstruktur.
             </p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <!-- Pillar 1: Itinerary -->
-            <div class="bg-surface p-6 rounded-card border border-line shadow-soft hover:shadow-lift hover:-translate-y-1 transition duration-300">
-                <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl font-bold mb-4 shadow-sm">
-                    <i class="fa-regular fa-clock"></i>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <div class="lg:col-span-7 bg-surface rounded-card border border-line p-6 sm:p-8 shadow-soft flex flex-col justify-between gap-6">
+                <div class="space-y-3">
+                    <div class="w-11 h-11 rounded-2xl bg-brand-50 text-brand-700 flex items-center justify-center text-lg">
+                        <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                    </div>
+                    <h3 class="font-display font-bold text-2xl text-ink">Itinerary Terjadwal Per Jam</h3>
+                    <p class="text-sm text-ink-soft leading-relaxed">
+                        Aktivitas ditata runut dari jam berangkat hingga malam lengkap dengan lokasi, kategori kegiatan, estimasi biaya per pos, dan opsi penyuntingan versi hingga 10 revisi.
+                    </p>
                 </div>
-                <h3 class="font-display font-bold text-lg text-ink mb-2">Itinerary Per Jam</h3>
-                <p class="text-xs text-ink-soft leading-relaxed">
-                    Jadwal perjalanan tertata runut dari pagi hingga malam dengan waktu, lokasi, kategori aktivitas, dan catatan khusus.
-                </p>
+
+                <div class="bg-canvas rounded-2xl border border-line p-4 space-y-2.5 text-xs">
+                    <div class="flex items-center justify-between text-ink">
+                        <span class="font-bold">08:00 · Sarapan Gudeg Yu Djum</span>
+                        <span class="font-mono font-semibold text-brand-700 tabular-nums">Rp45.000</span>
+                    </div>
+                    <div class="flex items-center justify-between text-ink">
+                        <span class="font-bold">10:00 · Kompleks Keraton Yogyakarta</span>
+                        <span class="font-mono font-semibold text-brand-700 tabular-nums">Rp25.000</span>
+                    </div>
+                    <div class="flex items-center justify-between text-ink-soft">
+                        <span>16:30 · Jalan Malioboro &amp; Pasar Beringharjo</span>
+                        <span class="font-mono tabular-nums">Rp100.000</span>
+                    </div>
+                </div>
             </div>
 
-            <!-- Pillar 2: Worst Case -->
-            <div class="bg-surface p-6 rounded-card border border-line shadow-soft hover:shadow-lift hover:-translate-y-1 transition duration-300">
-                <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl font-bold mb-4 shadow-sm">
-                    <i class="fa-solid fa-shield-halved"></i>
+            <div class="lg:col-span-5 flex flex-col gap-4 justify-between">
+                <div class="bg-surface p-5 rounded-card border border-line flex items-start gap-4">
+                    <div class="w-10 h-10 rounded-xl bg-warning-50 text-warning-500 flex items-center justify-center text-base shrink-0">
+                        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <h3 class="font-display font-bold text-base text-ink">Worst Case &amp; Mitigasi</h3>
+                        <p class="text-xs text-ink-soft leading-relaxed">
+                            Rekomendasi lokasi cadangan saat hujan deras, macet akhir pekan, atau antrean objek wisata penuh.
+                        </p>
+                    </div>
                 </div>
-                <h3 class="font-display font-bold text-lg text-ink mb-2">Worst Case & Mitigasi</h3>
-                <p class="text-xs text-ink-soft leading-relaxed">
-                    Analisis skenario buruk seperti hujan lebat, macet, atau antrean tiket dengan rekomendasi rencana cadangan instan.
-                </p>
-            </div>
 
-            <!-- Pillar 3: Smart Packing -->
-            <div class="bg-surface p-6 rounded-card border border-line shadow-soft hover:shadow-lift hover:-translate-y-1 transition duration-300">
-                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl font-bold mb-4 shadow-sm">
-                    <i class="fa-solid fa-suitcase-rolling"></i>
+                <div class="bg-surface p-5 rounded-card border border-line flex items-start gap-4">
+                    <div class="w-10 h-10 rounded-xl bg-success-50 text-success-500 flex items-center justify-center text-base shrink-0">
+                        <i class="fa-solid fa-suitcase-rolling" aria-hidden="true"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <h3 class="font-display font-bold text-base text-ink">Smart Packing List</h3>
+                        <p class="text-xs text-ink-soft leading-relaxed">
+                            Checklist perlengkapan yang dikelompokkan sesuai cuaca tujuan, durasi, dan jenis aktivitas.
+                        </p>
+                    </div>
                 </div>
-                <h3 class="font-display font-bold text-lg text-ink mb-2">Smart Packing</h3>
-                <p class="text-xs text-ink-soft leading-relaxed">
-                    Checklist barang bawaan yang dikelompokkan secara cerdas sesuai destinasi, iklim, dan aktivitas liburan Anda.
-                </p>
-            </div>
 
-            <!-- Pillar 4: Spending Recalculated by PHP -->
-            <div class="bg-surface p-6 rounded-card border border-line shadow-soft hover:shadow-lift hover:-translate-y-1 transition duration-300">
-                <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl font-bold mb-4 shadow-sm">
-                    <i class="fa-solid fa-calculator"></i>
+                <div class="bg-surface p-5 rounded-card border border-line flex items-start gap-4">
+                    <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center text-base shrink-0">
+                        <i class="fa-solid fa-calculator" aria-hidden="true"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <h3 class="font-display font-bold text-base text-ink">Spending Dihitung di Server</h3>
+                        <p class="text-xs text-ink-soft leading-relaxed">
+                            Total biaya per kategori dihitung ulang oleh backend PHP agar penjumlahan selalu konsisten dengan batas budget.
+                        </p>
+                    </div>
                 </div>
-                <h3 class="font-display font-bold text-lg text-ink mb-2">Spending Terukur</h3>
-                <p class="text-xs text-ink-soft leading-relaxed">
-                    Seluruh biaya dihitung ulang murni di backend PHP tanpa bergantung pada angka halusinasi AI untuk jaminan akurasi.
-                </p>
             </div>
         </div>
-    </div>
+    </section>
 
-    <!-- How It Works -->
-    <div class="bg-surface rounded-card border border-line p-8 sm:p-12 shadow-soft space-y-8">
-        <div class="text-center max-w-xl mx-auto space-y-2">
-            <span class="text-xs font-bold uppercase tracking-widest text-brand-600">Simpel & Cepat</span>
-            <h2 class="font-display font-extrabold text-3xl text-ink">Cara Kerja Kelana</h2>
-            <p class="text-xs text-ink-soft">Dari ide liburan hingga dokumen lengkap yang siap diekspor dalam 4 langkah.</p>
+    <section class="bg-surface rounded-card border border-line p-6 sm:p-10 shadow-soft space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-line pb-5">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-widest text-brand-700">Alur Penyusunan</p>
+                <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-ink mt-1">Cara Kerja Kelana</h2>
+            </div>
+            <p class="text-xs sm:text-sm text-ink-soft">Dari pilihan tujuan hingga dokumen PDF atau Excel siap ekspor.</p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 relative">
-            <div class="space-y-3 relative">
-                <span class="w-10 h-10 rounded-full bg-brand-500 text-white font-display font-extrabold text-base flex items-center justify-center shadow-lift">1</span>
-                <h4 class="font-bold text-sm text-ink">Pilih Destinasi</h4>
-                <p class="text-xs text-ink-soft">Tentukan kota atau kepulauan impian Anda dari daftar populer atau ketik manual.</p>
-            </div>
+        <ol class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <li class="space-y-2">
+                <span class="font-display font-extrabold text-2xl text-brand-600 tabular-nums block">01</span>
+                <h3 class="font-bold text-sm text-ink">Pilih Destinasi</h3>
+                <p class="text-xs text-ink-soft leading-relaxed">Pilih kota atau kepulauan dari daftar populer maupun ketik tujuan Anda sendiri.</p>
+            </li>
 
-            <div class="space-y-3 relative">
-                <span class="w-10 h-10 rounded-full bg-brand-500 text-white font-display font-extrabold text-base flex items-center justify-center shadow-lift">2</span>
-                <h4 class="font-bold text-sm text-ink">Atur Waktu & Budget</h4>
-                <p class="text-xs text-ink-soft">Pilih tanggal, durasi (1-7 hari), batas anggaran, dan jumlah orang yang berangkat.</p>
-            </div>
+            <li class="space-y-2">
+                <span class="font-display font-extrabold text-2xl text-brand-600 tabular-nums block">02</span>
+                <h3 class="font-bold text-sm text-ink">Atur Waktu &amp; Anggaran</h3>
+                <p class="text-xs text-ink-soft leading-relaxed">Tentukan tanggal pergi, jam aktivitas harian (1-7 hari), budget, dan jumlah peserta.</p>
+            </li>
 
-            <div class="space-y-3 relative">
-                <span class="w-10 h-10 rounded-full bg-brand-500 text-white font-display font-extrabold text-base flex items-center justify-center shadow-lift">3</span>
-                <h4 class="font-bold text-sm text-ink">AI Menyusun Rencana</h4>
-                <p class="text-xs text-ink-soft">Google Gemini API / Mock AI menyusun jadwal komprehensif lengkap dengan cadangan risiko.</p>
-            </div>
+            <li class="space-y-2">
+                <span class="font-display font-extrabold text-2xl text-brand-600 tabular-nums block">03</span>
+                <h3 class="font-bold text-sm text-ink">Susun Jadwal Otomatis</h3>
+                <p class="text-xs text-ink-soft leading-relaxed">Sistem menyusun jadwal terperinci beserta rencana darurat dan checklist bawaan.</p>
+            </li>
 
-            <div class="space-y-3 relative">
-                <span class="w-10 h-10 rounded-full bg-brand-500 text-white font-display font-extrabold text-base flex items-center justify-center shadow-lift">4</span>
-                <h4 class="font-bold text-sm text-ink">Ekspor & Bagikan</h4>
-                <p class="text-xs text-ink-soft">Unduh dokumen PDF/Excel berstandar profesional atau bagikan ke feed komunitas.</p>
-            </div>
-        </div>
-    </div>
+            <li class="space-y-2">
+                <span class="font-display font-extrabold text-2xl text-brand-600 tabular-nums block">04</span>
+                <h3 class="font-bold text-sm text-ink">Sunting, Ekspor &amp; Bagikan</h3>
+                <p class="text-xs text-ink-soft leading-relaxed">Unduh dokumen PDF atau Excel, atau bagikan ringkasan trip ke Feed komunitas.</p>
+            </li>
+        </ol>
+    </section>
 
-    <!-- 6. Demo Credentials Box for System Evaluators -->
-    <div class="bg-ink text-white rounded-card p-6 sm:p-8 shadow-lift border border-line/20 space-y-4">
+    <section class="bg-ink text-white rounded-card p-6 sm:p-8 shadow-soft border border-line/20 space-y-4">
         <div class="flex items-center justify-between flex-wrap gap-2">
-            <div class="flex items-center gap-2.5">
-                <span class="w-3 h-3 rounded-full bg-emerald-400 animate-ping"></span>
-                <span class="font-display font-bold text-sm tracking-wide uppercase text-brand-400">Akun Demo Pengujian Sistem</span>
-            </div>
-            <span class="text-[11px] text-white/50">Siap login langsung tanpa setup</span>
+            <h2 class="font-display font-bold text-sm tracking-wide uppercase text-brand-300">Akun Demo Pengujian Sistem</h2>
+            <span class="text-xs text-orange-100">Tersedia untuk mencoba fitur sesuai peran</span>
         </div>
-        
+
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div class="bg-white/5 p-4 rounded-2xl border border-white/10 hover:border-brand-500/50 transition">
-                <p class="font-bold text-purple-400 mb-1">Super Admin</p>
-                <p class="text-white font-medium">superadmin@kelana.test</p>
-                <p class="text-white/40 font-mono text-[11px] mt-1">SuperAdmin123!</p>
+            <div class="bg-white/10 p-4 rounded-2xl border border-white/15">
+                <p class="font-bold text-brand-300 mb-1">Super Admin</p>
+                <p class="text-white font-semibold">superadmin@kelana.test</p>
+                <p class="text-orange-100 font-mono text-xs mt-1">SuperAdmin123!</p>
             </div>
-            <div class="bg-white/5 p-4 rounded-2xl border border-white/10 hover:border-brand-500/50 transition">
-                <p class="font-bold text-amber-400 mb-1">Moderator</p>
-                <p class="text-white font-medium">moderator@kelana.test</p>
-                <p class="text-white/40 font-mono text-[11px] mt-1">Moderator123!</p>
+            <div class="bg-white/10 p-4 rounded-2xl border border-white/15">
+                <p class="font-bold text-amber-300 mb-1">Moderator</p>
+                <p class="text-white font-semibold">moderator@kelana.test</p>
+                <p class="text-orange-100 font-mono text-xs mt-1">Moderator123!</p>
             </div>
-            <div class="bg-white/5 p-4 rounded-2xl border border-white/10 hover:border-brand-500/50 transition">
-                <p class="font-bold text-brand-400 mb-1">User Utama (Dimas)</p>
-                <p class="text-white font-medium">dimas@kelana.test</p>
-                <p class="text-white/40 font-mono text-[11px] mt-1">User12345!</p>
+            <div class="bg-white/10 p-4 rounded-2xl border border-white/15">
+                <p class="font-bold text-orange-200 mb-1">User Utama (Dimas)</p>
+                <p class="text-white font-semibold">dimas@kelana.test</p>
+                <p class="text-orange-100 font-mono text-xs mt-1">User12345!</p>
             </div>
         </div>
-    </div>
+    </section>
 
 </div>
 <?= $this->endSection() ?>
