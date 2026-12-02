@@ -29,10 +29,10 @@
 
     <header class="bg-canvas/95 backdrop-blur-md border-b border-line sticky top-0 z-40 transition">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center h-18 sm:h-20 gap-3">
-                <div class="flex items-center gap-6 lg:gap-8 min-w-0">
+            <div class="flex justify-between items-center h-18 sm:h-20 gap-2 lg:gap-3">
+                <div class="flex items-center gap-3 lg:gap-6 min-w-0">
                     <a href="<?= auth()->loggedIn() ? site_url('/dashboard') : site_url('/') ?>"
-                       class="flex items-center gap-2.5 group shrink-0 py-1">
+                       class="flex items-center gap-2 lg:gap-2.5 group shrink-0 py-1">
                         <span class="w-9 h-9 rounded-full bg-brand-600 flex items-center justify-center text-white shadow-soft group-hover:bg-brand-700 transition">
                             <i class="fa-regular fa-compass text-base" aria-hidden="true"></i>
                         </span>
@@ -41,41 +41,41 @@
                         </span>
                     </a>
 
-                    <nav aria-label="Navigasi utama" class="hidden md:flex items-center gap-1 lg:gap-1.5 text-xs font-semibold text-ink-soft">
+                    <nav aria-label="Navigasi utama" class="hidden md:flex items-center gap-0.5 lg:gap-1 text-xs font-semibold text-ink-soft min-w-0">
                         <?php $desktopHomeUrl = auth()->loggedIn() ? site_url('/dashboard') : site_url('/'); ?>
                         <a href="<?= $desktopHomeUrl ?>"
                            <?= (url_is('/') || url_is('dashboard*')) ? 'aria-current="page"' : '' ?>
-                           class="px-3.5 py-2 rounded-full transition flex items-center gap-1.5 min-h-[40px] <?= (url_is('/') || url_is('dashboard*')) ? 'border border-brand-200 bg-brand-50 text-brand-700 font-bold' : 'hover:text-brand-700 hover:bg-brand-50/60' ?>">
+                           class="px-2.5 lg:px-3.5 py-2 rounded-full transition flex items-center gap-1.5 min-h-[40px] shrink-0 <?= (url_is('/') || url_is('dashboard*')) ? 'border border-brand-200 bg-brand-50 text-brand-700 font-bold' : 'hover:text-brand-700 hover:bg-brand-50/60' ?>">
                             <i class="fa-solid fa-house text-xs" aria-hidden="true"></i>
                             <span>Beranda</span>
                         </a>
                         <a href="<?= site_url('/explore') ?>"
                            <?= (url_is('explore*') || url_is('destinations*')) ? 'aria-current="page"' : '' ?>
-                           class="px-3.5 py-2 rounded-full transition flex items-center gap-1.5 min-h-[40px] <?= (url_is('explore*') || url_is('destinations*')) ? 'border border-brand-200 bg-brand-50 text-brand-700 font-bold' : 'hover:text-brand-700 hover:bg-brand-50/60' ?>">
+                           class="px-2.5 lg:px-3.5 py-2 rounded-full transition flex items-center gap-1.5 min-h-[40px] shrink-0 <?= (url_is('explore*') || url_is('destinations*')) ? 'border border-brand-200 bg-brand-50 text-brand-700 font-bold' : 'hover:text-brand-700 hover:bg-brand-50/60' ?>">
                             <i class="fa-solid fa-compass text-xs" aria-hidden="true"></i>
                             <span>Jelajah</span>
                         </a>
                         <a href="<?= site_url('/trips/new') ?>"
                            <?= url_is('trips/new*') ? 'aria-current="page"' : '' ?>
-                           class="px-3.5 py-2 rounded-full transition flex items-center gap-1.5 min-h-[40px] <?= url_is('trips/new*') ? 'border border-brand-200 bg-brand-50 text-brand-700 font-bold' : 'hover:text-brand-700 hover:bg-brand-50/60' ?>">
+                           class="px-2.5 lg:px-3.5 py-2 rounded-full transition flex items-center gap-1.5 min-h-[40px] shrink-0 <?= url_is('trips/new*') ? 'border border-brand-200 bg-brand-50 text-brand-700 font-bold' : 'hover:text-brand-700 hover:bg-brand-50/60' ?>">
                             <i class="fa-solid fa-route text-xs" aria-hidden="true"></i>
                             <span>Planner</span>
                         </a>
                         <a href="<?= site_url('/trips') ?>"
                            <?= (url_is('trips') && !url_is('trips/new*') && !url_is('trips/trash*')) ? 'aria-current="page"' : '' ?>
-                           class="px-3.5 py-2 rounded-full transition flex items-center gap-1.5 min-h-[40px] <?= (url_is('trips') && !url_is('trips/new*') && !url_is('trips/trash*')) ? 'border border-brand-200 bg-brand-50 text-brand-700 font-bold' : 'hover:text-brand-700 hover:bg-brand-50/60' ?>">
+                           class="px-2.5 lg:px-3.5 py-2 rounded-full transition flex items-center gap-1.5 min-h-[40px] shrink-0 <?= (url_is('trips') && !url_is('trips/new*') && !url_is('trips/trash*')) ? 'border border-brand-200 bg-brand-50 text-brand-700 font-bold' : 'hover:text-brand-700 hover:bg-brand-50/60' ?>">
                             <i class="fa-solid fa-clock-rotate-left text-xs" aria-hidden="true"></i>
                             <span>Riwayat</span>
                         </a>
                         <a href="<?= site_url('/feed') ?>"
                            <?= (url_is('feed*') || url_is('posts*')) ? 'aria-current="page"' : '' ?>
-                           class="px-3.5 py-2 rounded-full transition flex items-center gap-1.5 min-h-[40px] <?= (url_is('feed*') || url_is('posts*')) ? 'border border-brand-200 bg-brand-50 text-brand-700 font-bold' : 'hover:text-brand-700 hover:bg-brand-50/60' ?>">
+                           class="px-2.5 lg:px-3.5 py-2 rounded-full transition flex items-center gap-1.5 min-h-[40px] shrink-0 <?= (url_is('feed*') || url_is('posts*')) ? 'border border-brand-200 bg-brand-50 text-brand-700 font-bold' : 'hover:text-brand-700 hover:bg-brand-50/60' ?>">
                             <i class="fa-regular fa-newspaper text-xs" aria-hidden="true"></i>
                             <span>Feed</span>
                         </a>
                         <a href="<?= site_url('/bookmarks') ?>"
                            <?= url_is('bookmarks*') ? 'aria-current="page"' : '' ?>
-                           class="px-3.5 py-2 rounded-full transition flex items-center gap-1.5 min-h-[40px] <?= url_is('bookmarks*') ? 'border border-brand-200 bg-brand-50 text-brand-700 font-bold' : 'hover:text-brand-700 hover:bg-brand-50/60' ?>">
+                           class="px-2.5 lg:px-3.5 py-2 rounded-full transition flex items-center gap-1.5 min-h-[40px] shrink-0 <?= url_is('bookmarks*') ? 'border border-brand-200 bg-brand-50 text-brand-700 font-bold' : 'hover:text-brand-700 hover:bg-brand-50/60' ?>">
                             <i class="fa-regular fa-bookmark text-xs" aria-hidden="true"></i>
                             <span>Tersimpan</span>
                         </a>
@@ -112,7 +112,7 @@
                             $userProfile = model('App\Models\ProfileModel')->getByUserId(auth()->id());
                         ?>
 
-                        <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-brand-50 border border-brand-200 rounded-full text-xs font-bold text-brand-700 tabular-nums" title="Sisa kuota generate AI hari ini">
+                        <div class="hidden xl:flex items-center gap-1.5 px-3 py-1.5 bg-brand-50 border border-brand-200 rounded-full text-xs font-bold text-brand-700 tabular-nums" title="Sisa kuota generate AI hari ini">
                             <i class="fa-solid fa-bolt text-brand-600 text-[11px]" aria-hidden="true"></i>
                             <span><?= $quota['remaining'] ?>/<?= $quota['quota_limit'] ?> generate</span>
                         </div>
@@ -200,7 +200,7 @@
                             </div>
                         </div>
                     <?php else: ?>
-                        <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-brand-50 border border-brand-200 rounded-full text-xs font-semibold text-brand-700 tabular-nums">
+                        <div class="hidden xl:flex items-center gap-1.5 px-3 py-1.5 bg-brand-50 border border-brand-200 rounded-full text-xs font-semibold text-brand-700 tabular-nums">
                             <i class="fa-solid fa-bolt text-brand-600 text-xs" aria-hidden="true"></i>
                             <span>5/5 generate</span>
                         </div>
