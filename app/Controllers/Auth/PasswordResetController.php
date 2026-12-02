@@ -3,27 +3,24 @@
 namespace App\Controllers\Auth;
 
 use App\Controllers\BaseController;
+use App\Services\PasswordResetService;
 use CodeIgniter\HTTP\RedirectResponse;
-use CodeIgniter\I18n\Time;
-use CodeIgniter\Shield\Authentication\Authenticators\Session;
-use CodeIgniter\Shield\Authentication\Passwords;
-use CodeIgniter\Shield\Entities\User;
-use CodeIgniter\Shield\Models\UserIdentityModel;
-use CodeIgniter\Shield\Models\UserModel;
+use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Shield\Validation\ValidationRules;
 
 class PasswordResetController extends BaseController
 {
-    use AuthDeliveryTrait;
+    protected PasswordResetService $resetService;
 
-    public const ID_TYPE_PASSWORD_RESET = 'password_reset';
-    public const RESET_CODE_TTL_MINUTES = 15;
-    public const MAX_VERIFY_ATTEMPTS    = 5;
+    public function __construct()
+    {
+        $this->resetService = new PasswordResetService();
+    }
 
     /**
-     * Display the Forgot Password email request form.
+     * Display the Forgot Password email submission form.
      *
-     * @return RedirectResponse|string
+     * @return RedirectResponse|ResponseInterface
      */
     public function showForgotForm()
     {
@@ -31,18 +28,23 @@ class PasswordResetController extends BaseController
             return redirect()->to(config('Auth')->loginRedirect());
         }
 
-        return view('auth/forgot_password');
+        $this->applySecurityHeaders();
+
+        return $this->response->setBody(view('auth/forgot_password'));
     }
 
     /**
-     * Handle Forgot Password submission: generate and email a 6-digit reset code,
-     * or redirect registered Gmail accounts to Google OAuth when SMTP is unconfigured.
+     * Handle Forgot Password request with rate limiting, CSPRNG token generation, and generic response.
+     *
+     * @return RedirectResponse|ResponseInterface
      */
-    public function sendResetCode(): RedirectResponse
+    public function sendResetLink()
     {
         if (auth()->loggedIn()) {
             return redirect()->to(config('Auth')->loginRedirect());
         }
+
+        $this->applySecurityHeaders();
 
         $rules = [
             'email' => config('Auth')->emailValidationRules,
@@ -54,226 +56,129 @@ class PasswordResetController extends BaseController
                 ->with('errors', $this->validator->getErrors());
         }
 
-        $email = strtolower(trim((string) $this->request->getPost('email')));
-        $users = model(UserModel::class);
-        $user  = $users->findByCredentials(['email' => $email]);
+        $email     = strtolower(trim((string) $this->request->getPost('email')));
+        $ipAddress = $this->request->getIPAddress();
 
-        if ($user === null) {
-            return redirect()->route('forgot-password')
-                ->withInput()
-                ->with('error', lang('Auth.invalidEmail', [$email]));
+        if (! $this->resetService->allowResetRequest($email, $ipAddress)) {
+            return $this->response
+                ->setStatusCode(429)
+                ->setBody(view('auth/forgot_password', [
+                    'rateLimitError' => lang('Auth.passwordResetRateLimited'),
+                ]));
         }
 
-        if (! $this->isEmailDeliveryConfigured()) {
-            if ($this->canConnectWithGoogle($email)) {
-                return redirect()->to($this->googleLoginHintUrl($email));
-            }
+        $this->resetService->requestReset($email, $ipAddress);
 
-            return redirect()->route('forgot-password')
-                ->withInput()
-                ->with('error', lang('Auth.unableSendEmailToUser', [$email]));
-        }
-
-        $code          = $this->generateResetCode();
-        $identityModel = model(UserIdentityModel::class);
-
-        $identityModel->deleteIdentitiesByType($user, self::ID_TYPE_PASSWORD_RESET);
-        $identityModel->insert([
-            'user_id' => $user->id,
-            'type'    => self::ID_TYPE_PASSWORD_RESET,
-            'name'    => $email,
-            'secret'  => $this->hashResetCode($email, $code),
-            'secret2' => '0',
-            'expires' => Time::now()->addMinutes(self::RESET_CODE_TTL_MINUTES)->toDateTimeString(),
-        ]);
-
-        if (! $this->dispatchResetCodeEmail($user, $email, $code)) {
-            $identityModel->deleteIdentitiesByType($user, self::ID_TYPE_PASSWORD_RESET);
-
-            return redirect()->route('forgot-password')
-                ->withInput()
-                ->with('error', lang('Auth.unableSendEmailToUser', [$email]));
-        }
-
-        return redirect()->to(site_url('/reset-password') . '?email=' . urlencode($email))
-            ->with('message', lang('Auth.passwordResetCodeSent', [$email]));
+        // Always return an identical message whether the email exists or not to prevent enumeration
+        return redirect()->route('forgot-password')
+            ->with('message', lang('Auth.passwordResetGenericSent'));
     }
 
     /**
-     * Display the Reset Password form (email, 6-digit code, new password).
+     * Display the Reset Password form validated against a single-use query token.
+     * Sets Referrer-Policy: no-referrer so the token never leaks via Referer headers.
      *
-     * @return RedirectResponse|string
+     * @return RedirectResponse|ResponseInterface
      */
     public function showResetForm()
     {
-        if (auth()->loggedIn()) {
-            return redirect()->to(config('Auth')->loginRedirect());
+        $this->applySecurityHeaders();
+
+        $rawToken = trim((string) ($this->request->getGet('token') ?? ''));
+        $check    = $this->resetService->verifyResetToken($rawToken);
+
+        if (! $check['valid']) {
+            return $this->response
+                ->setStatusCode(400)
+                ->setBody(view('auth/reset_password', [
+                    'token'      => '',
+                    'tokenValid' => false,
+                    'tokenError' => $check['reason'] ?? lang('Auth.resetTokenInvalid'),
+                ]));
         }
 
-        $email = strtolower(trim((string) ($this->request->getGet('email') ?? old('email', ''))));
-        $code  = trim((string) ($this->request->getGet('code') ?? old('code', '')));
-
-        return view('auth/reset_password', [
-            'prefillEmail' => $email,
-            'prefillCode'  => $code,
-        ]);
+        return $this->response->setBody(view('auth/reset_password', [
+            'token'      => $rawToken,
+            'tokenValid' => true,
+            'tokenError' => null,
+        ]));
     }
 
     /**
-     * Verify the reset code, update the user's password, and redirect to login.
+     * Verify token, enforce password strength and non-reuse rules, update hash,
+     * terminate all older sessions, and send a confirmation notification email.
+     *
+     * @return RedirectResponse|ResponseInterface
      */
-    public function resetPassword(): RedirectResponse
+    public function resetPassword()
     {
-        if (auth()->loggedIn()) {
-            return redirect()->to(config('Auth')->loginRedirect());
+        $this->applySecurityHeaders();
+
+        $rawToken = trim((string) ($this->request->getPost('token') ?? ''));
+        $check    = $this->resetService->verifyResetToken($rawToken);
+
+        if (! $check['valid']) {
+            return $this->response
+                ->setStatusCode(400)
+                ->setBody(view('auth/reset_password', [
+                    'token'      => '',
+                    'tokenValid' => false,
+                    'tokenError' => $check['reason'] ?? lang('Auth.resetTokenInvalid'),
+                ]));
         }
 
         $validationRules = new ValidationRules();
-        $rules           = [
-            'email' => config('Auth')->emailValidationRules,
-            'code'  => [
-                'label'  => 'Auth.resetCode',
-                'rules'  => 'required|regex_match[/^\d{6}$/]',
-                'errors' => [
-                    'regex_match' => lang('Auth.passwordResetCodeFormat'),
-                ],
-            ],
-            'password'         => $validationRules->getPasswordRules(),
+        $passwordRules   = $validationRules->getPasswordRules();
+        $passwordRules['rules'][] = 'min_length[' . PasswordResetService::PASSWORD_MIN_LENGTH . ']';
+
+        $rules = [
+            'password'         => $passwordRules,
             'password_confirm' => $validationRules->getPasswordConfirmRules(),
         ];
 
-        $postData         = $this->request->getPost();
-        $postData['code'] = preg_replace('/\s+/', '', (string) ($postData['code'] ?? ''));
-
+        $postData = $this->request->getPost();
         if (! $this->validateData($postData, $rules, [], config('Auth')->DBGroup)) {
-            return redirect()->to(site_url('/reset-password') . '?email=' . urlencode(strtolower(trim((string) ($postData['email'] ?? '')))))
-                ->withInput()
-                ->with('errors', $this->validator->getErrors());
+            return $this->response
+                ->setStatusCode(422)
+                ->setBody(view('auth/reset_password', [
+                    'token'      => $rawToken,
+                    'tokenValid' => true,
+                    'tokenError' => null,
+                    'formErrors' => $this->validator->getErrors(),
+                ]));
         }
 
-        $email       = strtolower(trim((string) $postData['email']));
-        $code        = (string) $postData['code'];
-        $newPassword = (string) $postData['password'];
-        $redirectUrl = site_url('/reset-password') . '?email=' . urlencode($email);
+        $newPassword = (string) ($postData['password'] ?? '');
+        $result      = $this->resetService->completeReset($rawToken, $newPassword, $this->request->getIPAddress());
 
-        $users = model(UserModel::class);
-        $user  = $users->findByCredentials(['email' => $email]);
-
-        if ($user === null) {
-            return redirect()->to($redirectUrl)
-                ->withInput()
-                ->with('error', lang('Auth.passwordResetInvalidCode'));
+        if (! $result['success']) {
+            return $this->response
+                ->setStatusCode(422)
+                ->setBody(view('auth/reset_password', [
+                    'token'      => $rawToken,
+                    'tokenValid' => true,
+                    'tokenError' => null,
+                    'formError'  => $result['error'],
+                ]));
         }
 
-        /** @var Passwords $passwords */
-        $passwords     = service('passwords');
-        $strengthCheck = $passwords->check($newPassword, $user);
-        if (! $strengthCheck->isOK()) {
-            return redirect()->to($redirectUrl)
-                ->withInput()
-                ->with('error', $strengthCheck->reason());
+        // Rotate browser session ID after password reset and redirect to login
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session()->regenerate(true);
         }
-
-        $identityModel = model(UserIdentityModel::class);
-        $resetIdentity = $identityModel->getIdentityByType($user, self::ID_TYPE_PASSWORD_RESET);
-
-        if ($resetIdentity === null) {
-            return redirect()->to($redirectUrl)
-                ->withInput()
-                ->with('error', lang('Auth.passwordResetInvalidCode'));
-        }
-
-        if ($resetIdentity->expires !== null && Time::now()->isAfter($resetIdentity->expires)) {
-            $identityModel->delete($resetIdentity->id);
-
-            return redirect()->route('forgot-password')
-                ->withInput()
-                ->with('error', lang('Auth.passwordResetCodeExpired'));
-        }
-
-        $expectedHash = $this->hashResetCode($email, $code);
-        if (! hash_equals((string) $resetIdentity->secret, $expectedHash)) {
-            $attempts = ((int) $resetIdentity->secret2) + 1;
-            if ($attempts >= self::MAX_VERIFY_ATTEMPTS) {
-                $identityModel->delete($resetIdentity->id);
-
-                return redirect()->route('forgot-password')
-                    ->withInput()
-                    ->with('error', lang('Auth.passwordResetTooManyAttempts'));
-            }
-
-            $identityModel->update($resetIdentity->id, ['secret2' => (string) $attempts]);
-
-            return redirect()->to($redirectUrl)
-                ->withInput()
-                ->with('error', lang('Auth.passwordResetInvalidCode'));
-        }
-
-        // Update or create the user's email_password identity with the newly hashed password.
-        $passwordHash  = $passwords->hash($newPassword);
-        $emailIdentity = $identityModel->getIdentityByType($user, Session::ID_TYPE_EMAIL_PASSWORD);
-
-        if ($emailIdentity !== null) {
-            $identityModel->update($emailIdentity->id, [
-                'secret2'     => $passwordHash,
-                'force_reset' => 0,
-            ]);
-        } else {
-            $identityModel->insert([
-                'user_id' => $user->id,
-                'type'    => Session::ID_TYPE_EMAIL_PASSWORD,
-                'secret'  => $email,
-                'secret2' => $passwordHash,
-            ]);
-        }
-
-        // Consume all reset codes for this user so the code cannot be reused.
-        $identityModel->deleteIdentitiesByType($user, self::ID_TYPE_PASSWORD_RESET);
 
         return redirect()->route('login')
             ->with('message', lang('Auth.passwordResetSuccess'));
     }
 
     /**
-     * Send the 6-digit password reset code email.
+     * Prevent token leakage via Referer header and disallow browser/proxy caching of reset pages.
      */
-    protected function dispatchResetCodeEmail(User $user, string $email, string $code): bool
+    protected function applySecurityHeaders(): void
     {
-        helper('email');
-
-        $mailer = emailer(['mailType' => 'html'])
-            ->setFrom(
-                setting('Email.fromEmail') ?: 'noreply@kelana.up.railway.app',
-                setting('Email.fromName') ?: 'KELANA',
-            );
-
-        $mailer->setTo($email);
-        $mailer->setSubject(lang('Auth.passwordResetSubject'));
-        $mailer->setMessage(view('auth/reset_password_email', [
-            'user'           => $user,
-            'email'          => $email,
-            'code'           => $code,
-            'expiresMinutes' => self::RESET_CODE_TTL_MINUTES,
-            'resetUrl'       => site_url('/reset-password') . '?email=' . urlencode($email) . '&code=' . urlencode($code),
-        ], ['debug' => false]));
-
-        $sent = $mailer->send(false);
-        if (! $sent) {
-            log_message('error', $mailer->printDebugger(['headers']));
-        }
-
-        $mailer->clear();
-
-        return (bool) $sent;
-    }
-
-    protected function generateResetCode(): string
-    {
-        return str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-    }
-
-    protected function hashResetCode(string $email, string $code): string
-    {
-        return hash('sha256', strtolower(trim($email)) . '|' . trim($code));
+        $this->response
+            ->setHeader('Referrer-Policy', 'no-referrer')
+            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->setHeader('Pragma', 'no-cache');
     }
 }

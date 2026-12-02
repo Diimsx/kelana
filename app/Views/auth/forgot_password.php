@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
     <title>Lupa Password - KELANA</title>
     <?= $this->include('partials/head_theme') ?>
 </head>
@@ -24,7 +25,7 @@
                 </div>
                 <h1 class="font-display text-2xl font-extrabold text-ink">Lupa Password?</h1>
                 <p class="text-xs text-ink-soft mt-1.5 leading-relaxed">
-                    Masukkan alamat email yang terdaftar untuk menerima kode verifikasi reset password Anda.
+                    Masukkan alamat email akun Anda. Jika terdaftar, kami akan mengirimkan tautan sementara untuk mengatur ulang password.
                 </p>
             </div>
 
@@ -35,10 +36,11 @@
             </div>
             <?php endif; ?>
 
-            <?php if (session('error')): ?>
+            <?php $activeError = $rateLimitError ?? session('error'); ?>
+            <?php if (! empty($activeError)): ?>
             <div role="alert" class="mb-5 bg-danger-50 border border-red-200 text-danger-500 rounded-field px-4 py-3 text-xs flex items-start gap-2">
                 <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
-                <span><?= esc(session('error')) ?></span>
+                <span><?= esc($activeError) ?></span>
             </div>
             <?php endif; ?>
 
@@ -57,7 +59,7 @@
                 <?= csrf_field() ?>
 
                 <div>
-                    <label for="email" class="block text-xs font-bold text-ink mb-1.5">Alamat Email Terdaftar</label>
+                    <label for="email" class="block text-xs font-bold text-ink mb-1.5">Alamat Email</label>
                     <div class="relative">
                         <span class="absolute left-4 top-1/2 -translate-y-1/2 text-ink-faint pointer-events-none">
                             <i class="fa-solid fa-envelope text-sm" aria-hidden="true"></i>
@@ -75,19 +77,13 @@
                         class="w-full min-h-[46px] py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-full shadow-lift
                                transition-all duration-150 flex items-center justify-center gap-2 text-xs">
                     <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
-                    <span>Kirim Kode Reset Password</span>
+                    <span>Kirim Tautan Reset Password</span>
                 </button>
             </form>
 
-            <div class="mt-4 text-center">
-                <a href="<?= url_to('reset-password') ?>" class="inline-block py-2 text-xs font-semibold text-ink-soft hover:text-brand-700 hover:underline transition">
-                    Sudah punya kode reset? Masukkan di sini
-                </a>
-            </div>
-
-            <div class="my-4 flex items-center gap-3">
+            <div class="my-5 flex items-center gap-3">
                 <div class="flex-1 h-px bg-line"></div>
-                <span class="text-xs text-ink-faint font-semibold uppercase tracking-wide">atau masuk instan</span>
+                <span class="text-xs text-ink-faint font-semibold uppercase tracking-wide">atau masuk dengan</span>
                 <div class="flex-1 h-px bg-line"></div>
             </div>
 

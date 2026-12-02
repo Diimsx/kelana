@@ -56,6 +56,14 @@ Events::on('pre_system', static function (): void {
     }
 });
 
+Events::on('login', static function ($user): void {
+    session()->set('auth_login_ts', time());
+});
+
+Events::on('magicLogin', static function (): void {
+    session()->set('auth_login_ts', time());
+});
+
 Events::on('register', static function ($user): void {
     $db = \Config\Database::connect();
     $profile = $db->table('profiles')->where('user_id', $user->id)->get()->getRow();

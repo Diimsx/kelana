@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Controllers\Auth\PasswordResetController;
+use App\Models\PasswordResetModel;
 use App\Models\ProfileModel;
 use App\Models\SanctionModel;
+use CodeIgniter\Events\Events;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Entities\User;
+use CodeIgniter\Shield\Models\RememberModel;
 use CodeIgniter\Shield\Models\UserIdentityModel;
 use CodeIgniter\Shield\Models\UserModel;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
@@ -176,51 +178,56 @@ class AuthTest extends CIUnitTestCase
         $forgotRes = $this->get('/forgot-password');
         $forgotRes->assertStatus(200);
         $forgotRes->assertSee('Lupa Password?');
-        $forgotRes->assertSee('Kirim Kode Reset Password');
+        $forgotRes->assertSee('Kirim Tautan Reset Password');
         $forgotRes->assertSee('Lanjutkan dengan Google');
-        $forgotRes->assertDontSee('sistem akan langsung mengarahkan');
+        $forgotRes->assertHeader('Referrer-Policy', 'no-referrer');
     }
 
-    public function testForgotPasswordRedirectsRegisteredGmailToGoogleOauthWhenSmtpUnconfigured()
+    public function testForgotPasswordReturnsIdenticalGenericResponseForRegisteredAndUnregisteredEmail()
     {
         auth()->logout();
+        Services::throttler()->remove('pw_reset_ip_' . sha1('0.0.0.0'));
 
+        // Unregistered email
+        $this->get('/forgot-password');
+        $unregRes = $this->post('/forgot-password', [
+            'email'        => 'tidak_terdaftar_' . time() . '@kelana.test',
+            csrf_token()   => csrf_hash(),
+        ]);
+        $unregRes->assertStatus(302);
+        $unregRes->assertSessionHas('message');
+        $unregMessage = (string) session('message');
+
+        // Registered email
         $users = model(UserModel::class);
-        $gmail = 'kelana_pwreset_' . time() . '@gmail.com';
-        $tempUser = new User([
-            'username' => 'kelana_pwreset_' . time(),
+        $gmail = 'kelana_generic_' . time() . '@gmail.com';
+        $user  = new User([
+            'username' => 'kelana_generic_' . time(),
             'email'    => $gmail,
             'password' => 'KelanaPass99!',
         ]);
-        $users->save($tempUser);
+        $users->save($user);
         $created = $users->findById($users->getInsertID());
         $created->activate();
 
         try {
-            $postRes = $this->post('/forgot-password', ['email' => $gmail]);
-            $postRes->assertStatus(302);
-
-            $location = $postRes->getRedirectUrl();
-            $this->assertStringContainsString('/auth/google', $location);
-            $this->assertStringContainsString('login_hint=' . urlencode($gmail), $location);
+            $this->get('/forgot-password');
+            $regRes = $this->post('/forgot-password', [
+                'email'      => $gmail,
+                csrf_token() => csrf_hash(),
+            ]);
+            $regRes->assertStatus(302);
+            $regRes->assertSessionHas('message');
+            $this->assertSame($unregMessage, (string) session('message'));
         } finally {
             $users->delete($created->id, true);
         }
     }
 
-    public function testForgotPasswordShowsSmtpErrorForNonGmailWhenSmtpUnconfigured()
+    public function testPasswordResetEndToEndEnforcesSecurityHeadersInvalidatesOldSessionsAndSendsNotification()
     {
         auth()->logout();
-
-        $postRes = $this->post('/forgot-password', ['email' => 'dimas@kelana.test']);
-        $postRes->assertStatus(302);
-        $postRes->assertSessionHas('error');
-        $this->assertStringContainsString('SMTP', (string) session('error'));
-    }
-
-    public function testPasswordResetEndToEndSendsCodeResetsPasswordAndLogsInWithNewPassword()
-    {
-        auth()->logout();
+        Services::throttler()->remove('pw_reset_ip_' . sha1('0.0.0.0'));
 
         $users      = model(UserModel::class);
         $uniqueName = 'pwreset_e2e_' . time();
@@ -234,6 +241,16 @@ class AuthTest extends CIUnitTestCase
         $user = $users->findById($users->getInsertID());
         $user->activate();
 
+        // Create an active remember-me token to verify invalidation upon password reset
+        $rememberModel = model(RememberModel::class);
+        $rememberModel->rememberUser($user, 'selector_' . time(), hash('sha256', 'validator'), Time::now()->addDays(7)->toDateTimeString());
+
+        $sentEmails = [];
+        $captureFn  = static function (array $archive) use (&$sentEmails): void {
+            $sentEmails[] = $archive;
+        };
+        Events::on('email', $captureFn);
+
         $settings = service('settings');
         $settings->set('Email.protocol', 'smtp');
         $settings->set('Email.SMTPHost', 'smtp.kelana.test');
@@ -243,57 +260,85 @@ class AuthTest extends CIUnitTestCase
         Services::injectMock('email', $mockEmail);
 
         try {
-            // 1. Request reset code
-            $sendRes = $this->post('/forgot-password', ['email' => $email]);
-            $sendRes->assertStatus(302);
-            $this->assertStringContainsString('/reset-password', $sendRes->getRedirectUrl());
-            $sendRes->assertSessionHas('message');
-
-            $archive = $mockEmail->archive;
-            $this->assertNotEmpty($archive['body'] ?? '');
-            $this->assertMatchesRegularExpression('/\b(\d{6})\b/', strip_tags((string) $archive['body']));
-            preg_match('/\b(\d{6})\b/', strip_tags((string) $archive['body']), $matches);
-            $code = $matches[1];
-
-            // 2. Wrong code is rejected and preserves old password
-            $wrongRes = $this->post('/reset-password', [
-                'email'            => $email,
-                'code'             => $code === '000000' ? '111111' : '000000',
-                'password'         => 'NewKelanaPass88!',
-                'password_confirm' => 'NewKelanaPass88!',
+            // 1. Request reset link
+            $this->get('/forgot-password');
+            $sendRes = $this->post('/forgot-password', [
+                'email'      => $email,
+                csrf_token() => csrf_hash(),
             ]);
-            $wrongRes->assertStatus(302);
-            $wrongRes->assertSessionHas('error');
+            $sendRes->assertRedirectTo(site_url('/forgot-password'));
+            $this->assertCount(1, $sentEmails);
 
-            // 3. Valid code updates password and redirects to login (not auto logged in)
+            // Extract 64-hex CSPRNG raw token from link
+            $resetEmailBody = (string) ($sentEmails[0]['body'] ?? '');
+            $this->assertMatchesRegularExpression('/reset-password\?token=([0-9a-f]{64})/i', $resetEmailBody);
+            preg_match('/reset-password\?token=([0-9a-f]{64})/i', $resetEmailBody, $matches);
+            $rawToken = $matches[1];
+
+            // Verify only SHA-256 hash is stored in password_resets, never raw token
+            $resetModel = new PasswordResetModel();
+            $storedRow  = $resetModel->findByTokenHash(hash('sha256', $rawToken));
+            $this->assertNotNull($storedRow);
+            $this->assertNotSame($rawToken, $storedRow['token_hash']);
+            $this->assertSame(hash('sha256', $rawToken), $storedRow['token_hash']);
+
+            // 2. GET reset page enforces Referrer-Policy: no-referrer & no-store headers
+            $formRes = $this->get('/reset-password?token=' . $rawToken);
+            $formRes->assertStatus(200);
+            $formRes->assertHeader('Referrer-Policy', 'no-referrer');
+            $this->assertStringContainsString('no-store', (string) $formRes->response()->getHeaderLine('Cache-Control'));
+
+            // 3. Reject reusing the old password
+            $samePassRes = $this->post('/reset-password', [
+                'token'            => $rawToken,
+                'password'         => 'OldKelanaPass99!',
+                'password_confirm' => 'OldKelanaPass99!',
+                csrf_token()       => csrf_hash(),
+            ]);
+            $samePassRes->assertStatus(422);
+            $samePassRes->assertSee('Password baru tidak boleh sama dengan password lama');
+
+            // 4. Reject password under minimum 10 chars
+            $shortPassRes = $this->post('/reset-password', [
+                'token'            => $rawToken,
+                'password'         => 'Abc123!@',
+                'password_confirm' => 'Abc123!@',
+                csrf_token()       => csrf_hash(),
+            ]);
+            $shortPassRes->assertStatus(422);
+
+            // 5. Valid reset succeeds, redirects to /login, consumes token, purges remember tokens, sends notification email
             $resetRes = $this->post('/reset-password', [
-                'email'            => $email,
-                'code'             => $code,
+                'token'            => $rawToken,
                 'password'         => 'NewKelanaPass88!',
                 'password_confirm' => 'NewKelanaPass88!',
+                csrf_token()       => csrf_hash(),
             ]);
             $resetRes->assertRedirectTo(site_url('/login'));
             $resetRes->assertSessionHas('message');
             $this->assertFalse(auth()->loggedIn());
+            $this->assertCount(2, $sentEmails);
+            $this->assertStringContainsString('Password Anda Berhasil Diubah', (string) ($sentEmails[1]['body'] ?? ''));
 
-            // 4. Reused code fails
+            // Old remember tokens removed
+            $this->assertEmpty($rememberModel->where('user_id', $user->id)->findAll());
+
+            // Token cannot be reused
             $reuseRes = $this->post('/reset-password', [
-                'email'            => $email,
-                'code'             => $code,
+                'token'            => $rawToken,
                 'password'         => 'AnotherPass77!',
                 'password_confirm' => 'AnotherPass77!',
+                csrf_token()       => csrf_hash(),
             ]);
-            $reuseRes->assertStatus(302);
-            $reuseRes->assertSessionHas('error');
+            $reuseRes->assertStatus(400);
+            $reuseRes->assertSee('sudah pernah digunakan');
 
-            // 5. User can log in using the new password (and not the old one)
-            $oldAttempt = auth()->attempt(['email' => $email, 'password' => 'OldKelanaPass99!']);
-            $this->assertFalse($oldAttempt->isOK());
-
-            $newAttempt = auth()->attempt(['email' => $email, 'password' => 'NewKelanaPass88!']);
-            $this->assertTrue($newAttempt->isOK());
+            // Old password fails, new password works
+            $this->assertFalse(auth()->attempt(['email' => $email, 'password' => 'OldKelanaPass99!'])->isOK());
+            $this->assertTrue(auth()->attempt(['email' => $email, 'password' => 'NewKelanaPass88!'])->isOK());
             auth()->logout();
         } finally {
+            Events::removeListener('email', $captureFn);
             $settings->forget('Email.protocol');
             $settings->forget('Email.SMTPHost');
             $settings->forget('Email.SMTPUser');
@@ -302,12 +347,13 @@ class AuthTest extends CIUnitTestCase
         }
     }
 
-    public function testExpiredResetCodeIsRejected()
+    public function testOldResetTokenInvalidatedOnNewRequestAndExpiredTokenRejected()
     {
         auth()->logout();
+        Services::throttler()->remove('pw_reset_ip_' . sha1('0.0.0.0'));
 
         $users      = model(UserModel::class);
-        $uniqueName = 'pwreset_exp_' . time();
+        $uniqueName = 'pwreset_rot_' . time();
         $email      = "{$uniqueName}@kelana.test";
         $tempUser   = new User([
             'username' => $uniqueName,
@@ -318,28 +364,105 @@ class AuthTest extends CIUnitTestCase
         $user = $users->findById($users->getInsertID());
         $user->activate();
 
-        $identityModel = model(UserIdentityModel::class);
-        $code          = '654321';
-        $identityModel->insert([
-            'user_id' => $user->id,
-            'type'    => PasswordResetController::ID_TYPE_PASSWORD_RESET,
-            'name'    => $email,
-            'secret'  => hash('sha256', $email . '|' . $code),
-            'secret2' => '0',
-            'expires' => Time::now()->subMinutes(1)->toDateTimeString(),
-        ]);
+        $resetModel   = new PasswordResetModel();
+        $firstToken   = bin2hex(random_bytes(32));
+        $expiredToken = bin2hex(random_bytes(32));
 
         try {
-            $res = $this->post('/reset-password', [
-                'email'            => $email,
-                'code'             => $code,
-                'password'         => 'UpdatedPass88!',
-                'password_confirm' => 'UpdatedPass88!',
-            ]);
+            // Seed expired token & verify rejection
+            $resetModel->createResetRecord(
+                (int) $user->id,
+                $email,
+                hash('sha256', $expiredToken),
+                Time::now()->subMinutes(1)->toDateTimeString(),
+                '127.0.0.1',
+            );
 
-            $res->assertRedirectTo(site_url('/forgot-password'));
-            $res->assertSessionHas('error');
-            $this->assertStringContainsString('kedaluwarsa', (string) session('error'));
+            $expRes = $this->get('/reset-password?token=' . $expiredToken);
+            $expRes->assertStatus(400);
+            $expRes->assertSee('kedaluwarsa');
+
+            // Create valid first token, then request another reset -> first token must become invalidated
+            $resetModel->createResetRecord(
+                (int) $user->id,
+                $email,
+                hash('sha256', $firstToken),
+                Time::now()->addMinutes(30)->toDateTimeString(),
+                '127.0.0.1',
+            );
+
+            $this->get('/forgot-password');
+            $this->post('/forgot-password', [
+                'email'      => $email,
+                csrf_token() => csrf_hash(),
+            ])->assertStatus(302);
+
+            $oldCheckRes = $this->get('/reset-password?token=' . $firstToken);
+            $oldCheckRes->assertStatus(400);
+            $oldCheckRes->assertSee('sudah pernah digunakan');
+        } finally {
+            $users->delete($user->id, true);
+        }
+    }
+
+    public function testForgotPasswordRateLimitsFiveRequestsPerHour()
+    {
+        auth()->logout();
+        $testEmail = 'ratelimit_' . time() . '@kelana.test';
+        Services::throttler()->remove('pw_reset_ip_' . sha1('0.0.0.0'));
+        Services::throttler()->remove('pw_reset_email_' . hash('sha256', $testEmail));
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->get('/forgot-password');
+            $res = $this->post('/forgot-password', [
+                'email'      => $testEmail,
+                csrf_token() => csrf_hash(),
+            ]);
+            $res->assertStatus(302);
+        }
+
+        // 6th request within 1 hour must be rejected with HTTP 429
+        $this->get('/forgot-password');
+        $blocked = $this->post('/forgot-password', [
+            'email'      => $testEmail,
+            csrf_token() => csrf_hash(),
+        ]);
+        $blocked->assertStatus(429);
+        $blocked->assertSee('Terlalu banyak permintaan');
+
+        Services::throttler()->remove('pw_reset_ip_' . sha1('0.0.0.0'));
+        Services::throttler()->remove('pw_reset_email_' . hash('sha256', $testEmail));
+    }
+
+    public function testOlderActiveSessionIsInvalidatedAfterPasswordReset()
+    {
+        auth()->logout();
+
+        $users      = model(UserModel::class);
+        $uniqueName = 'pwreset_sess_' . time();
+        $email      = "{$uniqueName}@kelana.test";
+        $tempUser   = new User([
+            'username' => $uniqueName,
+            'email'    => $email,
+            'password' => 'OldSessionPass99!',
+        ]);
+        $users->save($tempUser);
+        $user = $users->findById($users->getInsertID());
+        $user->activate();
+
+        try {
+            // Simulate an older active session from before password reset
+            $this->actingAs($user);
+            session()->set('auth_login_ts', time() - 60);
+
+            \Config\Database::connect(config('Auth')->DBGroup)
+                ->table(config('Auth')->tables['users'])
+                ->where('id', $user->id)
+                ->update(['password_changed_at' => Time::now()->toDateTimeString()]);
+
+            $res = $this->get('/dashboard');
+            $res->assertRedirectTo(site_url('/login'));
+            $this->assertFalse(auth()->loggedIn());
         } finally {
             $users->delete($user->id, true);
         }

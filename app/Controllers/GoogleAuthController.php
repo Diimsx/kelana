@@ -186,6 +186,7 @@ class GoogleAuthController extends BaseController
 
         // 7. Log in user via Shield
         auth()->login($user);
+        session()->set('auth_login_ts', time());
 
         $displayName = $googleName ?: ($user->username ?? 'Traveler');
         return redirect()->to('/dashboard')->with('message', 'Selamat datang di Kelana, ' . esc($displayName) . '!');

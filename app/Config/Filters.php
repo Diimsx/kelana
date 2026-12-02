@@ -42,6 +42,7 @@ class Filters extends BaseFilters
         'permission'           => \CodeIgniter\Shield\Filters\PermissionFilter::class,
         'force-password-reset' => \CodeIgniter\Shield\Filters\ForcePasswordResetFilter::class,
         'sanction'             => \App\Filters\SanctionFilter::class,
+        'session-revocation'   => \App\Filters\SessionInvalidationFilter::class,
     ];
 
     /**
@@ -80,6 +81,7 @@ class Filters extends BaseFilters
      */
     public array $globals = [
         'before' => [
+            'session-revocation',
             // 'honeypot',
             // 'csrf',
             // 'invalidchars',
