@@ -13,6 +13,7 @@ M1 (planner inti), M1.5 (Gemini API & revisi LLM), M2 (sosial tipis), M2b (Story
 | M2 | Sosial: profil, feed, post, like, komentar, copy trip 0-kuota, follow, blokir, notifikasi | Selesai |
 | M2b | Story 24 jam (upload, expired, modal viewer, clean CLI) dan Direct Message (mutual follow, rate limit, HTMX poll) | Selesai |
 | M3 | Moderasi, sanksi L1-L2, ban L3, eskalasi, banding, audit log read-only, kelola user & role | Selesai |
+| Reset Password | Alur Lupa/Reset Password (token 32-byte SHA-256, TTL 30m, rate limit 5/jam, invalidasi sesi lama, email notifikasi) | Selesai |
 | Penutup | Pengerasan error page, pembaruan 8 diagram UML Mermaid, paper/laporan, skrip demo UAS | Selesai |
 
 Aturan yang tetap berlaku dari M1: 100% gratis, tidak ada kunci atau layanan berbayar, tidak ada klaim "selesai" tanpa keluaran tes atau checklist, dan titik potong keras di setiap milestone.
@@ -254,3 +255,9 @@ Hal-hal berikut perlu dikonfirmasi sebelum spec M1.5 dan M2 ditulis:
 4. Panel admin: Status Ollama menjadi Status Gemini.
 5. Revisi lewat LLM dipindahkan dari "di luar M1" ke M1.5.
 6. Klaim "demo offline penuh" diubah menjadi "demo offline dengan mock".
+
+## 12. Modul Tambahan: Reset Password & Keamanan Sesi
+
+- **Alur**: `GET/POST /forgot-password` mengirim tautan reset sekali pakai (`?token=...`, berlaku 30 menit) melalui email -> `GET/POST /reset-password` memverifikasi hash SHA-256 secara constant-time (`hash_equals`), memvalidasi password baru (minimal 10 karakter, tidak sama dengan password lama, validasi Shield), menyimpan hash bcrypt/argon2, mencabut token remember-me/API & sesi aktif lama (`SessionInvalidationFilter` + `users.password_changed_at`), dan mengirim email notifikasi perubahan password.
+- **Kontrol Keamanan**: respons generik waktu-konstan agar tidak membocorkan email terdaftar, rate limit 5 permintaan/jam per email & IP, CSRF pada POST, header `Referrer-Policy: no-referrer` & `Cache-Control: no-store`, dan nol pencatatan token/password di log.
+- **Verifikasi**: terintegrasi dalam `tests/feature/AuthTest.php` (`76 tests, 395 assertions`).

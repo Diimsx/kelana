@@ -122,6 +122,7 @@ writable/uploads/            # avatar, foto post, media story (di luar Git)
 | `group` | `auth_groups_users` (Shield) |
 | `name` | `profiles.display_name` (tambahan, karena tabel `users` milik Shield) |
 | `status` suspend/ban | Dihitung dari `sanctions` aktif (`end_at` masih berlaku, atau ban tanpa `end_at`) |
+| `password_changed_at` | Kolom `users.password_changed_at` untuk mencabut seluruh sesi lama saat reset password |
 
 - Group: `user`, `moderator`, `superadmin`. Guest tidak butuh group.
 - Konfigurasi `AuthGroups`: group dan permission (misal `reports.handle`, `users.ban`, `settings.manage`).
@@ -167,6 +168,7 @@ Aturan umum: `id` dan foreign key bertipe `INT UNSIGNED` (cocok dengan tabel Shi
 | `sanctions` | id, user_id (FK), report_id (FK), type (enum warning/suspend/ban), days (tinyint), reason (text), issued_by (FK), end_at, created_at | Tingkat diturunkan dari `type` (warning=1, suspend=2, ban=3) |
 | `appeals` | id, user_id (FK), sanction_id (FK), reason (text), status (enum open/accepted/rejected), decision_note (text), decided_by (FK), created_at | Satu banding per sanksi |
 | `audit_logs` | id, actor_id (FK), action (100), target_type (50), target_id, note (text), created_at | Hanya tambah, tidak ada update atau hapus |
+| `password_resets` | id, user_id (FK CASCADE), email, token_hash (UNIQUE SHA-256), expires_at, used_at, requested_ip, created_at | Token 32-byte CSPRNG, berlaku 30 menit, sekali pakai |
 
 ### 5.4 Catatan penyesuaian terhadap diagram yang sudah dibuat
 
@@ -193,6 +195,7 @@ Kolom filter: `guest` berarti tanpa login, `session` berarti wajib login, `group
 |---|---|---|---|
 | GET | `/` | Home::index | guest |
 | GET/POST | `/register`, `/login` | Auth (Shield) | guest |
+| GET/POST | `/forgot-password`, `/reset-password` | `Auth\PasswordResetController` | guest + CSRF + throttle |
 | POST | `/logout` | Auth | session |
 | GET | `/dashboard` | DashboardController::index | session |
 | GET | `/planner` | PlannerController::index | session |
