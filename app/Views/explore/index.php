@@ -383,10 +383,11 @@
                         <!-- Card Footer Details -->
                         <div class="pt-3 border-t border-line/80 space-y-3">
                             <div class="flex items-center justify-between text-xs">
+                                <?php $destMinDaily = \Config\Destinations::getMinBudgetPerDay((string) $dest['name']) ?: (int) ($dest['avg_cost_per_day'] ?? 250000); ?>
                                 <div class="text-ink-soft">
-                                    <span class="text-[10px] text-ink-faint block">Estimasi Harian</span>
-                                    <span class="font-bold text-ink">Rp <?= number_format($dest['avg_cost_per_day'], 0, ',', '.') ?></span>
-                                    <span class="text-[10px] text-ink-faint">/hari</span>
+                                    <span class="text-[10px] text-ink-faint block">Minimal Budget</span>
+                                    <span class="font-bold text-ink tabular-nums">Rp <?= number_format($destMinDaily, 0, ',', '.') ?></span>
+                                    <span class="text-[10px] text-ink-faint">/org/hari</span>
                                 </div>
 
                                 <div class="text-right">

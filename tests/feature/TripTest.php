@@ -36,6 +36,8 @@ class TripTest extends CIUnitTestCase
         $res = $this->actingAs($userA)->get('/trips/new');
         $res->assertStatus(200);
         $res->assertSee('Rancang Liburan Impian');
+        $res->assertSee('Tentukan Anggaran Anda Dulu');
+        $res->assertSee('Rekomendasi Tempat Sesuai Budget');
         $res->assertSee('x-data="tripWizard()"');
         $res->assertDontSee('0 && diff <= 7');
     }
@@ -602,5 +604,215 @@ class TripTest extends CIUnitTestCase
         ]);
         $unBookmarkRes->assertStatus(302);
         $this->assertNull($bmModel->find($bm['id']));
+    }
+
+    public function testLodgingTransactionAndOverBudgetResolution()
+    {
+        auth()->logout();
+        $_SESSION = [];
+
+        $userModel = model(UserModel::class);
+        $user = $userModel->findByCredentials(['email' => 'dimas@kelana.test']);
+
+        $tripModel = new TripModel();
+        $versionModel = new TripVersionModel();
+        $itineraryModel = new \App\Models\ItineraryItemModel();
+        $spendingModel = new \App\Models\SpendingItemModel();
+        $bookingModel = new \App\Models\HotelBookingModel();
+        $worstCaseModel = new \App\Models\WorstCaseModel();
+
+        $tripId = $tripModel->insert([
+            'user_id'      => $user->id,
+            'destination'  => 'Yogyakarta',
+            'start_date'   => '2026-12-10',
+            'end_date'     => '2026-12-12', // 3 days, 2 nights
+            'budget'       => 2000000,
+            'currency'     => 'IDR',
+            'people_count' => 2,
+            'status'       => 'done',
+        ]);
+
+        $v1Id = $versionModel->insert([
+            'trip_id'    => $tripId,
+            'version_no' => 1,
+            'summary'    => 'Rencana awal Yogyakarta.',
+            'source'     => 'llm',
+            'model'      => 'mock',
+        ]);
+
+        $itineraryModel->insert([
+            'version_id'     => $v1Id,
+            'day'            => 1,
+            'time'           => '09:00',
+            'title'          => 'Kunjungan Prambanan',
+            'location'       => 'Prambanan, Sleman',
+            'category'       => 'attraction',
+            'estimated_cost' => 300000,
+            'sort_order'     => 0,
+        ]);
+        $itineraryModel->insert([
+            'version_id'     => $v1Id,
+            'day'            => 2,
+            'time'           => '15:00',
+            'title'          => 'Belanja Batik Malioboro',
+            'location'       => 'Jl. Malioboro, Yogyakarta',
+            'category'       => 'shopping',
+            'estimated_cost' => 300000,
+            'sort_order'     => 1,
+        ]);
+
+        // 1. Unconfirmed over-budget hotel (2 nights x 1.2M = 2.4M + 600k = 3M > 2M budget) must be guarded
+        $guardRes = $this->actingAs($user)->withSession()->post("/trips/{$tripId}/lodging/book", [
+            'hotel_name'      => 'Luxury Resort Malioboro',
+            'price_per_night' => 1200000,
+            'location'        => 'Malioboro, Yogyakarta',
+            'room_type'       => 'Suite',
+        ]);
+        $guardRes->assertStatus(302);
+        $this->assertNull($bookingModel->getActiveForTrip($tripId));
+
+        // 2. Confirmed over-budget lodging records transaction, updates spending & generates worst-case alert
+        $confirmRes = $this->withSession()->post("/trips/{$tripId}/lodging/book", [
+            'hotel_name'          => 'Luxury Resort Malioboro',
+            'price_per_night'     => 1200000,
+            'location'            => 'Malioboro, Yogyakarta',
+            'room_type'           => 'Suite',
+            'confirm_over_budget' => '1',
+        ]);
+        $confirmRes->assertStatus(302);
+        $this->assertStringContainsString("/trips/{$tripId}", (string) $confirmRes->getRedirectUrl(), 'Redirect: ' . (string) $confirmRes->getRedirectUrl() . ' Error: ' . json_encode(session('error')));
+
+        $activeBooking = $bookingModel->getActiveForTrip($tripId);
+        $this->assertNotNull($activeBooking);
+        $this->assertSame('Luxury Resort Malioboro', $activeBooking['hotel_name']);
+        $this->assertEquals(2400000, (int) $activeBooking['total_price']);
+        $this->assertSame(1, (int) $activeBooking['is_over_budget']);
+
+        $wcs = $worstCaseModel->getByVersion($v1Id);
+        $wcText = json_encode($wcs);
+        $this->assertStringContainsString('Penginapan', $wcText);
+
+        // Check show view displays over-budget alert & hotel transaction reference
+        $showRes = $this->get("/trips/{$tripId}");
+        $showRes->assertStatus(200);
+        $showRes->assertSee('Melebihi Budget');
+        $showRes->assertSee($activeBooking['booking_reference']);
+
+        // 3. Auto-resolve over-budget -> creates Version 2 strictly <= 2.000.000
+        $resolveRes = $this->withSession()->post("/trips/{$tripId}/budget/resolve", [
+            'mode' => 'auto_balance',
+        ]);
+        $resolveRes->assertStatus(302);
+
+        $v2 = $versionModel->getVersion($tripId, 2);
+        $this->assertNotNull($v2);
+
+        $v2Spending = $spendingModel->getByVersion($v2['id']);
+        $v2Total = array_sum(array_column($v2Spending, 'total_amount'));
+        $this->assertLessThanOrEqual(2000000, $v2Total);
+
+        // 4. Cancel lodging transaction
+        $cancelRes = $this->withSession()->post("/trips/{$tripId}/lodging/cancel");
+        $cancelRes->assertStatus(302);
+        $this->assertNull($bookingModel->getActiveForTrip($tripId));
+
+        // Cleanup
+        $tripModel->delete($tripId, true);
+    }
+
+    public function testDowngradeLodgingAndIncreaseBudgetModes()
+    {
+        auth()->logout();
+        $_SESSION = [];
+
+        $userModel = model(UserModel::class);
+        $user = $userModel->findByCredentials(['email' => 'dimas@kelana.test']);
+
+        $tripModel = new TripModel();
+        $versionModel = new TripVersionModel();
+        $itineraryModel = new \App\Models\ItineraryItemModel();
+        $bookingModel = new \App\Models\HotelBookingModel();
+
+        // Seed offline hotel cache for Yogyakarta so downgrade_lodging runs hermetically without RapidAPI HTTP latency
+        cache()->save('booking_hotels_' . md5('yogyakarta_2026-12-10_2026-12-12'), [
+            ['name' => 'Omah Pawiro Guesthouse', 'price_string' => 'Rp 210.000 / malam', 'price' => 210000, 'review_score' => 8.4, 'review_count' => 640, 'room_type' => 'Standard Queen', 'location' => 'Prawirotaman, Yogyakarta', 'image_url' => '/img/destinations/yogyakarta.jpg', 'link' => 'https://www.booking.com', 'is_live' => false],
+            ['name' => 'Eastparc Hotel Yogyakarta', 'price_string' => 'Rp 1.350.000 / malam', 'price' => 1350000, 'review_score' => 9.3, 'review_count' => 2100, 'room_type' => 'Deluxe Garden', 'location' => 'Depok, Sleman', 'image_url' => '/img/destinations/yogyakarta.jpg', 'link' => 'https://www.booking.com', 'is_live' => false],
+        ], 600);
+
+        $tripId = $tripModel->insert([
+            'user_id'      => $user->id,
+            'destination'  => 'Yogyakarta',
+            'start_date'   => '2026-12-10',
+            'end_date'     => '2026-12-12', // 3 days, 2 nights
+            'budget'       => 1000000,
+            'currency'     => 'IDR',
+            'people_count' => 2,
+            'status'       => 'done',
+        ]);
+
+        $v1Id = $versionModel->insert([
+            'trip_id'    => $tripId,
+            'version_no' => 1,
+            'summary'    => 'Rencana awal dengan hotel mahal.',
+            'source'     => 'llm',
+            'model'      => 'mock',
+        ]);
+
+        $itineraryModel->insert([
+            'version_id'     => $v1Id,
+            'day'            => 1,
+            'time'           => '09:00',
+            'title'          => 'Kuliner Jogja',
+            'location'       => 'Jl. Wijilan, Yogyakarta',
+            'category'       => 'food',
+            'estimated_cost' => 300000,
+            'sort_order'     => 0,
+        ]);
+        $itineraryModel->insert([
+            'version_id'     => $v1Id,
+            'day'            => 1,
+            'time'           => '20:00',
+            'title'          => 'Eastparc Hotel Yogyakarta',
+            'location'       => 'Sleman, Yogyakarta',
+            'category'       => 'lodging',
+            'estimated_cost' => 2700000,
+            'sort_order'     => 1,
+        ]);
+
+        // 1. Downgrade lodging picks cheapest (Omah Pawiro 210k x 2 nights = 420k + 300k food = 720k <= 1M budget)
+        $downRes = $this->actingAs($user)->withSession()->post("/trips/{$tripId}/budget/resolve", [
+            'mode' => 'downgrade_lodging',
+        ]);
+        $downRes->assertStatus(302);
+
+        $v2 = $versionModel->getVersion($tripId, 2);
+        $this->assertNotNull($v2);
+        $this->assertStringContainsString('Omah Pawiro Guesthouse', $v2['summary']);
+
+        $activeBooking = $bookingModel->getActiveForTrip($tripId);
+        $this->assertNotNull($activeBooking);
+        $this->assertSame('Omah Pawiro Guesthouse', $activeBooking['hotel_name']);
+        $this->assertSame(0, (int) $activeBooking['is_over_budget']);
+
+        // 2. Add pricey manual activity -> triggers over-budget -> resolve via increase_budget
+        $this->withSession()->post("/trips/{$tripId}/itinerary/add", [
+            'day'            => 2,
+            'time'           => '14:00',
+            'title'          => 'Private Batik Workshop VIP',
+            'location'       => 'Tirtodipuran, Yogyakarta',
+            'category'       => 'activity',
+            'estimated_cost' => 800000,
+        ])->assertStatus(302);
+
+        $incRes = $this->withSession()->post("/trips/{$tripId}/budget/resolve", [
+            'mode' => 'increase_budget',
+        ]);
+        $incRes->assertStatus(302);
+
+        $updatedTrip = $tripModel->find($tripId);
+        $this->assertGreaterThanOrEqual(1520000, (int) $updatedTrip['budget']);
+
+        // Cleanup
+        $tripModel->delete($tripId, true);
     }
 }

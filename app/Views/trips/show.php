@@ -37,7 +37,12 @@
 
     $budgetPercent = $budget > 0 ? min(100, round(($spendingTotal / $budget) * 100)) : 100;
     $remainingBudget = $budget - $spendingTotal;
-    $isOverBudget = $remainingBudget < 0;
+    $isOverBudget = $budget > 0 && $remainingBudget < 0;
+    $overBudgetAmount = $isOverBudget ? abs($remainingBudget) : 0;
+    $lodgingSpent = (float) (($spendingBreakdown['lodging'] ?? 0) + ($spendingBreakdown['penginapan'] ?? 0));
+    $canEdit = in_array($userRole ?? 'owner', ['owner', 'editor'], true);
+    $nightsCount = (int) ($lodgingNights ?? 1);
+    $safeLodgingBudget = (int) ($availableLodgingBudget ?? max(0, $budget - ($spendingTotal - $lodgingSpent)));
 
     // Prepare packing items & IDs for Smart Packing
     $packingGroups = [];
@@ -243,6 +248,45 @@
         </div>
         <span class="text-[10px] text-brand-600 font-bold uppercase tracking-wider hidden sm:inline">Kurasi AI Kelana</span>
     </div>
+
+    <?php if ($isOverBudget): ?>
+        <!-- Urgent Over-Budget Worst-Case Alert & Quick Mitigation Bar -->
+        <div class="p-5 rounded-card bg-danger-50 border border-danger-500/30 shadow-soft space-y-3">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-danger-500 text-white flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-extrabold text-base text-ink">
+                            Worst Case Aktif: Estimasi Pengeluaran Melebihi Budget!
+                        </h3>
+                        <p class="text-xs text-ink-soft mt-0.5 tabular-nums">
+                            Total estimasi <strong class="text-ink">Rp <?= number_format($spendingTotal, 0, ',', '.') ?></strong> melampaui anggaran Anda <strong class="text-ink">Rp <?= number_format($budget, 0, ',', '.') ?></strong> (Kelebihan <strong class="text-danger-500">Rp <?= number_format($overBudgetAmount, 0, ',', '.') ?></strong>).
+                        </p>
+                    </div>
+                </div>
+
+                <?php if ($canEdit): ?>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <form action="<?= site_url('/trips/' . $trip['id'] . '/budget/resolve') ?>" method="post">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="mode" value="auto_balance">
+                            <button type="submit"
+                                    class="min-h-[40px] px-4 py-2 rounded-full bg-danger-500 hover:bg-red-700 text-white text-xs font-bold transition shadow-sm flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span>Atasi Kelebihan Budget Otomatis</span>
+                            </button>
+                        </form>
+                        <button type="button" @click="tab = 'spending'"
+                                class="min-h-[40px] px-4 py-2 rounded-full bg-white border border-line hover:border-brand-400 text-ink text-xs font-bold transition cursor-pointer">
+                            Lihat Opsi Hemat Lainnya
+                        </button>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    <?php endif; ?>
 
     <!-- 5 TABS NAVIGATION (Itinerary, Peta & Navigasi, Worst Case, Packing, Spending) -->
     <div class="bg-surface rounded-2xl border border-line p-1.5 shadow-soft">
@@ -729,8 +773,46 @@
             <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Mitigasi Risiko & Cadangan</span>
                 <h3 class="font-display font-extrabold text-2xl text-ink mt-0.5">Worst Case Scenario</h3>
-                <p class="text-xs text-ink-soft">Rencana darurat yang disiapkan AI agar liburan Anda tetap menyenangkan saat menghadapi kendala tak terduga.</p>
+                <p class="text-xs text-ink-soft">Rencana darurat yang disiapkan AI agar liburan Anda tetap aman saat menghadapi cuaca buruk, kemacetan, maupun pembengkakan anggaran.</p>
             </div>
+
+            <?php if ($isOverBudget && $canEdit): ?>
+                <div class="p-5 rounded-2xl bg-danger-50 border border-danger-500/30 space-y-3">
+                    <div class="flex items-start justify-between gap-3 flex-wrap">
+                        <div>
+                            <span class="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-danger-500 text-white inline-flex items-center gap-1">
+                                <i class="fa-solid fa-wallet"></i>
+                                <span>Mitigasi Kelebihan Budget (+Rp <?= number_format($overBudgetAmount, 0, ',', '.') ?>)</span>
+                            </span>
+                            <h4 class="font-bold text-sm text-ink mt-2">Pengeluaran Anda Saat Ini Di Luar Budget</h4>
+                            <p class="text-xs text-ink-soft mt-0.5">Pilih langkah perbaikan instan di bawah untuk menormalkan kembali biaya perjalanan Anda:</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <form action="<?= site_url('/trips/' . $trip['id'] . '/budget/resolve') ?>" method="post">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="mode" value="auto_balance">
+                            <button type="submit" class="min-h-[40px] px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-sm cursor-pointer">
+                                Pangkas Item Opsional & Sesuaikan Budget (Versi Baru)
+                            </button>
+                        </form>
+                        <form action="<?= site_url('/trips/' . $trip['id'] . '/budget/resolve') ?>" method="post">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="mode" value="downgrade_lodging">
+                            <button type="submit" class="min-h-[40px] px-4 py-2 rounded-xl bg-white border border-line hover:border-brand-500 text-ink text-xs font-bold transition cursor-pointer">
+                                Turunkan ke Penginapan Termurah
+                            </button>
+                        </form>
+                        <form action="<?= site_url('/trips/' . $trip['id'] . '/budget/resolve') ?>" method="post">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="mode" value="increase_budget">
+                            <button type="submit" class="min-h-[40px] px-4 py-2 rounded-xl bg-white border border-line hover:border-brand-500 text-ink text-xs font-bold transition cursor-pointer tabular-nums">
+                                Naikkan Budget Jadi Rp <?= number_format($spendingTotal, 0, ',', '.') ?>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            <?php endif; ?>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                 <?php foreach ($worstCases as $wc): ?>
@@ -884,21 +966,21 @@
             <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Kalkulasi Pengeluaran</span>
                 <h3 class="font-display font-extrabold text-2xl text-ink mt-0.5">Rincian Anggaran Presisi</h3>
-                <p class="text-xs text-ink-soft">Dihitung otomatis dari estimasi biaya seluruh aktivitas itinerary Anda.</p>
+                <p class="text-xs text-ink-soft">Dihitung otomatis dari estimasi biaya aktivitas itinerary dan transaksi penginapan Anda.</p>
             </div>
 
             <!-- 3 Stat Cards Row -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div class="p-5 rounded-2xl bg-canvas border border-line">
                     <span class="text-[10px] text-ink-faint uppercase font-bold tracking-wider">Total Estimasi Biaya</span>
-                    <p class="font-display font-extrabold text-2xl text-brand-600 mt-1">
+                    <p class="font-display font-extrabold text-2xl text-brand-600 mt-1 tabular-nums">
                         Rp <?= number_format($spendingTotal, 0, ',', '.') ?>
                     </p>
                 </div>
 
                 <div class="p-5 rounded-2xl bg-canvas border border-line">
                     <span class="text-[10px] text-ink-faint uppercase font-bold tracking-wider">Batas Anggaran Anda</span>
-                    <p class="font-display font-extrabold text-2xl text-ink mt-1">
+                    <p class="font-display font-extrabold text-2xl text-ink mt-1 tabular-nums">
                         Rp <?= number_format($budget, 0, ',', '.') ?>
                     </p>
                 </div>
@@ -907,28 +989,82 @@
                     <span class="text-[10px] uppercase font-bold tracking-wider <?= $isOverBudget ? 'text-danger-500' : 'text-success-500' ?>">
                         <?= $isOverBudget ? 'Melebihi Anggaran' : 'Sisa Anggaran Aman' ?>
                     </span>
-                    <p class="font-display font-extrabold text-2xl mt-1 <?= $isOverBudget ? 'text-danger-500' : 'text-success-500' ?>">
+                    <p class="font-display font-extrabold text-2xl mt-1 tabular-nums <?= $isOverBudget ? 'text-danger-500' : 'text-success-500' ?>">
                         Rp <?= number_format(abs($remainingBudget), 0, ',', '.') ?>
                     </p>
                 </div>
             </div>
 
+            <?php if ($isOverBudget && $canEdit): ?>
+                <!-- Actionable Over-Budget Solver Panel -->
+                <div class="p-5 rounded-2xl bg-danger-50 border border-danger-500/25 space-y-3">
+                    <div class="flex items-start gap-3">
+                        <i class="fa-solid fa-scale-balanced text-danger-500 text-lg mt-0.5"></i>
+                        <div class="space-y-1">
+                            <h4 class="font-display font-bold text-sm text-ink">Atasi Masalah Kelebihan Budget (Rp <?= number_format($overBudgetAmount, 0, ',', '.') ?>)</h4>
+                            <p class="text-xs text-ink-soft">
+                                Kelana dapat otomatis memangkas pos belanja opsional, menurunkan kelas penginapan, atau menyesuaikan skala anggaran agar trip kembali masuk budget tanpa menghilangkan esensi liburan.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2.5 pt-1">
+                        <form action="<?= site_url('/trips/' . $trip['id'] . '/budget/resolve') ?>" method="post">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="mode" value="auto_balance">
+                            <button type="submit" class="min-h-[42px] px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-sm flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span>Otomatis Sesuaikan ke Budget (Rp <?= number_format($budget, 0, ',', '.') ?>)</span>
+                            </button>
+                        </form>
+                        <form action="<?= site_url('/trips/' . $trip['id'] . '/budget/resolve') ?>" method="post">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="mode" value="downgrade_lodging">
+                            <button type="submit" class="min-h-[42px] px-4 py-2 rounded-xl bg-white hover:bg-amber-50 border border-line hover:border-brand-400 text-ink text-xs font-bold transition flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-hotel text-brand-600"></i>
+                                <span>Turunkan ke Penginapan Paling Hemat</span>
+                            </button>
+                        </form>
+                        <form action="<?= site_url('/trips/' . $trip['id'] . '/budget/resolve') ?>" method="post">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="mode" value="increase_budget">
+                            <button type="submit" class="min-h-[42px] px-4 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-line hover:border-success-500 text-success-600 text-xs font-bold transition flex items-center gap-2 cursor-pointer tabular-nums">
+                                <i class="fa-solid fa-circle-plus"></i>
+                                <span>Naikkan Batas Budget ke Rp <?= number_format($spendingTotal, 0, ',', '.') ?></span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <!-- Destination Minimal Standard Reference -->
+            <?php if (! empty($minDestTripBudget)): ?>
+                <div class="p-4 rounded-2xl bg-canvas border border-line flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <span class="text-ink-soft">
+                        Referensi Minimal Budget <?= esc($trip['destination']) ?> (Rp <?= number_format((int) ($minDestDailyBudget ?? 250000), 0, ',', '.') ?>/org/hr):
+                        <strong class="text-ink tabular-nums">Rp <?= number_format((int) $minDestTripBudget, 0, ',', '.') ?></strong>
+                    </span>
+                    <button type="button" @click="tab = 'hotel'" class="font-bold text-brand-600 hover:underline cursor-pointer">
+                        Kelola Penginapan & Transaksi &rarr;
+                    </button>
+                </div>
+            <?php endif; ?>
+
             <!-- Spending Breakdown Per Category -->
             <div class="space-y-4 pt-4 border-t border-line">
                 <h4 class="font-bold text-sm text-ink">Alokasi Biaya Per Kategori</h4>
-                
+
                 <div class="space-y-3">
                     <?php if (empty($spendingBreakdown)): ?>
                         <p class="text-xs text-ink-soft italic">Tidak ada rincian biaya khusus.</p>
                     <?php else: ?>
                         <?php foreach ($spendingBreakdown as $category => $amount): ?>
-                            <?php 
+                            <?php
                                 $percent = $spendingTotal > 0 ? round(($amount / $spendingTotal) * 100) : 0;
                             ?>
                             <div class="space-y-1.5">
                                 <div class="flex justify-between items-center text-xs">
                                     <span class="font-bold text-ink capitalize"><?= esc($category) ?></span>
-                                    <span class="font-bold text-brand-600">Rp <?= number_format((float)$amount, 0, ',', '.') ?> (<?= $percent ?>%)</span>
+                                    <span class="font-bold text-brand-600 tabular-nums">Rp <?= number_format((float)$amount, 0, ',', '.') ?> (<?= $percent ?>%)</span>
                                 </div>
                                 <div class="w-full bg-canvas rounded-full h-2 overflow-hidden border border-line">
                                     <div class="bg-brand-500 h-2 rounded-full" style="width: <?= $percent ?>%"></div>
@@ -941,28 +1077,82 @@
         </div>
     </div>
 
-    <!-- Tab 6: Hotel & Penginapan (Booking.com) -->
+    <!-- Tab 6: Hotel & Transaksi Penginapan (Booking.com) -->
     <div x-show="tab === 'hotel'" class="space-y-6">
         <div class="bg-surface rounded-card border border-line p-6 sm:p-8 shadow-soft space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-line">
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Akomodasi Terverifikasi</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Transaksi & Rekomendasi Akomodasi</span>
                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#003580] text-white">
-                            <i class="fa-solid fa-hotel text-[9px]"></i> Booking.com Live
+                            <i class="fa-solid fa-hotel text-[9px]"></i> Booking.com Sync
                         </span>
                     </div>
-                    <h3 class="font-display font-extrabold text-2xl text-ink mt-1">Rekomendasi Penginapan di <?= esc($trip['destination']) ?></h3>
+                    <h3 class="font-display font-extrabold text-2xl text-ink mt-1">Penginapan di <?= esc($trip['destination']) ?></h3>
                     <p class="text-xs text-ink-soft mt-0.5">
-                        Pilihan hotel dan penginapan terbaik untuk periode <span class="font-semibold text-ink"><?= date('d M Y', strtotime($trip['start_date'])) ?> &mdash; <?= date('d M Y', strtotime($trip['end_date'])) ?></span>.
+                        Periode <span class="font-semibold text-ink"><?= date('d M Y', strtotime($trip['start_date'])) ?> - <?= date('d M Y', strtotime($trip['end_date'])) ?></span> (<strong class="text-ink tabular-nums"><?= $nightsCount ?> malam</strong>) · Sisa budget penginapan aman: <strong class="text-brand-700 tabular-nums">Rp <?= number_format($safeLodgingBudget, 0, ',', '.') ?></strong>.
                     </p>
                 </div>
                 <a href="https://www.booking.com/searchresults.html?ss=<?= urlencode($trip['destination']) ?>" target="_blank" rel="noopener"
-                   class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#003580] hover:bg-[#00224f] text-white text-xs font-bold transition shadow-sm self-start sm:self-auto">
+                   class="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#003580] hover:bg-[#00224f] text-white text-xs font-bold transition shadow-sm self-start sm:self-auto">
                     <span>Buka Booking.com</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                 </a>
             </div>
+
+            <?php if (! empty($activeBooking)): ?>
+                <!-- Active Accommodation Transaction Card -->
+                <div class="p-5 rounded-2xl border <?= ! empty($activeBooking['is_over_budget']) ? 'bg-danger-50 border-danger-500/30' : 'bg-success-50 border-success-500/30' ?> space-y-3">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-white border border-line text-ink">
+                                    Kode: <?= esc($activeBooking['booking_reference']) ?>
+                                </span>
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider <?= ! empty($activeBooking['is_over_budget']) ? 'bg-danger-500 text-white' : 'bg-success-500 text-white' ?>">
+                                    <?= ! empty($activeBooking['is_over_budget']) ? 'Tercatat (Over Budget)' : 'Transaksi Terkonfirmasi' ?>
+                                </span>
+                            </div>
+                            <h4 class="font-display font-extrabold text-base text-ink"><?= esc($activeBooking['hotel_name']) ?></h4>
+                            <p class="text-xs text-ink-soft">
+                                <?= esc($activeBooking['room_type'] ?? 'Standard Room') ?> · <?= esc($activeBooking['nights']) ?> malam @ Rp <?= number_format((int) $activeBooking['price_per_night'], 0, ',', '.') ?>/malam = <strong class="text-ink tabular-nums">Total Rp <?= number_format((int) $activeBooking['total_price'], 0, ',', '.') ?></strong>
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <?php if (! empty($activeBooking['external_url'])): ?>
+                                <a href="<?= esc($activeBooking['external_url']) ?>" target="_blank" rel="noopener"
+                                   class="min-h-[40px] px-4 py-2 rounded-xl bg-[#003580] hover:bg-[#00224f] text-white text-xs font-bold transition flex items-center gap-1.5">
+                                    <span>Lanjutkan Pembayaran</span>
+                                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                                </a>
+                            <?php endif; ?>
+                            <?php if ($canEdit): ?>
+                                <form action="<?= site_url('/trips/' . $trip['id'] . '/lodging/cancel') ?>" method="post"
+                                      onsubmit="return confirm('Batalkan transaksi penginapan ini dan hapus dari rincian biaya?');">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="min-h-[40px] px-4 py-2 rounded-xl bg-white hover:bg-danger-50 border border-line text-danger-500 text-xs font-bold transition cursor-pointer">
+                                        Batalkan Penginapan
+                                    </button>
+                                </form>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <?php if (! empty($activeBooking['is_over_budget']) && $canEdit): ?>
+                        <div class="pt-3 border-t border-danger-500/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="font-semibold text-danger-500">Pilihan hotel ini melebihi alokasi budget Anda. Anda bisa langsung downgrade ke hotel lebih hemat:</span>
+                            <form action="<?= site_url('/trips/' . $trip['id'] . '/budget/resolve') ?>" method="post">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="mode" value="downgrade_lodging">
+                                <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-danger-500 hover:bg-red-700 text-white font-bold text-xs cursor-pointer">
+                                    Turunkan ke Hotel Termurah Sekarang
+                                </button>
+                            </form>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
 
             <?php if (empty($hotels)): ?>
                 <div class="text-center py-12 bg-canvas rounded-2xl border border-line p-6">
@@ -982,13 +1172,26 @@
             <?php else: ?>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                     <?php foreach ($hotels as $hotel): ?>
-                        <div class="bg-canvas rounded-2xl border border-line overflow-hidden shadow-soft hover:shadow-lift hover:border-brand-300 transition flex flex-col justify-between group">
+                        <?php
+                            $nightlyPrice = (int) ($hotel['price'] ?? 0);
+                            $totalStayPrice = (int) ($hotel['total_stay_price'] ?? ($nightlyPrice * $nightsCount));
+                            $fitsBudget = (bool) ($hotel['fits_budget'] ?? true);
+                            $overAmt = (int) ($hotel['over_budget_amount'] ?? 0);
+                            $isSelectedHotel = ! empty($activeBooking) && $activeBooking['hotel_name'] === $hotel['name'];
+                        ?>
+                        <div class="bg-canvas rounded-2xl border <?= $isSelectedHotel ? 'border-success-500 ring-2 ring-success-500/20' : ($fitsBudget ? 'border-line hover:border-brand-300' : 'border-amber-300/80') ?> overflow-hidden shadow-soft hover:shadow-lift transition flex flex-col justify-between group">
                             <div>
                                 <!-- Hotel Image -->
                                 <div class="relative aspect-video w-full overflow-hidden bg-stone-200">
                                     <img src="<?= esc($hotel['image_url']) ?>" alt="<?= esc($hotel['name']) ?>"
                                          class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                                          onerror="this.onerror=null; this.src='<?= base_url('img/destinations/yogyakarta.jpg') ?>'">
+
+                                    <!-- Top-Left Budget Fit Pill -->
+                                    <div class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider shadow-md <?= $fitsBudget ? 'bg-success-500 text-white' : 'bg-danger-500 text-white' ?>">
+                                        <?= $fitsBudget ? 'Sesuai Budget' : ('Over Budget +' . number_format($overAmt / 1000, 0) . 'rb') ?>
+                                    </div>
+
                                     <?php if (! empty($hotel['review_score'])): ?>
                                         <div class="absolute top-3 right-3 bg-[#003580] text-white px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 shadow-md">
                                             <i class="fa-solid fa-star text-amber-400 text-[10px]"></i>
@@ -1002,7 +1205,7 @@
                                     <h4 class="font-bold text-sm text-ink line-clamp-1 group-hover:text-brand-600 transition" title="<?= esc($hotel['name']) ?>">
                                         <?= esc($hotel['name']) ?>
                                     </h4>
-                                    
+
                                     <?php if (! empty($hotel['location'])): ?>
                                         <p class="text-xs text-ink-soft flex items-center gap-1.5 line-clamp-1">
                                             <i class="fa-solid fa-location-dot text-brand-500 text-[11px] shrink-0"></i>
@@ -1011,7 +1214,7 @@
                                     <?php endif; ?>
 
                                     <?php if (! empty($hotel['room_type'])): ?>
-                                        <p class="text-xs text-ink-faint flex items-center gap-1.5 line-clamp-1">
+                                        <p class="text-xs text-ink-soft flex items-center gap-1.5 line-clamp-1">
                                             <i class="fa-solid fa-bed text-ink-faint text-[11px] shrink-0"></i>
                                             <span class="truncate"><?= esc($hotel['room_type']) ?></span>
                                         </p>
@@ -1025,25 +1228,65 @@
                                 </div>
                             </div>
 
-                            <div class="p-5 pt-0">
-                                <div class="pt-3 border-t border-line flex items-center justify-between gap-3">
+                            <div class="p-5 pt-0 space-y-3">
+                                <div class="pt-3 border-t border-line flex items-end justify-between gap-2">
                                     <div>
-                                        <span class="text-[10px] text-ink-faint block uppercase tracking-wider">Estimasi Harga</span>
-                                        <span class="font-bold text-sm text-brand-600"><?= esc($hotel['price_string']) ?></span>
+                                        <span class="text-[10px] text-ink-faint block uppercase tracking-wider">Tarif / Total <?= $nightsCount ?> Malam</span>
+                                        <span class="font-bold text-sm text-brand-600 block tabular-nums"><?= esc($hotel['price_string']) ?></span>
+                                        <span class="text-[11px] font-semibold text-ink-soft tabular-nums">Total: Rp <?= number_format($totalStayPrice, 0, ',', '.') ?></span>
                                     </div>
                                     <a href="<?= esc($hotel['link']) ?>" target="_blank" rel="noopener"
-                                       class="px-4 py-2 rounded-xl bg-[#003580] hover:bg-[#00224f] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm shrink-0">
-                                        <span>Pesan</span>
+                                       class="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#003580] hover:bg-[#00224f] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm shrink-0">
+                                        <span>Booking</span>
                                         <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
                                     </a>
                                 </div>
+
+                                <?php if ($canEdit && $nightlyPrice > 0): ?>
+                                    <form action="<?= site_url('/trips/' . $trip['id'] . '/lodging/book') ?>" method="post"
+                                          <?= ! $fitsBudget ? 'onsubmit="return confirm(\'Peringatan: Hotel ini akan mendorong total biaya melewati anggaran Anda sebesar Rp ' . number_format($overAmt, 0, ',', '.') . '. Tetap pilih dan aktifkan mitigasi Worst Case?\')"' : '' ?>>
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="hotel_name" value="<?= esc($hotel['name']) ?>">
+                                        <input type="hidden" name="price_per_night" value="<?= $nightlyPrice ?>">
+                                        <input type="hidden" name="location" value="<?= esc($hotel['location'] ?? $trip['destination']) ?>">
+                                        <input type="hidden" name="room_type" value="<?= esc($hotel['room_type'] ?? 'Standard Room') ?>">
+                                        <input type="hidden" name="external_url" value="<?= esc($hotel['link'] ?? '') ?>">
+                                        <?php if (! $fitsBudget): ?>
+                                            <input type="hidden" name="confirm_over_budget" value="1">
+                                        <?php endif; ?>
+                                        <button type="submit"
+                                                class="w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 <?= $isSelectedHotel ? 'bg-success-500 text-white' : ($fitsBudget ? 'bg-brand-600 hover:bg-brand-700 text-white shadow-sm' : 'bg-white border border-danger-500/40 text-danger-500 hover:bg-danger-50') ?>">
+                                            <i class="fa-solid <?= $isSelectedHotel ? 'fa-circle-check' : 'fa-receipt' ?>"></i>
+                                            <span><?= $isSelectedHotel ? 'Dipilih Sebagai Penginapan Aktif' : ($fitsBudget ? 'Pilih & Catat Transaksi' : 'Pilih (Catat Over-Budget)') ?></span>
+                                        </button>
+                                    </form>
+                                <?php endif; ?>
                             </div>
                         </div>
                     <?php endforeach; ?>
                 </div>
 
+                <?php if (! empty($bookingHistory) && count($bookingHistory) > 1): ?>
+                    <div class="pt-4 border-t border-line space-y-2">
+                        <h4 class="font-bold text-xs uppercase tracking-wider text-ink-soft">Riwayat Transaksi Penginapan</h4>
+                        <div class="space-y-1.5">
+                            <?php foreach ($bookingHistory as $bh): ?>
+                                <div class="px-3.5 py-2 rounded-xl bg-canvas border border-line flex flex-wrap items-center justify-between gap-2 text-xs">
+                                    <span class="font-semibold text-ink"><?= esc($bh['booking_reference']) ?> - <?= esc($bh['hotel_name']) ?></span>
+                                    <div class="flex items-center gap-2">
+                                        <span class="tabular-nums font-bold text-ink-soft">Rp <?= number_format((int) $bh['total_price'], 0, ',', '.') ?></span>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase <?= $bh['status'] === 'confirmed' ? 'bg-success-50 text-success-600' : 'bg-stone-200 text-ink-soft' ?>">
+                                            <?= esc($bh['status']) ?>
+                                        </span>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
+
                 <div class="pt-4 border-t border-line flex items-center justify-between text-xs text-ink-faint">
-                    <p><i class="fa-solid fa-circle-info mr-1 text-brand-500"></i> Rekomendasi hotel diperbarui otomatis sesuai jadwal dan destinasi trip via Booking.com API.</p>
+                    <p><i class="fa-solid fa-circle-info mr-1 text-brand-500"></i> Pemilihan penginapan otomatis menghitung total biaya menginap dan memperbarui rincian Spending trip Anda.</p>
                 </div>
             <?php endif; ?>
         </div>
@@ -1475,6 +1718,10 @@ function tripDetail() {
         revisionError: '',
 
         init() {
+            const hashMap = { '#hotel': 'hotel', '#spending': 'spending', '#worst_case': 'worst_case', '#packing': 'packing', '#map': 'map', '#itinerary': 'itinerary' };
+            if (window.location.hash && hashMap[window.location.hash]) {
+                this.tab = hashMap[window.location.hash];
+            }
             this.$nextTick(() => {
                 this.initSortables();
             });

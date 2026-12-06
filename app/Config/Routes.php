@@ -74,6 +74,9 @@ $routes->group('', ['filter' => ['session', 'sanction']], static function ($rout
     $routes->post('/trips/(:num)/packing/(:num)/update', 'TripController::updatePackingItem/$1/$2');
     $routes->post('/trips/(:num)/packing/(:num)/delete', 'TripController::deletePackingItem/$1/$2');
     $routes->post('/trips/(:num)/worst-case/(:num)/apply', 'TripController::applyWorstCase/$1/$2');
+    $routes->post('/trips/(:num)/lodging/book', 'TripController::bookLodging/$1');
+    $routes->post('/trips/(:num)/lodging/cancel', 'TripController::cancelLodging/$1');
+    $routes->post('/trips/(:num)/budget/resolve', 'TripController::resolveOverBudget/$1');
     $routes->post('/trips/(:num)/versions/(:num)/restore', 'TripController::restoreVersion/$1/$2');
     $routes->post('/trips/(:num)/revision/preview', 'TripController::previewRevision/$1');
     $routes->post('/trips/(:num)/revision/apply', 'TripController::applyRevision/$1');

@@ -104,13 +104,14 @@
 
     <!-- Quick Facts Bar -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <?php $showMinDaily = \Config\Destinations::getMinBudgetPerDay((string) $destination['name']) ?: (int) ($destination['avg_cost_per_day'] ?? 250000); ?>
         <div class="bg-surface rounded-card p-4 sm:p-5 border border-line shadow-soft flex items-center gap-3.5">
             <div class="w-10 h-10 rounded-full bg-brand-50 text-brand-500 flex items-center justify-center text-lg shrink-0">
                 <i class="fa-solid fa-wallet"></i>
             </div>
             <div>
-                <span class="text-[10px] text-ink-faint font-semibold uppercase tracking-wider block">Estimasi Harian</span>
-                <span class="text-xs sm:text-sm font-bold text-ink">Rp <?= number_format($destination['avg_cost_per_day'], 0, ',', '.') ?></span>
+                <span class="text-[10px] text-ink-faint font-semibold uppercase tracking-wider block">Minimal Budget / Org / Hari</span>
+                <span class="text-xs sm:text-sm font-bold text-ink tabular-nums">Rp <?= number_format($showMinDaily, 0, ',', '.') ?></span>
             </div>
         </div>
 

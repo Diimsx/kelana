@@ -19,14 +19,21 @@ class PromptBuilder
         if ($days < 1) $days = 1;
         if ($days > 7) $days = 7;
 
-        $budget = number_format((float) ($trip['budget'] ?? 1000000), 0, ',', '.');
+        $budgetRaw = (int) ($trip['budget'] ?? 1000000);
+        $budget = number_format($budgetRaw, 0, ',', '.');
         $currency = htmlspecialchars(trim((string) ($trip['currency'] ?? 'IDR')), ENT_QUOTES, 'UTF-8');
         $peopleCount = (int) ($trip['people_count'] ?? 1);
+        $nights = max(0, $days - 1);
+        $minDailyDest = \Config\Destinations::getMinBudgetPerDay($destination);
+        $minTripBudget = number_format($minDailyDest * $days * max(1, $peopleCount), 0, ',', '.');
 
         $filters = is_array($trip['filters'] ?? null) ? $trip['filters'] : (json_decode($trip['filters'] ?? '{}', true) ?: []);
         $style = ! empty($filters['style']) ? implode(', ', (array) $filters['style']) : 'Santai & Menikmati Tempat';
         $pace = ! empty($filters['pace']) ? $filters['pace'] : 'Sedang';
         $dietary = ! empty($filters['dietary']) ? implode(', ', (array) $filters['dietary']) : 'Tidak ada pembatasan khusus';
+        $lodgingPref = ! empty($filters['include_lodging']) && $filters['include_lodging'] === 'no'
+            ? 'Tanpa penginapan (pulang-pergi / menginap di rumah kerabat)'
+            : ($nights > 0 ? "Termasuk penginapan ({$nights} malam)" : 'Pulang-pergi (0 malam)');
         $notes = ! empty($trip['notes']) ? htmlspecialchars(trim((string) $trip['notes']), ENT_QUOTES, 'UTF-8') : '-';
 
         return <<<PROMPT
@@ -38,6 +45,8 @@ Destinasi: {$destination}
 Periode: {$startDate} s/d {$endDate} ({$days} hari)
 Jumlah Orang: {$peopleCount} orang
 Total Anggaran: {$currency} {$budget}
+Minimal Budget Rekomendasi Destinasi: {$currency} {$minTripBudget}
+Kebutuhan Penginapan: {$lodgingPref}
 Gaya Liburan: {$style}
 Ritme Perjalanan (Pace): {$pace}
 Preferensi Kuliner / Makanan: {$dietary}
@@ -63,8 +72,11 @@ PANDUAN PENYUSUNAN (SANGAT PENTING - WAJIB PATUH):
 8. PANDUAN SMART PACKING:
    - DILARANG menggunakan kata umum seperti "Baju" atau "Obat".
    - WAJIB menulis nama barang spesifik dengan estimasi jumlah atau spesifikasi (misal: "Kaus katun tipis / dry-fit (4 pcs)", "Kemeja linen santai (2 pcs)", "Kacamata hitam UV400 & topi rimba", "Sunscreen SPF 50+ reef-safe 100ml", "Obat tetes mata, Antimo, & Tolak Angin", "Dry bag 10L tahan air").
-9. Setiap kegiatan harus memiliki estimasi biaya numerik (integer, tanpa titik/koma simbol mata uang) dalam {$currency} untuk {$peopleCount} orang.
-10. Sediakan skenario worst case (rencana cadangan bila cuaca buruk, ombak tinggi, tempat tutup, dsb) beserta solusi alternatif yang konkret.
+9. ATURAN KETAT ANGGARAN & PENGINAPAN:
+   - Setiap kegiatan harus memiliki estimasi biaya numerik (integer, tanpa titik/koma simbol mata uang) dalam {$currency} untuk {$peopleCount} orang.
+   - Total penjumlahan "estimated_cost" seluruh aktivitas DAN penginapan ("lodging") WAJIB <= {$budgetRaw}. Jika membutuhkan penginapan ({$nights} malam), alokasikan sekitar 30-35% anggaran untuk item kategori "lodging" yang realistis.
+   - Jika anggaran user sangat ketat di bawah minimal destinasi ({$minTripBudget}), prioritaskan destinasi gratis/hemat dan WAJIB cantumkan skenario worst case khusus kelebihan budget!
+10. Sediakan minimal 3 skenario worst case (termasuk cuaca buruk, macet/tutup, DAN minimal 1 skenario "Kelebihan Budget / Kenaikan Harga Mendadak") beserta solusi alternatif penghematan konkret di "backup_plan".
 11. Jawab HANYA dalam format JSON murni tanpa markdown pembungkus (tanpa ```json) sesuai skema berikut:
 
 {

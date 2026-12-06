@@ -19,6 +19,17 @@ class MockProvider implements LlmProviderInterface
         if ($days < 1) $days = 1;
         if ($days > 7) $days = 7;
 
+        $peopleCount = 1;
+        if (preg_match('/Jumlah Orang:\s*(\d+)/', $prompt, $pplMatch)) {
+            $peopleCount = max(1, (int) $pplMatch[1]);
+        }
+
+        $budgetLimit = 0;
+        if (preg_match('/Total Anggaran:\s*[A-Z]+\s*([\d\.]+)/', $prompt, $budgetMatch)) {
+            $budgetLimit = (int) str_replace('.', '', $budgetMatch[1]);
+        }
+        $skipLodging = stripos($prompt, 'Tanpa penginapan') !== false;
+
         // Dynamic destination-aware activities with explicit restaurant names, food/beverage menus, and landmark activities
         $destLower = strtolower($destination);
 
@@ -123,19 +134,49 @@ class MockProvider implements LlmProviderInterface
             ];
         }
 
+        $itinerary = [];
         for ($d = 1; $d <= $days; $d++) {
             $dayActs = $pool[$d] ?? $pool[1];
             foreach ($dayActs as $act) {
+                $scaledCost = (int) $act['cost'] * max(1, (int) ceil($peopleCount * 0.8));
                 $itinerary[] = [
                     'day'            => $d,
                     'time'           => $act['time'],
                     'title'          => $act['title'],
                     'location'       => $act['loc'],
                     'category'       => $act['category'],
-                    'estimated_cost' => $act['cost'],
+                    'estimated_cost' => $scaledCost,
                     'notes'          => $act['notes'],
                 ];
             }
+
+            // Include realistic accommodation entry for stay nights (days 1..$days-1)
+            if (! $skipLodging && $d < $days) {
+                $minNightly = \Config\Destinations::getMinLodgingPerNight($destination);
+                $lodgingShare = $budgetLimit > 0 ? (int) round(($budgetLimit * 0.32) / max(1, $days - 1)) : $minNightly;
+                $nightlyRate = max($minNightly, min($lodgingShare, $minNightly * 2));
+                $itinerary[] = [
+                    'day'            => $d,
+                    'time'           => '20:30',
+                    'title'          => "Check-in & Istirahat Penginapan Strategis di {$destination}",
+                    'location'       => "Kawasan Pusat Wisata, {$destination}",
+                    'category'       => 'lodging',
+                    'estimated_cost' => $nightlyRate,
+                    'notes'          => "Alokasi penginapan Malam #{$d}. Anda dapat memilih atau mengganti hotel terverifikasi di tab Hotel & Penginapan.",
+                ];
+            }
+        }
+
+        // Check total cost against entered budget; balance gently or generate explicit over-budget worst case
+        $totalEstimated = array_sum(array_column($itinerary, 'estimated_cost'));
+        $minDestTotal = \Config\Destinations::getMinTripBudget($destination, $days, $peopleCount);
+        $isBelowMinBudget = $budgetLimit > 0 && $budgetLimit < $minDestTotal;
+
+        if ($budgetLimit > 0 && $totalEstimated > $budgetLimit && ! $isBelowMinBudget) {
+            $calc = new \App\Libraries\SpendingCalculator();
+            $balanced = $calc->autoBalanceItinerary($itinerary, $budgetLimit);
+            $itinerary = $balanced['items'];
+            $totalEstimated = $balanced['after_total'];
         }
 
         $worstCases = [
@@ -155,6 +196,24 @@ class MockProvider implements LlmProviderInterface
                 'backup_plan' => "Kunjungi opsi kuliner autentik alternatif berjarak dekat dengan rating ulasan tertinggi di sekitar {$destination}",
             ],
         ];
+
+        if ($budgetLimit > 0 && ($totalEstimated > $budgetLimit || $isBelowMinBudget)) {
+            $overAmount = max(0, $totalEstimated - $budgetLimit);
+            $minDiff = max(0, $minDestTotal - $budgetLimit);
+            $worstCases[] = [
+                'scenario'    => "Kelebihan Budget (Over-Budget): Estimasi biaya melampaui anggaran Rp " . number_format($budgetLimit, 0, ',', '.'),
+                'impact'      => $overAmount > 0
+                    ? "Total estimasi Rp " . number_format($totalEstimated, 0, ',', '.') . " melebihi anggaran sebesar Rp " . number_format($overAmount, 0, ',', '.') . " termasuk biaya penginapan."
+                    : "Anggaran di bawah minimal standar {$destination} (kekurangan Rp " . number_format($minDiff, 0, ',', '.') . ") sehingga rentan over-budget di lokasi.",
+                'backup_plan' => "Turunkan kelas penginapan ke homestay hemat, pangkas belanja oleh-oleh berbayar, atau klik 'Atasi Kelebihan Budget' di tab Spending untuk penyesuaian otomatis.",
+            ];
+        } else {
+            $worstCases[] = [
+                'scenario'    => 'Kenaikan harga musiman tiket wisata atau tarif penginapan mendadak',
+                'impact'      => 'Total pengeluaran lapangan berpotensi membengkak 15-25% di atas estimasi awal',
+                'backup_plan' => "Aktifkan mode hemat dengan mengganti aktivitas berbayar ke ruang terbuka publik gratis dan pilih penginapan promo di tab Hotel & Penginapan.",
+            ];
+        }
 
         $packing = [
             ['category' => 'Pakaian', 'item_name' => 'Kaus katun tipis / bahan dry-fit (4 pcs)'],

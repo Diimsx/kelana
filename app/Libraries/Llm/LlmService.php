@@ -167,8 +167,19 @@ class LlmService
                 }
             }
 
-            // Recalculate spending items via pure PHP
-            $spending = $this->calculator->calculate($result['parsed_json']['itinerary']);
+            // Recalculate spending items via pure PHP with trip budget context
+            $budgetLimit = isset($tripData['budget']) && (int) $tripData['budget'] > 0
+                ? (int) $tripData['budget']
+                : null;
+            $spending = $this->calculator->calculate($result['parsed_json']['itinerary'], $budgetLimit);
+
+            if (! empty($spending['is_over_budget'])) {
+                $result['parsed_json']['worst_cases'] = $this->ensureBudgetWorstCase(
+                    $result['parsed_json']['worst_cases'] ?? [],
+                    (int) $spending['total'],
+                    (int) $budgetLimit
+                );
+            }
 
             return [
                 'success'         => true,
@@ -247,7 +258,18 @@ class LlmService
                 }
             }
 
-            $spending = $this->calculator->calculate($result['parsed_json']['itinerary']);
+            $budgetLimit = isset($currentTripData['budget']) && (int) $currentTripData['budget'] > 0
+                ? (int) $currentTripData['budget']
+                : null;
+            $spending = $this->calculator->calculate($result['parsed_json']['itinerary'], $budgetLimit);
+
+            if (! empty($spending['is_over_budget'])) {
+                $result['parsed_json']['worst_cases'] = $this->ensureBudgetWorstCase(
+                    $result['parsed_json']['worst_cases'] ?? [],
+                    (int) $spending['total'],
+                    (int) $budgetLimit
+                );
+            }
 
             return [
                 'success'         => true,
@@ -262,6 +284,33 @@ class LlmService
         } finally {
             $this->fileLock->release($lockKey);
         }
+    }
+
+    /**
+     * Guarantee at least one concrete over-budget worst-case mitigation entry whenever spending exceeds budget.
+     *
+     * @param array<int, array<string, string>> $worstCases
+     * @return array<int, array<string, string>>
+     */
+    protected function ensureBudgetWorstCase(array $worstCases, int $totalEstimated, int $budgetLimit): array
+    {
+        foreach ($worstCases as $wc) {
+            $scenario = strtolower((string) ($wc['scenario'] ?? ''));
+            if (str_contains($scenario, 'budget') || str_contains($scenario, 'anggaran') || str_contains($scenario, 'biaya')) {
+                return $worstCases;
+            }
+        }
+
+        $overAmount = max(0, $totalEstimated - $budgetLimit);
+        $budgetWc = [
+            'scenario'    => 'Kelebihan Budget (Over-Budget Rp ' . number_format($overAmount, 0, ',', '.') . ')',
+            'impact'      => 'Total estimasi biaya (Rp ' . number_format($totalEstimated, 0, ',', '.') . ') melampaui batas anggaran Anda (Rp ' . number_format($budgetLimit, 0, ',', '.') . ').',
+            'backup_plan' => 'Turunkan kategori penginapan ke homestay hemat, pangkas pos belanja opsional, atau klik tombol Atasi Kelebihan Budget untuk penyesuaian otomatis.',
+        ];
+
+        array_unshift($worstCases, $budgetWc);
+
+        return $worstCases;
     }
 
     protected function logCall(?int $userId, ?int $tripId, string $provider, string $model, string $status, int $promptTokens, int $completionTokens, int $durationMs, ?string $error = null): void

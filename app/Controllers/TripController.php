@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Libraries\Export\ExcelExporter;
 use App\Libraries\Export\PdfExporter;
 use App\Libraries\Llm\LlmService;
+use App\Models\HotelBookingModel;
 use App\Models\ItineraryItemModel;
 use App\Models\PackingItemModel;
 use App\Models\SpendingItemModel;
@@ -22,17 +23,19 @@ class TripController extends BaseController
     protected WorstCaseModel $worstCaseModel;
     protected PackingItemModel $packingModel;
     protected SpendingItemModel $spendingModel;
+    protected HotelBookingModel $hotelBookingModel;
     protected LlmService $llmService;
 
     public function __construct()
     {
-        $this->tripModel      = new TripModel();
-        $this->versionModel   = new TripVersionModel();
-        $this->itineraryModel = new ItineraryItemModel();
-        $this->worstCaseModel = new WorstCaseModel();
-        $this->packingModel   = new PackingItemModel();
-        $this->spendingModel  = new SpendingItemModel();
-        $this->llmService     = new LlmService();
+        $this->tripModel         = new TripModel();
+        $this->versionModel      = new TripVersionModel();
+        $this->itineraryModel    = new ItineraryItemModel();
+        $this->worstCaseModel    = new WorstCaseModel();
+        $this->packingModel      = new PackingItemModel();
+        $this->spendingModel     = new SpendingItemModel();
+        $this->hotelBookingModel = new HotelBookingModel();
+        $this->llmService        = new LlmService();
     }
 
     /**
@@ -135,9 +138,11 @@ class TripController extends BaseController
         }
 
         $filters = [
-            'style'   => (array) $this->request->getPost('style'),
-            'pace'    => (string) $this->request->getPost('pace'),
-            'dietary' => (array) $this->request->getPost('dietary'),
+            'style'           => (array) $this->request->getPost('style'),
+            'pace'            => (string) $this->request->getPost('pace'),
+            'dietary'         => (array) $this->request->getPost('dietary'),
+            'transport'       => (array) $this->request->getPost('transport'),
+            'include_lodging' => $this->request->getPost('include_lodging') === 'no' ? 'no' : 'yes',
         ];
 
         $peopleCount = (int) $this->request->getPost('people_count');
@@ -409,9 +414,31 @@ class TripController extends BaseController
         $bmkgService = new \App\Libraries\Bmkg\BmkgWeatherService();
         $weatherForecast = $bmkgService->getForecast($trip['destination'], $durationDays, $trip['start_date']);
 
-        // Booking.com Live Hotel Recommendations
+        // Booking.com Live Hotel Recommendations scored against remaining lodging budget
+        $lodgingNights = max(1, $durationDays - 1);
+        $nonLodgingTotal = 0;
+        foreach ($itinerary as $act) {
+            $catLower = strtolower(trim((string) ($act['category'] ?? '')));
+            if (! in_array($catLower, ['lodging', 'penginapan'], true)) {
+                $nonLodgingTotal += max(0, (int) ($act['estimated_cost'] ?? 0));
+            }
+        }
+        $availableLodgingBudget = max(0, (int) $trip['budget'] - $nonLodgingTotal);
+
         $bookingService = new \App\Libraries\Booking\BookingService();
-        $hotels = $bookingService->getHotels($trip['destination'], $trip['start_date'], $trip['end_date'], 6);
+        $hotels = $bookingService->getHotelsForBudget(
+            $trip['destination'],
+            $trip['start_date'],
+            $trip['end_date'],
+            $availableLodgingBudget,
+            $lodgingNights,
+            6
+        );
+
+        $activeBooking = $this->hotelBookingModel->getActiveForTrip($id);
+        $bookingHistory = $this->hotelBookingModel->getHistoryForTrip($id);
+        $minDestDailyBudget = \Config\Destinations::getMinBudgetPerDay($trip['destination']);
+        $minDestTripBudget = \Config\Destinations::getMinTripBudget($trip['destination'], $durationDays, max(1, (int) ($trip['people_count'] ?? 1)));
 
         // User bookmarks for quick place matching
         $bookmarkedPlaces = [];
@@ -425,22 +452,467 @@ class TripController extends BaseController
         $collaborators = $collabModel->getCollaborators($id);
 
         return view('trips/show', [
-            'title'             => esc($trip['destination']) . ' - KELANA',
-            'trip'              => $trip,
-            'version'           => $version,
-            'allVersions'       => $allVersions,
-            'itinerary'         => $itinerary,
-            'itineraryByDay'    => $itineraryByDay,
-            'worstCases'        => $worstCases,
-            'packing'           => $packing,
-            'packingByCategory' => $packingByCategory,
-            'spending'          => $spending,
-            'weatherForecast'   => $weatherForecast,
-            'hotels'            => $hotels,
-            'bookmarkedPlaces'  => $bookmarkedPlaces,
-            'userRole'          => $trip['user_role'] ?? 'owner',
-            'collaborators'     => $collaborators,
+            'title'                  => esc($trip['destination']) . ' - KELANA',
+            'trip'                   => $trip,
+            'version'                => $version,
+            'allVersions'            => $allVersions,
+            'itinerary'              => $itinerary,
+            'itineraryByDay'         => $itineraryByDay,
+            'worstCases'             => $worstCases,
+            'packing'                => $packing,
+            'packingByCategory'      => $packingByCategory,
+            'spending'               => $spending,
+            'weatherForecast'        => $weatherForecast,
+            'hotels'                 => $hotels,
+            'activeBooking'          => $activeBooking,
+            'bookingHistory'         => $bookingHistory,
+            'lodgingNights'          => $lodgingNights,
+            'availableLodgingBudget' => $availableLodgingBudget,
+            'minDestDailyBudget'     => $minDestDailyBudget,
+            'minDestTripBudget'      => $minDestTripBudget,
+            'bookmarkedPlaces'       => $bookmarkedPlaces,
+            'userRole'               => $trip['user_role'] ?? 'owner',
+            'collaborators'          => $collaborators,
         ]);
+    }
+
+    /**
+     * Recalculate and sync spending_items rows for a trip version from its itinerary items.
+     */
+    protected function syncSpendingForVersion(int $versionId, ?int $budgetLimit = null): array
+    {
+        $items = $this->itineraryModel->getByVersion($versionId);
+        $calc = new \App\Libraries\SpendingCalculator();
+        $result = $calc->calculate($items, $budgetLimit);
+
+        $this->spendingModel->where('version_id', $versionId)->delete();
+        foreach ($result['categories'] as $cat => $total) {
+            $this->spendingModel->insert([
+                'version_id'   => $versionId,
+                'category'     => $cat,
+                'total_amount' => $total,
+            ]);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Record / confirm an accommodation transaction (Transaksi Penginapan) within the trip.
+     */
+    public function bookLodging(int $tripId)
+    {
+        $userId = auth()->id();
+        $trip = $this->getEditableTrip($tripId, $userId);
+        if (! $trip) {
+            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan atau Anda tidak memiliki izin edit.');
+        }
+
+        $latestVersion = $this->versionModel->getLatestVersion($tripId);
+        if (! $latestVersion) {
+            return redirect()->back()->with('error', 'Trip belum memiliki versi itinerary.');
+        }
+
+        $hotelName     = trim((string) $this->request->getPost('hotel_name'));
+        $pricePerNight = max(0, (int) $this->request->getPost('price_per_night'));
+        $location      = trim((string) $this->request->getPost('location')) ?: $trip['destination'];
+        $roomType      = trim((string) $this->request->getPost('room_type')) ?: 'Standard Room';
+        $externalUrl   = trim((string) $this->request->getPost('external_url'));
+        $confirmOver   = $this->request->getPost('confirm_over_budget') === '1';
+
+        if ($hotelName === '' || $pricePerNight <= 0) {
+            return redirect()->back()->with('error', 'Data hotel atau tarif per malam tidak valid.');
+        }
+
+        $durationDays = max(1, (int) round((strtotime($trip['end_date']) - strtotime($trip['start_date'])) / 86400) + 1);
+        $nights = max(1, $durationDays - 1);
+        $totalPrice = $pricePerNight * $nights;
+
+        // Calculate current non-lodging cost
+        $existingItems = $this->itineraryModel->getByVersion($latestVersion['id']);
+        $nonLodgingTotal = 0;
+        foreach ($existingItems as $it) {
+            $catLower = strtolower(trim((string) ($it['category'] ?? '')));
+            if (! in_array($catLower, ['lodging', 'penginapan'], true)) {
+                $nonLodgingTotal += max(0, (int) ($it['estimated_cost'] ?? 0));
+            }
+        }
+
+        $tripBudget = (int) ($trip['budget'] ?? 0);
+        $projectedTotal = $nonLodgingTotal + $totalPrice;
+        $isOverBudget = ($tripBudget > 0 && $projectedTotal > $tripBudget);
+        $overAmount = max(0, $projectedTotal - $tripBudget);
+
+        if ($isOverBudget && ! $confirmOver) {
+            $remainingBudget = max(0, $tripBudget - $nonLodgingTotal);
+            return redirect()->to(site_url("/trips/{$tripId}#hotel"))
+                ->with('error', "Transaksi penginapan '{$hotelName}' ditahan karena total biaya menjadi Rp " . number_format($projectedTotal, 0, ',', '.') . " (melebihi budget Rp " . number_format($tripBudget, 0, ',', '.') . " sebesar Rp " . number_format($overAmount, 0, ',', '.') . "). Sisa anggaran penginapan aman: Rp " . number_format($remainingBudget, 0, ',', '.') . ". Pilih opsi penginapan hemat atau konfirmasi tetap catat.");
+        }
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        // Mark any previous active booking as cancelled/replaced
+        $this->hotelBookingModel->where('trip_id', $tripId)
+            ->whereIn('status', ['confirmed', 'planned'])
+            ->set(['status' => 'cancelled'])
+            ->update();
+
+        $bookingRef = $this->hotelBookingModel->generateReference($tripId);
+
+        $this->hotelBookingModel->insert([
+            'trip_id'           => $tripId,
+            'version_id'        => $latestVersion['id'],
+            'user_id'           => $userId,
+            'booking_reference' => $bookingRef,
+            'hotel_name'        => $hotelName,
+            'location'          => $location,
+            'room_type'         => $roomType,
+            'checkin_date'      => $trip['start_date'],
+            'checkout_date'     => $trip['end_date'],
+            'nights'            => $nights,
+            'price_per_night'   => $pricePerNight,
+            'total_price'       => $totalPrice,
+            'status'            => 'confirmed',
+            'is_over_budget'    => $isOverBudget ? 1 : 0,
+            'external_url'      => $externalUrl,
+            'notes'             => $isOverBudget ? "Over-budget Rp " . number_format($overAmount, 0, ',', '.') : 'Sesuai anggaran',
+        ]);
+
+        // Replace existing lodging items in latest version with consolidated lodging transaction entry
+        foreach ($existingItems as $it) {
+            $catLower = strtolower(trim((string) ($it['category'] ?? '')));
+            if (in_array($catLower, ['lodging', 'penginapan'], true)) {
+                $this->itineraryModel->delete($it['id']);
+            }
+        }
+
+        $this->itineraryModel->insert([
+            'version_id'     => $latestVersion['id'],
+            'day'            => 1,
+            'time'           => '20:00',
+            'title'          => "Penginapan: {$hotelName} ({$nights} Malam)",
+            'location'       => $location,
+            'category'       => 'lodging',
+            'estimated_cost' => $totalPrice,
+            'notes'          => "Kode Transaksi: {$bookingRef} | {$roomType} | Rp " . number_format($pricePerNight, 0, ',', '.') . "/malam x {$nights} malam",
+            'sort_order'     => 99,
+            'is_manual'      => 1,
+        ]);
+
+        // Recalculate spending breakdown
+        $this->syncSpendingForVersion((int) $latestVersion['id'], $tripBudget);
+
+        // Ensure worst-case budget mitigation exists if this hotel transaction pushes total over budget
+        if ($isOverBudget) {
+            $existingWc = $this->worstCaseModel->getByVersion($latestVersion['id']);
+            $hasOverWc = false;
+            foreach ($existingWc as $wc) {
+                if (stripos((string) $wc['scenario'], 'Penginapan') !== false || stripos((string) $wc['scenario'], 'Over-Budget') !== false) {
+                    $hasOverWc = true;
+                    break;
+                }
+            }
+            if (! $hasOverWc) {
+                $this->worstCaseModel->insert([
+                    'version_id'  => $latestVersion['id'],
+                    'scenario'    => "Kelebihan Budget Akibat Transaksi Penginapan ({$hotelName})",
+                    'impact'      => "Pemilihan akomodasi senilai Rp " . number_format($totalPrice, 0, ',', '.') . " mendorong total trip melebihi batas anggaran sebesar Rp " . number_format($overAmount, 0, ',', '.') . ".",
+                    'backup_plan' => "Gunakan tombol 'Turunkan Penginapan Hemat' atau 'Sesuaikan Itinerary ke Budget' di tab Spending untuk mengembalikan pengeluaran ke batas aman.",
+                ]);
+            }
+        }
+
+        $db->transComplete();
+
+        if ($isOverBudget) {
+            return redirect()->to(site_url("/trips/{$tripId}#hotel"))
+                ->with('message', "Transaksi penginapan '{$hotelName}' ({$bookingRef}) tercatat, namun total anggaran kini kelebihan Rp " . number_format($overAmount, 0, ',', '.') . ". Gunakan solusi penyesuaian budget di bawah.");
+        }
+
+        return redirect()->to(site_url("/trips/{$tripId}#hotel"))
+            ->with('message', "Transaksi penginapan '{$hotelName}' berhasil dicatat ({$bookingRef}) dan sesuai budget!");
+    }
+
+    /**
+     * Cancel active accommodation transaction and recalculate trip spending.
+     */
+    public function cancelLodging(int $tripId)
+    {
+        $userId = auth()->id();
+        $trip = $this->getEditableTrip($tripId, $userId);
+        if (! $trip) {
+            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan atau Anda tidak memiliki izin edit.');
+        }
+
+        $this->hotelBookingModel->where('trip_id', $tripId)
+            ->whereIn('status', ['confirmed', 'planned'])
+            ->set(['status' => 'cancelled'])
+            ->update();
+
+        $latestVersion = $this->versionModel->getLatestVersion($tripId);
+        if ($latestVersion) {
+            $items = $this->itineraryModel->getByVersion($latestVersion['id']);
+            foreach ($items as $it) {
+                $catLower = strtolower(trim((string) ($it['category'] ?? '')));
+                if (in_array($catLower, ['lodging', 'penginapan'], true)) {
+                    $this->itineraryModel->delete($it['id']);
+                }
+            }
+            $this->syncSpendingForVersion((int) $latestVersion['id'], (int) ($trip['budget'] ?? 0));
+        }
+
+        return redirect()->to(site_url("/trips/{$tripId}#hotel"))
+            ->with('message', 'Transaksi penginapan dibatalkan dan alokasi biaya telah diperbarui.');
+    }
+
+    /**
+     * Resolve over-budget trip by auto-balancing itinerary, downgrading hotel, or adjusting budget.
+     */
+    public function resolveOverBudget(int $tripId)
+    {
+        $userId = auth()->id();
+        $trip = $this->getEditableTrip($tripId, $userId);
+        if (! $trip) {
+            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan atau Anda tidak memiliki izin edit.');
+        }
+
+        $latestVersion = $this->versionModel->getLatestVersion($tripId);
+        if (! $latestVersion) {
+            return redirect()->back()->with('error', 'Trip belum memiliki versi itinerary.');
+        }
+
+        $mode = (string) ($this->request->getPost('mode') ?: 'auto_balance');
+        $items = $this->itineraryModel->getByVersion($latestVersion['id']);
+        $tripBudget = (int) ($trip['budget'] ?? 0);
+
+        if ($mode === 'increase_budget') {
+            $calc = new \App\Libraries\SpendingCalculator();
+            $current = $calc->calculate($items, $tripBudget);
+            $newBudget = max($tripBudget, (int) $current['total']);
+
+            $this->tripModel->update($tripId, ['budget' => $newBudget]);
+            $this->hotelBookingModel->where('trip_id', $tripId)
+                ->whereIn('status', ['confirmed', 'planned'])
+                ->set(['is_over_budget' => 0, 'notes' => 'Budget diperbarui sesuai rencana'])
+                ->update();
+
+            return redirect()->to(site_url("/trips/{$tripId}#spending"))
+                ->with('message', 'Batas budget trip berhasil diperbarui menjadi Rp ' . number_format($newBudget, 0, ',', '.') . ' sehingga status anggaran kini aman!');
+        }
+
+        if ($mode === 'downgrade_lodging') {
+            $durationDays = max(1, (int) round((strtotime($trip['end_date']) - strtotime($trip['start_date'])) / 86400) + 1);
+            $nights = max(1, $durationDays - 1);
+
+            $nonLodgingTotal = 0;
+            foreach ($items as $it) {
+                $catLower = strtolower(trim((string) ($it['category'] ?? '')));
+                if (! in_array($catLower, ['lodging', 'penginapan'], true)) {
+                    $nonLodgingTotal += max(0, (int) ($it['estimated_cost'] ?? 0));
+                }
+            }
+            $remainingForLodging = max(0, $tripBudget - $nonLodgingTotal);
+
+            $bookingService = new \App\Libraries\Booking\BookingService();
+            $hotels = $bookingService->getHotelsForBudget(
+                $trip['destination'],
+                $trip['start_date'],
+                $trip['end_date'],
+                $remainingForLodging,
+                $nights,
+                8
+            );
+
+            if (empty($hotels)) {
+                return redirect()->back()->with('error', 'Tidak menemukan alternatif penginapan lebih hemat saat ini.');
+            }
+
+            // Pick the cheapest available hotel
+            usort($hotels, static fn (array $a, array $b): int => ($a['total_stay_price'] ?? 0) <=> ($b['total_stay_price'] ?? 0));
+            $cheapest = $hotels[0];
+            $newLodgingCost = (int) ($cheapest['total_stay_price'] ?? 0);
+
+            // Create new balanced version replacing lodging with the cheapest option
+            $db = \Config\Database::connect();
+            $db->transStart();
+
+            $newVersionNo = $latestVersion['version_no'] + 1;
+            $newVersionId = $this->versionModel->insert([
+                'trip_id'    => $tripId,
+                'version_no' => $newVersionNo,
+                'summary'    => "Downgrade Penginapan Hemat: Beralih ke {$cheapest['name']} (Rp " . number_format($newLodgingCost, 0, ',', '.') . ")",
+                'source'     => 'manual',
+                'model'      => 'lodging-downgrade',
+            ]);
+
+            $replacedLodging = false;
+            foreach ($items as $it) {
+                $catLower = strtolower(trim((string) ($it['category'] ?? '')));
+                if (in_array($catLower, ['lodging', 'penginapan'], true)) {
+                    if (! $replacedLodging) {
+                        $this->itineraryModel->insert([
+                            'version_id'     => $newVersionId,
+                            'day'            => 1,
+                            'time'           => '20:00',
+                            'title'          => "Penginapan Hemat: {$cheapest['name']} ({$nights} Malam)",
+                            'location'       => $cheapest['location'] ?: $trip['destination'],
+                            'category'       => 'lodging',
+                            'estimated_cost' => $newLodgingCost,
+                            'notes'          => "Dialihkan dari penginapan mahal ke paket ekonomis {$cheapest['room_type']} (" . $cheapest['price_string'] . ").",
+                            'sort_order'     => 99,
+                            'is_manual'      => 1,
+                        ]);
+                        $replacedLodging = true;
+                    }
+                    continue;
+                }
+
+                $this->itineraryModel->insert([
+                    'version_id'     => $newVersionId,
+                    'day'            => $it['day'],
+                    'time'           => $it['time'],
+                    'title'          => $it['title'],
+                    'location'       => $it['location'],
+                    'category'       => $it['category'],
+                    'estimated_cost' => $it['estimated_cost'],
+                    'notes'          => $it['notes'],
+                    'sort_order'     => $it['sort_order'] ?? 0,
+                ]);
+            }
+
+            if (! $replacedLodging) {
+                $this->itineraryModel->insert([
+                    'version_id'     => $newVersionId,
+                    'day'            => 1,
+                    'time'           => '20:00',
+                    'title'          => "Penginapan Hemat: {$cheapest['name']} ({$nights} Malam)",
+                    'location'       => $cheapest['location'] ?: $trip['destination'],
+                    'category'       => 'lodging',
+                    'estimated_cost' => $newLodgingCost,
+                    'notes'          => "Paket ekonomis {$cheapest['room_type']} ({$cheapest['price_string']}).",
+                    'sort_order'     => 99,
+                    'is_manual'      => 1,
+                ]);
+            }
+
+            // Copy worst cases & packing
+            foreach ($this->worstCaseModel->getByVersion($latestVersion['id']) as $wc) {
+                $this->worstCaseModel->insert([
+                    'version_id'  => $newVersionId,
+                    'scenario'    => $wc['scenario'],
+                    'impact'      => $wc['impact'],
+                    'backup_plan' => $wc['backup_plan'],
+                ]);
+            }
+            foreach ($this->packingModel->getByVersion($latestVersion['id']) as $pi) {
+                $this->packingModel->insert([
+                    'version_id' => $newVersionId,
+                    'category'   => $pi['category'],
+                    'item_name'  => $pi['item_name'],
+                ]);
+            }
+
+            $newSpending = $this->syncSpendingForVersion((int) $newVersionId, $tripBudget);
+
+            // Update hotel booking record to cheapest choice
+            $this->hotelBookingModel->where('trip_id', $tripId)
+                ->whereIn('status', ['confirmed', 'planned'])
+                ->set(['status' => 'cancelled'])
+                ->update();
+
+            $bookingRef = $this->hotelBookingModel->generateReference($tripId);
+            $this->hotelBookingModel->insert([
+                'trip_id'           => $tripId,
+                'version_id'        => $newVersionId,
+                'user_id'           => $userId,
+                'booking_reference' => $bookingRef,
+                'hotel_name'        => $cheapest['name'],
+                'location'          => $cheapest['location'],
+                'room_type'         => $cheapest['room_type'],
+                'checkin_date'      => $trip['start_date'],
+                'checkout_date'     => $trip['end_date'],
+                'nights'            => $nights,
+                'price_per_night'   => (int) ($cheapest['price'] ?? 0),
+                'total_price'       => $newLodgingCost,
+                'status'            => 'confirmed',
+                'is_over_budget'    => ! empty($newSpending['is_over_budget']) ? 1 : 0,
+                'external_url'      => $cheapest['link'] ?? '',
+                'notes'             => 'Downgrade otomatis ke penginapan paling hemat',
+            ]);
+
+            $db->transComplete();
+
+            return redirect()->to(site_url("/trips/{$tripId}?v={$newVersionNo}#spending"))
+                ->with('message', "Penginapan berhasil diturunkan ke {$cheapest['name']} ({$bookingRef}). Total baru: Rp " . number_format((int) $newSpending['total'], 0, ',', '.') . " (Versi {$newVersionNo}).");
+        }
+
+        // Default mode: 'auto_balance' - trims shopping, optimizes lodging & scales activities <= budget
+        $calc = new \App\Libraries\SpendingCalculator();
+        $balanced = $calc->autoBalanceItinerary($items, $tripBudget);
+
+        if (! $balanced['balanced']) {
+            return redirect()->to(site_url("/trips/{$tripId}#spending"))
+                ->with('message', 'Pengeluaran trip sudah berada dalam batas budget Anda.');
+        }
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        $newVersionNo = $latestVersion['version_no'] + 1;
+        $savedFormatted = number_format((int) $balanced['saved'], 0, ',', '.');
+        $newVersionId = $this->versionModel->insert([
+            'trip_id'    => $tripId,
+            'version_no' => $newVersionNo,
+            'summary'    => "Penyesuaian Budget Otomatis: Pengeluaran dihemat Rp {$savedFormatted} agar sesuai batas anggaran Rp " . number_format($tripBudget, 0, ',', '.'),
+            'source'     => 'manual',
+            'model'      => 'budget-balancer',
+        ]);
+
+        foreach ($balanced['items'] as $idx => $it) {
+            $this->itineraryModel->insert([
+                'version_id'     => $newVersionId,
+                'day'            => $it['day'],
+                'time'           => $it['time'],
+                'title'          => $it['title'],
+                'location'       => $it['location'],
+                'category'       => $it['category'],
+                'estimated_cost' => (int) $it['estimated_cost'],
+                'notes'          => $it['notes'],
+                'sort_order'     => $it['sort_order'] ?? $idx,
+            ]);
+        }
+
+        foreach ($this->worstCaseModel->getByVersion($latestVersion['id']) as $wc) {
+            $this->worstCaseModel->insert([
+                'version_id'  => $newVersionId,
+                'scenario'    => $wc['scenario'],
+                'impact'      => $wc['impact'],
+                'backup_plan' => $wc['backup_plan'],
+            ]);
+        }
+
+        foreach ($this->packingModel->getByVersion($latestVersion['id']) as $pi) {
+            $this->packingModel->insert([
+                'version_id' => $newVersionId,
+                'category'   => $pi['category'],
+                'item_name'  => $pi['item_name'],
+            ]);
+        }
+
+        $this->syncSpendingForVersion((int) $newVersionId, $tripBudget);
+        $this->versionModel->pruneOldVersions($tripId, 10);
+
+        // If there's an active booking, mark it adjusted / no longer flagged over-budget if balanced total <= budget
+        $this->hotelBookingModel->where('trip_id', $tripId)
+            ->whereIn('status', ['confirmed', 'planned'])
+            ->set(['is_over_budget' => ! empty($balanced['spending']['is_over_budget']) ? 1 : 0])
+            ->update();
+
+        $db->transComplete();
+
+        return redirect()->to(site_url("/trips/{$tripId}?v={$newVersionNo}#spending"))
+            ->with('message', "Masalah kelebihan budget teratasi! Total dihemat Rp {$savedFormatted} dan disimpan sebagai Versi {$newVersionNo}.");
     }
 
     /**
@@ -990,6 +1462,8 @@ class TripController extends BaseController
             'is_manual'      => 1,
         ]);
 
+        $this->syncSpendingForVersion((int) $latestVersion['id'], (int) ($trip['budget'] ?? 0));
+
         return redirect()->to(site_url("/trips/{$tripId}#itinerary"))
             ->with('message', "Aktivitas '{$title}' berhasil ditambahkan ke Hari {$day}!");
     }
@@ -1039,6 +1513,8 @@ class TripController extends BaseController
             'is_manual'      => 1,
         ]);
 
+        $this->syncSpendingForVersion((int) $latestVersion['id'], (int) ($trip['budget'] ?? 0));
+
         return redirect()->to(site_url("/trips/{$tripId}#itinerary"))
             ->with('message', "Aktivitas '{$title}' berhasil diperbarui.");
     }
@@ -1068,6 +1544,7 @@ class TripController extends BaseController
         }
 
         $this->itineraryModel->delete($itemId);
+        $this->syncSpendingForVersion((int) $latestVersion['id'], (int) ($trip['budget'] ?? 0));
 
         if ($this->request->isAJAX() || $this->request->getHeaderLine('HX-Request') !== '') {
             return $this->response->setJSON(['deleted' => true, 'id' => $itemId]);
