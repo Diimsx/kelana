@@ -69,4 +69,40 @@ class BudgetPlannerServiceTest extends CIUnitTestCase
         $this->assertTrue($hotels[0]['fits_budget']);
         $this->assertLessThanOrEqual(1000000, $hotels[0]['total_stay_price']);
     }
+
+    public function testBookingServiceBuildPropertyUrlIncludesDatesHotelAndAdults()
+    {
+        // Single-day trip (same check-in and check-out date) must bump checkout by +1 day
+        $singleDayUrl = BookingService::buildPropertyUrl(
+            'Homestay Nyaman Lombok',
+            'Lombok',
+            '2026-12-20',
+            '2026-12-20',
+            2
+        );
+
+        $this->assertStringStartsWith('https://www.booking.com/searchresults.html?', $singleDayUrl);
+        parse_str((string) parse_url($singleDayUrl, PHP_URL_QUERY), $singleParams);
+
+        $this->assertStringContainsString('Homestay Nyaman Lombok', $singleParams['ss'] ?? '');
+        $this->assertStringContainsString('Lombok', $singleParams['ss'] ?? '');
+        $this->assertSame('2026-12-20', $singleParams['checkin'] ?? '');
+        $this->assertSame('2026-12-21', $singleParams['checkout'] ?? '');
+        $this->assertSame('2', $singleParams['group_adults'] ?? '');
+        $this->assertSame('1', $singleParams['no_rooms'] ?? '');
+
+        // Multi-day stay keeps explicit checkout date and adult count
+        $multiDayUrl = BookingService::buildPropertyUrl(
+            'Hotel Tentrem',
+            'Yogyakarta',
+            '2026-12-20',
+            '2026-12-23',
+            4
+        );
+        parse_str((string) parse_url($multiDayUrl, PHP_URL_QUERY), $multiParams);
+
+        $this->assertSame('2026-12-20', $multiParams['checkin'] ?? '');
+        $this->assertSame('2026-12-23', $multiParams['checkout'] ?? '');
+        $this->assertSame('4', $multiParams['group_adults'] ?? '');
+    }
 }

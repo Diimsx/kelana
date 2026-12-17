@@ -426,19 +426,28 @@ class TripController extends BaseController
         $availableLodgingBudget = max(0, (int) $trip['budget'] - $nonLodgingTotal);
 
         $bookingService = new \App\Libraries\Booking\BookingService();
+        $adults = max(1, (int) ($trip['people_count'] ?? 2));
+        $effectiveCheckout = strtotime((string) $trip['end_date']) > strtotime((string) $trip['start_date'])
+            ? $trip['end_date']
+            : date('Y-m-d', strtotime($trip['start_date'] . " +{$lodgingNights} days"));
+
         $hotels = $bookingService->getHotelsForBudget(
             $trip['destination'],
             $trip['start_date'],
-            $trip['end_date'],
+            $effectiveCheckout,
             $availableLodgingBudget,
             $lodgingNights,
-            6
+            6,
+            $adults
         );
 
         $activeBooking = $this->hotelBookingModel->getActiveForTrip($id);
+        if ($activeBooking && strtotime((string) $activeBooking['checkout_date']) <= strtotime((string) $activeBooking['checkin_date'])) {
+            $activeBooking['checkout_date'] = date('Y-m-d', strtotime($activeBooking['checkin_date'] . ' +' . max(1, (int) ($activeBooking['nights'] ?? 1)) . ' days'));
+        }
         $bookingHistory = $this->hotelBookingModel->getHistoryForTrip($id);
         $minDestDailyBudget = \Config\Destinations::getMinBudgetPerDay($trip['destination']);
-        $minDestTripBudget = \Config\Destinations::getMinTripBudget($trip['destination'], $durationDays, max(1, (int) ($trip['people_count'] ?? 1)));
+        $minDestTripBudget = \Config\Destinations::getMinTripBudget($trip['destination'], $durationDays, $adults);
 
         // User bookmarks for quick place matching
         $bookmarkedPlaces = [];
@@ -498,7 +507,94 @@ class TripController extends BaseController
     }
 
     /**
-     * Record / confirm an accommodation transaction (Transaksi Penginapan) within the trip.
+     * Accommodation & Payment Dashboard (Dashboard Penginapan & Pembayaran).
+     */
+    public function lodgingDashboard(int $id)
+    {
+        $userId = auth()->id() ?? 0;
+        $trip = $this->tripModel->findForUserOrCollaborator($id, $userId);
+        if (! $trip) {
+            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan.');
+        }
+
+        $latestVersion = $this->versionModel->getLatestVersion($id);
+        $itinerary = $latestVersion ? $this->itineraryModel->getByVersion($latestVersion['id']) : [];
+
+        $durationDays = (int) round((strtotime($trip['end_date']) - strtotime($trip['start_date'])) / 86400) + 1;
+        if ($durationDays < 1) $durationDays = 1;
+        if ($durationDays > 7) $durationDays = 7;
+        $lodgingNights = max(1, $durationDays - 1);
+        $adults = max(1, (int) ($trip['people_count'] ?? 2));
+
+        $effectiveCheckout = strtotime((string) $trip['end_date']) > strtotime((string) $trip['start_date'])
+            ? $trip['end_date']
+            : date('Y-m-d', strtotime($trip['start_date'] . " +{$lodgingNights} days"));
+
+        $nonLodgingTotal = 0;
+        foreach ($itinerary as $act) {
+            $catLower = strtolower(trim((string) ($act['category'] ?? '')));
+            if (! in_array($catLower, ['lodging', 'penginapan'], true)) {
+                $nonLodgingTotal += max(0, (int) ($act['estimated_cost'] ?? 0));
+            }
+        }
+        $tripBudget = (int) ($trip['budget'] ?? 0);
+        $availableLodgingBudget = max(0, $tripBudget - $nonLodgingTotal);
+
+        $activeBooking = $this->hotelBookingModel->getActiveForTrip($id);
+        if ($activeBooking) {
+            if (strtotime((string) $activeBooking['checkout_date']) <= strtotime((string) $activeBooking['checkin_date'])) {
+                $activeBooking['checkout_date'] = date('Y-m-d', strtotime($activeBooking['checkin_date'] . ' +' . max(1, (int) ($activeBooking['nights'] ?? 1)) . ' days'));
+            }
+            $activeBooking['property_url'] = \App\Libraries\Booking\BookingService::buildPropertyUrl(
+                (string) $activeBooking['hotel_name'],
+                (string) $trip['destination'],
+                (string) $activeBooking['checkin_date'],
+                (string) $activeBooking['checkout_date'],
+                $adults
+            );
+        }
+
+        $bookingHistory = $this->hotelBookingModel->getHistoryForTrip($id);
+        $bookingService = new \App\Libraries\Booking\BookingService();
+        $hotels = $bookingService->getHotelsForBudget(
+            $trip['destination'],
+            $trip['start_date'],
+            $effectiveCheckout,
+            $availableLodgingBudget,
+            $lodgingNights,
+            6,
+            $adults
+        );
+
+        $currentUser = auth()->user();
+        $defaultGuestName = $currentUser ? ($currentUser->username ?: 'Traveler KELANA') : 'Traveler KELANA';
+        if ($userId > 0) {
+            $profileModel = new \App\Models\ProfileModel();
+            $prof = $profileModel->where('user_id', $userId)->first();
+            if (! empty($prof['display_name'])) {
+                $defaultGuestName = $prof['display_name'];
+            }
+        }
+
+        return view('trips/lodging', [
+            'title'                  => 'Dashboard Penginapan & Pembayaran - ' . esc($trip['destination']),
+            'trip'                   => $trip,
+            'activeBooking'          => $activeBooking,
+            'bookingHistory'         => $bookingHistory,
+            'hotels'                 => $hotels,
+            'lodgingNights'          => $lodgingNights,
+            'effectiveCheckout'      => $effectiveCheckout,
+            'nonLodgingTotal'        => $nonLodgingTotal,
+            'availableLodgingBudget' => $availableLodgingBudget,
+            'canEdit'                => in_array($trip['user_role'] ?? 'owner', ['owner', 'editor'], true),
+            'defaultGuestName'       => $defaultGuestName,
+            'defaultGuestEmail'      => $currentUser ? (string) ($currentUser->email ?? '') : '',
+            'destinationPhoto'       => \Config\Destinations::getPhoto($trip['destination']),
+        ]);
+    }
+
+    /**
+     * Record an accommodation selection and open the Accommodation & Payment Dashboard.
      */
     public function bookLodging(int $tripId)
     {
@@ -527,6 +623,21 @@ class TripController extends BaseController
         $durationDays = max(1, (int) round((strtotime($trip['end_date']) - strtotime($trip['start_date'])) / 86400) + 1);
         $nights = max(1, $durationDays - 1);
         $totalPrice = $pricePerNight * $nights;
+        $adults = max(1, (int) ($trip['people_count'] ?? 2));
+
+        $checkoutDate = strtotime((string) $trip['end_date']) > strtotime((string) $trip['start_date'])
+            ? $trip['end_date']
+            : date('Y-m-d', strtotime($trip['start_date'] . " +{$nights} days"));
+
+        if ($externalUrl === '' || ! str_contains($externalUrl, 'checkin=')) {
+            $externalUrl = \App\Libraries\Booking\BookingService::buildPropertyUrl(
+                $hotelName,
+                (string) $trip['destination'],
+                (string) $trip['start_date'],
+                $checkoutDate,
+                $adults
+            );
+        }
 
         // Calculate current non-lodging cost
         $existingItems = $this->itineraryModel->getByVersion($latestVersion['id']);
@@ -554,7 +665,7 @@ class TripController extends BaseController
 
         // Mark any previous active booking as cancelled/replaced
         $this->hotelBookingModel->where('trip_id', $tripId)
-            ->whereIn('status', ['confirmed', 'planned'])
+            ->whereIn('status', ['pending_payment', 'confirmed', 'planned', 'paid'])
             ->set(['status' => 'cancelled'])
             ->update();
 
@@ -569,14 +680,14 @@ class TripController extends BaseController
             'location'          => $location,
             'room_type'         => $roomType,
             'checkin_date'      => $trip['start_date'],
-            'checkout_date'     => $trip['end_date'],
+            'checkout_date'     => $checkoutDate,
             'nights'            => $nights,
             'price_per_night'   => $pricePerNight,
             'total_price'       => $totalPrice,
-            'status'            => 'confirmed',
+            'status'            => 'pending_payment',
             'is_over_budget'    => $isOverBudget ? 1 : 0,
             'external_url'      => $externalUrl,
-            'notes'             => $isOverBudget ? "Over-budget Rp " . number_format($overAmount, 0, ',', '.') : 'Sesuai anggaran',
+            'notes'             => $isOverBudget ? "Menunggu pembayaran (Over-budget Rp " . number_format($overAmount, 0, ',', '.') . ")" : 'Menunggu pembayaran penginapan',
         ]);
 
         // Replace existing lodging items in latest version with consolidated lodging transaction entry
@@ -626,12 +737,84 @@ class TripController extends BaseController
         $db->transComplete();
 
         if ($isOverBudget) {
-            return redirect()->to(site_url("/trips/{$tripId}#hotel"))
-                ->with('message', "Transaksi penginapan '{$hotelName}' ({$bookingRef}) tercatat, namun total anggaran kini kelebihan Rp " . number_format($overAmount, 0, ',', '.') . ". Gunakan solusi penyesuaian budget di bawah.");
+            return redirect()->to(site_url("/trips/{$tripId}/lodging"))
+                ->with('message', "Penginapan '{$hotelName}' ({$bookingRef}) masuk ke Dashboard Pembayaran, namun total anggaran kini kelebihan Rp " . number_format($overAmount, 0, ',', '.') . ". Selesaikan pembayaran atau pilih opsi downgrade hemat.");
         }
 
-        return redirect()->to(site_url("/trips/{$tripId}#hotel"))
-            ->with('message', "Transaksi penginapan '{$hotelName}' berhasil dicatat ({$bookingRef}) dan sesuai budget!");
+        return redirect()->to(site_url("/trips/{$tripId}/lodging"))
+            ->with('message', "Penginapan '{$hotelName}' berhasil dipilih ({$bookingRef}). Silakan selesaikan pembayaran di Dashboard Penginapan.");
+    }
+
+    /**
+     * Process accommodation payment inside KELANA Accommodation Dashboard and issue E-Voucher.
+     */
+    public function payLodging(int $tripId)
+    {
+        $userId = auth()->id();
+        $trip = $this->getEditableTrip($tripId, $userId);
+        if (! $trip) {
+            throw PageNotFoundException::forPageNotFound('Trip tidak ditemukan atau Anda tidak memiliki izin edit.');
+        }
+
+        $activeBooking = $this->hotelBookingModel->getActiveForTrip($tripId);
+        if (! $activeBooking) {
+            return redirect()->to(site_url("/trips/{$tripId}#hotel"))
+                ->with('error', 'Belum ada transaksi penginapan aktif untuk dibayar.');
+        }
+
+        $paymentMethod = trim((string) $this->request->getPost('payment_method')) ?: 'QRIS Instan';
+        $guestName     = trim((string) $this->request->getPost('guest_name'));
+        $guestEmail    = trim((string) $this->request->getPost('guest_email'));
+        $checkinNotes  = trim((string) $this->request->getPost('checkin_notes'));
+
+        if ($guestName === '' || strlen($guestName) < 2) {
+            return redirect()->back()->withInput()->with('error', 'Nama lengkap tamu pemesan wajib diisi.');
+        }
+        if ($guestEmail === '' || ! filter_var($guestEmail, FILTER_VALIDATE_EMAIL)) {
+            return redirect()->back()->withInput()->with('error', 'Alamat email penerima e-voucher tidak valid.');
+        }
+
+        $allowedMethods = [
+            'QRIS Instan',
+            'Virtual Account Bank (BCA / Mandiri / BNI / BRI)',
+            'Kartu Kredit / Debit',
+            'Partner Booking.com Direct',
+        ];
+        if (! in_array($paymentMethod, $allowedMethods, true)) {
+            $paymentMethod = 'QRIS Instan';
+        }
+
+        $paidAt = date('Y-m-d H:i:s');
+        $noteParts = ["Dibayar via {$paymentMethod} pada {$paidAt}"];
+        if ($checkinNotes !== '') {
+            $noteParts[] = "Catatan: {$checkinNotes}";
+        }
+
+        $this->hotelBookingModel->update($activeBooking['id'], [
+            'status'         => 'paid',
+            'payment_method' => $paymentMethod,
+            'guest_name'     => $guestName,
+            'guest_email'    => $guestEmail,
+            'paid_at'        => $paidAt,
+            'notes'          => implode(' | ', $noteParts),
+        ]);
+
+        // Update matching lodging itinerary item note so timeline shows paid confirmation
+        $latestVersion = $this->versionModel->getLatestVersion($tripId);
+        if ($latestVersion) {
+            $items = $this->itineraryModel->getByVersion($latestVersion['id']);
+            foreach ($items as $it) {
+                $catLower = strtolower(trim((string) ($it['category'] ?? '')));
+                if (in_array($catLower, ['lodging', 'penginapan'], true)) {
+                    $this->itineraryModel->update($it['id'], [
+                        'notes' => "[LUNAS - {$paymentMethod}] Kode E-Voucher: {$activeBooking['booking_reference']} | Tamu: {$guestName} | " . ($it['room_type'] ?? $activeBooking['room_type']),
+                    ]);
+                }
+            }
+        }
+
+        return redirect()->to(site_url("/trips/{$tripId}/lodging"))
+            ->with('message', "Pembayaran penginapan '{$activeBooking['hotel_name']}' via {$paymentMethod} berhasil! E-Voucher {$activeBooking['booking_reference']} kini aktif.");
     }
 
     /**
@@ -646,7 +829,7 @@ class TripController extends BaseController
         }
 
         $this->hotelBookingModel->where('trip_id', $tripId)
-            ->whereIn('status', ['confirmed', 'planned'])
+            ->whereIn('status', ['pending_payment', 'confirmed', 'planned', 'paid'])
             ->set(['status' => 'cancelled'])
             ->update();
 
@@ -693,7 +876,7 @@ class TripController extends BaseController
 
             $this->tripModel->update($tripId, ['budget' => $newBudget]);
             $this->hotelBookingModel->where('trip_id', $tripId)
-                ->whereIn('status', ['confirmed', 'planned'])
+                ->whereIn('status', ['pending_payment', 'confirmed', 'planned', 'paid'])
                 ->set(['is_over_budget' => 0, 'notes' => 'Budget diperbarui sesuai rencana'])
                 ->update();
 
@@ -817,11 +1000,14 @@ class TripController extends BaseController
 
             // Update hotel booking record to cheapest choice
             $this->hotelBookingModel->where('trip_id', $tripId)
-                ->whereIn('status', ['confirmed', 'planned'])
+                ->whereIn('status', ['pending_payment', 'confirmed', 'planned', 'paid'])
                 ->set(['status' => 'cancelled'])
                 ->update();
 
             $bookingRef = $this->hotelBookingModel->generateReference($tripId);
+            $effectiveCheckout = strtotime((string) $trip['end_date']) > strtotime((string) $trip['start_date'])
+                ? $trip['end_date']
+                : date('Y-m-d', strtotime($trip['start_date'] . " +{$nights} days"));
             $this->hotelBookingModel->insert([
                 'trip_id'           => $tripId,
                 'version_id'        => $newVersionId,
@@ -831,14 +1017,14 @@ class TripController extends BaseController
                 'location'          => $cheapest['location'],
                 'room_type'         => $cheapest['room_type'],
                 'checkin_date'      => $trip['start_date'],
-                'checkout_date'     => $trip['end_date'],
+                'checkout_date'     => $effectiveCheckout,
                 'nights'            => $nights,
                 'price_per_night'   => (int) ($cheapest['price'] ?? 0),
                 'total_price'       => $newLodgingCost,
-                'status'            => 'confirmed',
+                'status'            => 'pending_payment',
                 'is_over_budget'    => ! empty($newSpending['is_over_budget']) ? 1 : 0,
                 'external_url'      => $cheapest['link'] ?? '',
-                'notes'             => 'Downgrade otomatis ke penginapan paling hemat',
+                'notes'             => 'Downgrade otomatis ke penginapan paling hemat (Menunggu Pembayaran)',
             ]);
 
             $db->transComplete();
@@ -905,7 +1091,7 @@ class TripController extends BaseController
 
         // If there's an active booking, mark it adjusted / no longer flagged over-budget if balanced total <= budget
         $this->hotelBookingModel->where('trip_id', $tripId)
-            ->whereIn('status', ['confirmed', 'planned'])
+            ->whereIn('status', ['pending_payment', 'confirmed', 'planned', 'paid'])
             ->set(['is_over_budget' => ! empty($balanced['spending']['is_over_budget']) ? 1 : 0])
             ->update();
 

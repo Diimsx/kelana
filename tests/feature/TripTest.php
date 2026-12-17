@@ -733,8 +733,10 @@ class TripTest extends CIUnitTestCase
         $itineraryModel = new \App\Models\ItineraryItemModel();
         $bookingModel = new \App\Models\HotelBookingModel();
 
-        // Seed offline hotel cache for Yogyakarta so downgrade_lodging runs hermetically without RapidAPI HTTP latency
-        cache()->save('booking_hotels_' . md5('yogyakarta_2026-12-10_2026-12-12'), [
+        // Seed offline hotel cache for Yogyakarta with dynamic future dates so downgrade_lodging runs hermetically
+        $futureStart = date('Y-m-d', strtotime('+10 days'));
+        $futureEnd   = date('Y-m-d', strtotime('+12 days'));
+        cache()->save('booking_hotels_' . md5("yogyakarta_{$futureStart}_{$futureEnd}"), [
             ['name' => 'Omah Pawiro Guesthouse', 'price_string' => 'Rp 210.000 / malam', 'price' => 210000, 'review_score' => 8.4, 'review_count' => 640, 'room_type' => 'Standard Queen', 'location' => 'Prawirotaman, Yogyakarta', 'image_url' => '/img/destinations/yogyakarta.jpg', 'link' => 'https://www.booking.com', 'is_live' => false],
             ['name' => 'Eastparc Hotel Yogyakarta', 'price_string' => 'Rp 1.350.000 / malam', 'price' => 1350000, 'review_score' => 9.3, 'review_count' => 2100, 'room_type' => 'Deluxe Garden', 'location' => 'Depok, Sleman', 'image_url' => '/img/destinations/yogyakarta.jpg', 'link' => 'https://www.booking.com', 'is_live' => false],
         ], 600);
@@ -742,8 +744,8 @@ class TripTest extends CIUnitTestCase
         $tripId = $tripModel->insert([
             'user_id'      => $user->id,
             'destination'  => 'Yogyakarta',
-            'start_date'   => '2026-12-10',
-            'end_date'     => '2026-12-12', // 3 days, 2 nights
+            'start_date'   => $futureStart,
+            'end_date'     => $futureEnd, // 3 days, 2 nights
             'budget'       => 1000000,
             'currency'     => 'IDR',
             'people_count' => 2,
@@ -811,6 +813,120 @@ class TripTest extends CIUnitTestCase
 
         $updatedTrip = $tripModel->find($tripId);
         $this->assertGreaterThanOrEqual(1520000, (int) $updatedTrip['budget']);
+
+        // Cleanup
+        $tripModel->delete($tripId, true);
+    }
+
+    public function testLodgingDashboardAndPaymentFlow()
+    {
+        auth()->logout();
+        $_SESSION = [];
+
+        $userModel = model(UserModel::class);
+        $user = $userModel->findByCredentials(['email' => 'dimas@kelana.test']);
+
+        $tripModel = new TripModel();
+        $versionModel = new TripVersionModel();
+        $itineraryModel = new \App\Models\ItineraryItemModel();
+        $bookingModel = new \App\Models\HotelBookingModel();
+
+        // Single-day trip: same start & end date must normalize Booking.com checkout to +1 day
+        $singleDayStart = date('Y-m-d', strtotime('+14 days'));
+        $singleDayCheckout = date('Y-m-d', strtotime('+15 days'));
+
+        // Seed cache for Lombok +14..+15 so testLodgingDashboardAndPaymentFlow runs hermetically
+        cache()->save('booking_hotels_' . md5("lombok_{$singleDayStart}_{$singleDayCheckout}"), [
+            ['name' => 'Homestay Nyaman Lombok', 'price_string' => 'Rp 320.000 / malam', 'price' => 320000, 'review_score' => 8.2, 'review_count' => 240, 'room_type' => 'Standard Private Room', 'location' => 'Pusat Kota Lombok', 'image_url' => '/img/destinations/lombok.jpg', 'link' => '', 'is_live' => false],
+        ], 600);
+
+        $tripId = $tripModel->insert([
+            'user_id'      => $user->id,
+            'destination'  => 'Lombok',
+            'start_date'   => $singleDayStart,
+            'end_date'     => $singleDayStart,
+            'budget'       => 1500000,
+            'currency'     => 'IDR',
+            'people_count' => 2,
+            'status'       => 'done',
+        ]);
+
+        $v1Id = $versionModel->insert([
+            'trip_id'    => $tripId,
+            'version_no' => 1,
+            'summary'    => 'Rencana singgah 1 malam di Lombok.',
+            'source'     => 'llm',
+            'model'      => 'mock',
+        ]);
+
+        $itineraryModel->insert([
+            'version_id'     => $v1Id,
+            'day'            => 1,
+            'time'           => '10:00',
+            'title'          => 'Pantai Kuta Mandalika',
+            'location'       => 'Lombok Tengah',
+            'category'       => 'activity',
+            'estimated_cost' => 300000,
+            'sort_order'     => 0,
+        ]);
+
+        // 1. Selecting an accommodation sets status=pending_payment and redirects to internal lodging dashboard
+        $bookRes = $this->actingAs($user)->withSession()->post("/trips/{$tripId}/lodging/book", [
+            'hotel_name'      => 'Homestay Nyaman Lombok',
+            'price_per_night' => 320000,
+            'location'        => 'Pusat Kota Lombok',
+            'room_type'       => 'Standard Private Room',
+        ]);
+        $bookRes->assertStatus(302);
+        $this->assertStringContainsString("/trips/{$tripId}/lodging", (string) $bookRes->getRedirectUrl());
+
+        $pendingBooking = $bookingModel->getActiveForTrip($tripId);
+        $this->assertNotNull($pendingBooking);
+        $this->assertSame('pending_payment', $pendingBooking['status']);
+        $this->assertSame($singleDayStart, $pendingBooking['checkin_date']);
+        $this->assertSame($singleDayCheckout, $pendingBooking['checkout_date']);
+        $this->assertStringContainsString("checkin={$singleDayStart}", (string) $pendingBooking['external_url']);
+        $this->assertStringContainsString("checkout={$singleDayCheckout}", (string) $pendingBooking['external_url']);
+        $this->assertStringContainsString('Homestay', (string) $pendingBooking['external_url']);
+
+        // 2. Trip show page "Lanjutkan Pembayaran" points internally to /trips/{id}/lodging
+        $showRes = $this->get("/trips/{$tripId}");
+        $showRes->assertStatus(200);
+        $showRes->assertSee("/trips/{$tripId}/lodging");
+        $showRes->assertSee('Lanjutkan Pembayaran');
+
+        // 3. Dedicated lodging & payment dashboard renders property summary + checkout form
+        $dashRes = $this->get("/trips/{$tripId}/lodging");
+        $dashRes->assertStatus(200);
+        $dashRes->assertSee('Homestay Nyaman Lombok');
+        $dashRes->assertSee('Menunggu Pembayaran');
+        $dashRes->assertSee('Selesaikan Pembayaran Penginapan');
+        $dashRes->assertSee("checkin={$singleDayStart}");
+
+        // 4. Completing payment inside KELANA marks booking paid & activates E-Voucher
+        $payRes = $this->withSession()->post("/trips/{$tripId}/lodging/pay", [
+            'payment_method' => 'QRIS Instan',
+            'guest_name'     => 'Dimas Kelana',
+            'guest_email'    => 'dimas@kelana.test',
+            'checkin_notes'  => 'Tiba pukul 15:00 WITA',
+        ]);
+        $payRes->assertStatus(302);
+        $this->assertStringContainsString("/trips/{$tripId}/lodging", (string) $payRes->getRedirectUrl());
+
+        $paidBooking = $bookingModel->getActiveForTrip($tripId);
+        $this->assertNotNull($paidBooking);
+        $this->assertSame('paid', $paidBooking['status']);
+        $this->assertSame('QRIS Instan', $paidBooking['payment_method']);
+        $this->assertSame('Dimas Kelana', $paidBooking['guest_name']);
+        $this->assertSame('dimas@kelana.test', $paidBooking['guest_email']);
+        $this->assertNotEmpty($paidBooking['paid_at']);
+
+        // 5. Re-visiting lodging dashboard shows active E-Voucher & receipt details
+        $voucherRes = $this->get("/trips/{$tripId}/lodging");
+        $voucherRes->assertStatus(200);
+        $voucherRes->assertSee('Bukti Reservasi Penginapan');
+        $voucherRes->assertSee('Dimas Kelana');
+        $voucherRes->assertSee('QRIS Instan');
 
         // Cleanup
         $tripModel->delete($tripId, true);

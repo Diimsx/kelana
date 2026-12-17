@@ -27,12 +27,16 @@ class HotelBookingModel extends Model
         'total_price',
         'status',
         'is_over_budget',
+        'payment_method',
+        'guest_name',
+        'guest_email',
+        'paid_at',
         'external_url',
         'notes',
     ];
 
     /**
-     * Get currently active lodging booking for a trip (planned or confirmed).
+     * Get currently active lodging booking for a trip (pending payment, planned, paid, or confirmed).
      */
     public function getActiveForTrip(int $tripId): ?array
     {
@@ -41,7 +45,7 @@ class HotelBookingModel extends Model
         }
 
         return $this->where('trip_id', $tripId)
-            ->whereIn('status', ['confirmed', 'planned'])
+            ->whereIn('status', ['pending_payment', 'planned', 'paid', 'confirmed'])
             ->orderBy('id', 'DESC')
             ->first();
     }

@@ -98,7 +98,7 @@ class BookingService
                             'room_type'     => (string) ($p['room_type'] ?? 'Standard Room'),
                             'location'      => (string) ($p['location'] ?? $cleanDest),
                             'image_url'     => (string) ($p['image_url'] ?? base_url('img/destinations/yogyakarta.jpg')),
-                            'link'          => (string) ($p['link'] ?? 'https://www.booking.com/searchresults.html?ss=' . urlencode($cleanDest)),
+                            'link'          => (string) (! empty($p['link']) ? $p['link'] : self::buildPropertyUrl((string) ($p['name'] ?? ''), $cleanDest, $checkinDate, $checkoutDate)),
                             'is_live'       => true,
                         ];
                     }
@@ -120,14 +120,48 @@ class BookingService
     }
 
     /**
+     * Build a specific Booking.com search deep-link including hotel name, valid check-in/check-out dates, and guests.
+     */
+    public static function buildPropertyUrl(string $hotelName, string $destination, ?string $checkinDate = null, ?string $checkoutDate = null, int $adults = 2): string
+    {
+        $cleanDest = trim(preg_replace('/[,(].*$/', '', $destination)) ?: 'Indonesia';
+        $today = date('Y-m-d');
+        if (empty($checkinDate) || strtotime($checkinDate) < strtotime($today)) {
+            $checkinDate = date('Y-m-d', strtotime('+7 days'));
+        }
+        if (empty($checkoutDate) || strtotime($checkoutDate) <= strtotime($checkinDate)) {
+            $checkoutDate = date('Y-m-d', strtotime($checkinDate . ' +1 day'));
+        }
+
+        $query = trim($hotelName);
+        if ($query !== '' && stripos($query, $cleanDest) === false) {
+            $query .= ', ' . $cleanDest;
+        } elseif ($query === '') {
+            $query = $cleanDest;
+        }
+
+        return 'https://www.booking.com/searchresults.html?' . http_build_query([
+            'ss'           => $query,
+            'checkin'      => $checkinDate,
+            'checkout'     => $checkoutDate,
+            'group_adults' => max(1, min(10, $adults)),
+            'no_rooms'     => 1,
+        ]);
+    }
+
+    /**
      * Get hotels enriched with stay total and budget fit evaluation, sorted affordable first.
      *
      * @return list<array<string, mixed>>
      */
-    public function getHotelsForBudget(string $destination, ?string $checkinDate = null, ?string $checkoutDate = null, int $availableLodgingBudget = 0, int $nights = 1, int $limit = 6): array
+    public function getHotelsForBudget(string $destination, ?string $checkinDate = null, ?string $checkoutDate = null, int $availableLodgingBudget = 0, int $nights = 1, int $limit = 6, int $adults = 2): array
     {
         $nights = max(1, min(7, $nights));
-        $hotels = $this->getHotels($destination, $checkinDate, $checkoutDate, max($limit, 8));
+        $effectiveCheckout = $checkoutDate;
+        if (! empty($checkinDate) && (empty($effectiveCheckout) || strtotime($effectiveCheckout) <= strtotime($checkinDate))) {
+            $effectiveCheckout = date('Y-m-d', strtotime($checkinDate . " +{$nights} days"));
+        }
+        $hotels = $this->getHotels($destination, $checkinDate, $effectiveCheckout, max($limit, 8));
 
         foreach ($hotels as &$h) {
             $nightly = (int) ($h['price'] ?? 0);
@@ -137,6 +171,9 @@ class BookingService
             $h['price'] = $nightly;
             $h['nights'] = $nights;
             $h['total_stay_price'] = $nightly * $nights;
+            if (empty($h['link']) || ! str_contains((string) $h['link'], 'checkin=')) {
+                $h['link'] = self::buildPropertyUrl((string) ($h['name'] ?? ''), $destination, $checkinDate, $effectiveCheckout, $adults);
+            }
 
             if ($availableLodgingBudget > 0) {
                 $h['fits_budget'] = $h['total_stay_price'] <= $availableLodgingBudget;
@@ -244,7 +281,7 @@ class BookingService
                 'room_type'    => $h['room_type'],
                 'location'     => $h['location'],
                 'image_url'    => base_url('img/destinations/' . $h['image']),
-                'link'         => 'https://www.booking.com/searchresults.html?ss=' . urlencode($destination),
+                'link'         => self::buildPropertyUrl($h['name'], $destination, $checkinDate, $checkoutDate, 2),
                 'is_live'      => false,
             ];
         }

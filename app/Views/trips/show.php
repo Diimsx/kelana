@@ -1089,11 +1089,16 @@
                         </span>
                     </div>
                     <h3 class="font-display font-extrabold text-2xl text-ink mt-1">Penginapan di <?= esc($trip['destination']) ?></h3>
+                    <?php
+                        $hotelDisplayCheckout = strtotime((string) $trip['end_date']) <= strtotime((string) $trip['start_date'])
+                            ? date('Y-m-d', strtotime((string) $trip['start_date'] . ' +' . $nightsCount . ' days'))
+                            : (string) $trip['end_date'];
+                    ?>
                     <p class="text-xs text-ink-soft mt-0.5">
-                        Periode <span class="font-semibold text-ink"><?= date('d M Y', strtotime($trip['start_date'])) ?> - <?= date('d M Y', strtotime($trip['end_date'])) ?></span> (<strong class="text-ink tabular-nums"><?= $nightsCount ?> malam</strong>) · Sisa budget penginapan aman: <strong class="text-brand-700 tabular-nums">Rp <?= number_format($safeLodgingBudget, 0, ',', '.') ?></strong>.
+                        Periode <span class="font-semibold text-ink"><?= date('d M Y', strtotime($trip['start_date'])) ?> - <?= date('d M Y', strtotime($hotelDisplayCheckout)) ?></span> (<strong class="text-ink tabular-nums"><?= $nightsCount ?> malam</strong>) · Sisa budget penginapan aman: <strong class="text-brand-700 tabular-nums">Rp <?= number_format($safeLodgingBudget, 0, ',', '.') ?></strong>.
                     </p>
                 </div>
-                <a href="https://www.booking.com/searchresults.html?ss=<?= urlencode($trip['destination']) ?>" target="_blank" rel="noopener"
+                <a href="<?= esc(\App\Libraries\Booking\BookingService::buildPropertyUrl('', (string) $trip['destination'], (string) $trip['start_date'], $hotelDisplayCheckout, (int) ($trip['people_count'] ?? 2))) ?>" target="_blank" rel="noopener"
                    class="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#003580] hover:bg-[#00224f] text-white text-xs font-bold transition shadow-sm self-start sm:self-auto">
                     <span>Buka Booking.com</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
@@ -1101,16 +1106,27 @@
             </div>
 
             <?php if (! empty($activeBooking)): ?>
+                <?php
+                    $bkStatus = $activeBooking['status'] ?? 'pending_payment';
+                    $bkIsPaid = in_array($bkStatus, ['paid', 'confirmed'], true);
+                    $bkPropertyUrl = \App\Libraries\Booking\BookingService::buildPropertyUrl(
+                        (string) $activeBooking['hotel_name'],
+                        (string) $trip['destination'],
+                        (string) $activeBooking['checkin_date'],
+                        (string) $activeBooking['checkout_date'],
+                        (int) ($trip['people_count'] ?? 2)
+                    );
+                ?>
                 <!-- Active Accommodation Transaction Card -->
-                <div class="p-5 rounded-2xl border <?= ! empty($activeBooking['is_over_budget']) ? 'bg-danger-50 border-danger-500/30' : 'bg-success-50 border-success-500/30' ?> space-y-3">
+                <div class="p-5 rounded-2xl border <?= ! empty($activeBooking['is_over_budget']) ? 'bg-danger-50 border-danger-500/30' : ($bkIsPaid ? 'bg-success-50 border-success-500/30' : 'bg-amber-50 border-amber-300') ?> space-y-3">
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div class="space-y-1">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-white border border-line text-ink">
                                     Kode: <?= esc($activeBooking['booking_reference']) ?>
                                 </span>
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider <?= ! empty($activeBooking['is_over_budget']) ? 'bg-danger-500 text-white' : 'bg-success-500 text-white' ?>">
-                                    <?= ! empty($activeBooking['is_over_budget']) ? 'Tercatat (Over Budget)' : 'Transaksi Terkonfirmasi' ?>
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider <?= ! empty($activeBooking['is_over_budget']) ? 'bg-danger-500 text-white' : ($bkIsPaid ? 'bg-success-500 text-white' : 'bg-amber-600 text-white') ?>">
+                                    <?= $bkIsPaid ? (! empty($activeBooking['is_over_budget']) ? 'Lunas (Over Budget)' : 'Lunas & E-Voucher Aktif') : (! empty($activeBooking['is_over_budget']) ? 'Menunggu Bayar (Over Budget)' : 'Menunggu Pembayaran') ?>
                                 </span>
                             </div>
                             <h4 class="font-display font-extrabold text-base text-ink"><?= esc($activeBooking['hotel_name']) ?></h4>
@@ -1120,13 +1136,16 @@
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2">
-                            <?php if (! empty($activeBooking['external_url'])): ?>
-                                <a href="<?= esc($activeBooking['external_url']) ?>" target="_blank" rel="noopener"
-                                   class="min-h-[40px] px-4 py-2 rounded-xl bg-[#003580] hover:bg-[#00224f] text-white text-xs font-bold transition flex items-center gap-1.5">
-                                    <span>Lanjutkan Pembayaran</span>
-                                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-                                </a>
-                            <?php endif; ?>
+                            <a href="<?= site_url('/trips/' . $trip['id'] . '/lodging') ?>"
+                               class="min-h-[40px] px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                                <i class="fa-solid <?= $bkIsPaid ? 'fa-ticket' : 'fa-credit-card' ?> text-[11px]"></i>
+                                <span><?= $bkIsPaid ? 'Dashboard Penginapan & E-Voucher' : 'Lanjutkan Pembayaran' ?></span>
+                            </a>
+                            <a href="<?= esc($bkPropertyUrl) ?>" target="_blank" rel="noopener"
+                               class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#003580] hover:bg-[#00224f] text-white text-xs font-bold transition flex items-center gap-1.5">
+                                <span>Properti Booking.com</span>
+                                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                            </a>
                             <?php if ($canEdit): ?>
                                 <form action="<?= site_url('/trips/' . $trip['id'] . '/lodging/cancel') ?>" method="post"
                                       onsubmit="return confirm('Batalkan transaksi penginapan ini dan hapus dari rincian biaya?');">
@@ -1163,7 +1182,7 @@
                     <p class="text-xs text-ink-soft max-w-md mx-auto mb-4">
                         Belum ada hotel yang dimuat saat ini. Anda dapat mencari langsung di Booking.com untuk melihat ribuan pilihan akomodasi.
                     </p>
-                    <a href="https://www.booking.com/searchresults.html?ss=<?= urlencode($trip['destination']) ?>" target="_blank" rel="noopener"
+                    <a href="<?= esc(\App\Libraries\Booking\BookingService::buildPropertyUrl('', (string) $trip['destination'], (string) $trip['start_date'], (string) $trip['end_date'], (int) ($trip['people_count'] ?? 2))) ?>" target="_blank" rel="noopener"
                        class="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-500 hover:bg-brand-600 text-white rounded-full text-xs font-bold transition">
                         <span>Cari Hotel di <?= esc($trip['destination']) ?></span>
                         <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
