@@ -370,8 +370,17 @@
                             </p>
                         </div>
                     </div>
-                    <span class="text-[11px] text-ink-faint hidden sm:inline">Prakiraan Harian Real-Time</span>
+                    <span class="text-[11px] text-ink-faint hidden sm:inline">
+                        <?= ! empty($weatherForecast['is_long_range']) ? ('Referensi Terkini (H+' . (int) ($weatherForecast['lead_days'] ?? 4) . ')') : 'Prakiraan Harian Real-Time' ?>
+                    </span>
                 </div>
+
+                <?php if (! empty($weatherForecast['accuracy_note'])): ?>
+                    <div class="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-[11px] text-amber-900 flex items-center gap-2">
+                        <i class="fa-solid fa-clock text-amber-600 shrink-0"></i>
+                        <span><?= esc($weatherForecast['accuracy_note']) ?></span>
+                    </div>
+                <?php endif; ?>
 
                 <!-- Weather Cards Grid -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-<?= min(4, count($weatherForecast['days'])) ?> gap-3">

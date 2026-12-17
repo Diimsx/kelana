@@ -276,12 +276,20 @@ class BmkgWeatherService
             $dayIndex++;
         }
 
+        $leadDays = ! empty($startDate) ? (int) round((strtotime($startDate) - strtotime(date('Y-m-d'))) / 86400) : 0;
+        $isLongRange = $leadDays > 3;
+
         return [
-            'status'      => 'success',
-            'source'      => 'BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)',
-            'location'    => $lokasiStr,
-            'is_fallback' => false,
-            'days'        => $formattedDays,
+            'status'        => 'success',
+            'source'        => 'BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)',
+            'location'      => $lokasiStr,
+            'is_fallback'   => false,
+            'lead_days'     => $leadDays,
+            'is_long_range' => $isLongRange,
+            'accuracy_note' => $isLongRange
+                ? "Keberangkatan Anda {$leadDays} hari lagi. BMKG resmi hanya memprakirakan cuaca hingga H+3 dari hari ini, sehingga data di bawah menampilkan kondisi cuaca terkini sebagai gambaran awal."
+                : null,
+            'days'          => $formattedDays,
         ];
     }
 
@@ -319,12 +327,20 @@ class BmkgWeatherService
             ];
         }
 
+        $leadDays = ! empty($startDate) ? (int) round((strtotime($startDate) - strtotime(date('Y-m-d'))) / 86400) : 0;
+        $isLongRange = $leadDays > 3;
+
         return [
-            'status'      => 'success',
-            'source'      => 'BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)',
-            'location'    => $destination . ', Indonesia',
-            'is_fallback' => true,
-            'days'        => $formattedDays,
+            'status'        => 'success',
+            'source'        => 'BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)',
+            'location'      => $destination . ', Indonesia',
+            'is_fallback'   => true,
+            'lead_days'     => $leadDays,
+            'is_long_range' => $isLongRange,
+            'accuracy_note' => $isLongRange
+                ? "Keberangkatan Anda {$leadDays} hari lagi. BMKG resmi hanya memprakirakan cuaca hingga H+3 dari hari ini, sehingga data di bawah menampilkan pola cuaca terkini sebagai gambaran awal."
+                : null,
+            'days'          => $formattedDays,
         ];
     }
 }

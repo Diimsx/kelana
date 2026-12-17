@@ -439,14 +439,20 @@
                             <div>
                                 <label class="block text-xs font-bold text-ink mb-2">Tanggal Berangkat</label>
                                 <input type="date" x-model="startDate" required
+                                       :min="minStartDate" :max="maxStartDate"
                                        class="w-full min-h-[44px] px-4 py-3 bg-white border border-gray-200 rounded-2xl text-sm font-semibold text-ink focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-ink mb-2">Tanggal Pulang</label>
                                 <input type="date" x-model="endDate" required
+                                       :min="startDate || minStartDate" max="<?= date('Y-m-d', strtotime('+371 days')) ?>"
                                        class="w-full min-h-[44px] px-4 py-3 bg-white border border-gray-200 rounded-2xl text-sm font-semibold text-ink focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
                             </div>
                         </div>
+                        <p class="text-[11px] text-ink-soft -mt-3 flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-info text-brand-500"></i>
+                            <span>Periode keberangkatan tersedia mulai hari ini hingga 12 bulan ke depan (maks. 7 hari/trip) agar ketersediaan penginapan Booking.com &amp; estimasi biaya tetap valid.</span>
+                        </p>
 
                         <!-- Duration & Per-Day Budget Allocation Badge -->
                         <div class="p-4 rounded-2xl bg-brand-50/80 border border-brand-200/80 flex flex-wrap items-center justify-between gap-3">
@@ -989,6 +995,8 @@ function tripWizard() {
         budgetPerPerson: Math.round(<?= (int) old('budget', 3500000) ?> / <?= (int) old('people_count', 2) ?>),
         step: 1,
         destination: <?= json_encode((string) ($hasQueryDest ? trim((string) $queryDestRaw) : 'Yogyakarta')) ?>,
+        minStartDate: <?= json_encode(date('Y-m-d')) ?>,
+        maxStartDate: <?= json_encode(date('Y-m-d', strtotime('+365 days'))) ?>,
         startDate: <?= json_encode((string) old('start_date', date('Y-m-d', strtotime('+3 days')))) ?>,
         endDate: <?= json_encode((string) old('end_date', date('Y-m-d', strtotime('+5 days')))) ?>,
         startTime: <?= json_encode((string) old('start_time', '07:00')) ?>,
@@ -1290,6 +1298,14 @@ function tripWizard() {
             if (this.step === 2) {
                 if (!this.startDate || !this.endDate) {
                     alert('Silakan pilih tanggal keberangkatan dan kepulangan.');
+                    return false;
+                }
+                if (this.startDate < this.minStartDate) {
+                    alert('Tanggal berangkat tidak boleh di masa lalu (minimal hari ini).');
+                    return false;
+                }
+                if (this.startDate > this.maxStartDate) {
+                    alert('Batas maksimal perencanaan trip adalah 12 bulan (365 hari) ke depan agar ketersediaan Booking.com dan estimasi biaya tetap valid.');
                     return false;
                 }
                 let s = new Date(this.startDate);

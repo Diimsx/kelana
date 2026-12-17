@@ -317,6 +317,12 @@
         </div>
 
         <?php if (!empty($weatherForecast['days'])): ?>
+            <?php if (! empty($weatherForecast['accuracy_note'])): ?>
+                <div class="mb-4 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 flex items-center gap-2">
+                    <i class="fa-solid fa-clock text-amber-600 shrink-0"></i>
+                    <span><?= esc($weatherForecast['accuracy_note']) ?></span>
+                </div>
+            <?php endif; ?>
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 <?php foreach ($weatherForecast['days'] as $w): ?>
                     <div class="p-4 rounded-2xl bg-canvas border border-line flex flex-col justify-between shadow-2xs">

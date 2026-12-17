@@ -951,4 +951,62 @@ class TripTest extends CIUnitTestCase
         // Cleanup
         $tripModel->delete($tripId, true);
     }
+
+    public function testTripCreationRejectsPastAndOverYearHorizonDates()
+    {
+        auth()->logout();
+        $_SESSION = [];
+
+        $userModel = model(UserModel::class);
+        $user = $userModel->findByCredentials(['email' => 'dimas@kelana.test']);
+
+        $db = \Config\Database::connect();
+        $db->table('llm_logs')->where('user_id', $user->id)->delete();
+
+        $tripModel = new TripModel();
+
+        // 1. Reject past departure date
+        $pastRes = $this->actingAs($user)->withSession()->post('/trips', [
+            'destination'  => 'Bandung',
+            'start_date'   => date('Y-m-d', strtotime('-2 days')),
+            'end_date'     => date('Y-m-d', strtotime('+1 day')),
+            'budget'       => 2000000,
+            'currency'     => 'IDR',
+            'people_count' => 2,
+        ]);
+        $pastRes->assertStatus(302);
+        $this->assertStringContainsString('masa lalu', (string) session('error'));
+
+        // 2. Reject departure date beyond 12 months (e.g. 2 years ahead)
+        $twoYearsMarker = 'BandungFar_' . time();
+        $farRes = $this->withSession()->post('/trips', [
+            'destination'  => $twoYearsMarker,
+            'start_date'   => date('Y-m-d', strtotime('+730 days')),
+            'end_date'     => date('Y-m-d', strtotime('+732 days')),
+            'budget'       => 2000000,
+            'currency'     => 'IDR',
+            'people_count' => 2,
+        ]);
+        $farRes->assertStatus(302);
+        $this->assertStringContainsString('12 bulan', (string) session('error'));
+        $this->assertNull($tripModel->where('destination', $twoYearsMarker)->first());
+
+        // 3. Accept departure within 12 months (e.g. +300 days)
+        $validHorizonMarker = 'BandungYear_' . time();
+        $okRes = $this->withSession()->post('/trips', [
+            'destination'  => $validHorizonMarker,
+            'start_date'   => date('Y-m-d', strtotime('+300 days')),
+            'end_date'     => date('Y-m-d', strtotime('+302 days')),
+            'budget'       => 2500000,
+            'currency'     => 'IDR',
+            'people_count' => 2,
+        ]);
+        $okRes->assertStatus(302);
+
+        $created = $tripModel->where('destination', $validHorizonMarker)->first();
+        $this->assertNotNull($created);
+        $this->assertStringContainsString("/trips/{$created['id']}/loading", (string) $okRes->getRedirectUrl());
+
+        $tripModel->delete($created['id'], true);
+    }
 }

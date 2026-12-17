@@ -124,9 +124,19 @@ class TripController extends BaseController
         $startDate = $this->request->getPost('start_date');
         $endDate   = $this->request->getPost('end_date');
 
-        // Check date logic
+        // Check date logic (must be between today and +365 days, max 7 days duration)
         $startTs = strtotime($startDate);
         $endTs   = strtotime($endDate);
+        $todayTs = strtotime(date('Y-m-d'));
+        $maxHorizonTs = strtotime(date('Y-m-d', strtotime('+365 days')));
+
+        if ($startTs < $todayTs) {
+            return redirect()->back()->withInput()->with('error', 'Tanggal berangkat tidak boleh di masa lalu (minimal hari ini).');
+        }
+
+        if ($startTs > $maxHorizonTs) {
+            return redirect()->back()->withInput()->with('error', 'Batas maksimal perencanaan trip adalah 12 bulan (365 hari) ke depan agar ketersediaan Booking.com dan estimasi biaya tetap valid.');
+        }
 
         if ($endTs < $startTs) {
             return redirect()->back()->withInput()->with('error', 'Tanggal pulang tidak boleh sebelum tanggal pergi.');

@@ -118,4 +118,24 @@ class BudgetPlannerServiceTest extends CIUnitTestCase
         $this->assertFalse(BookingService::isValidBookingPropertyUrl('https://www.booking.com/'));
         $this->assertFalse(BookingService::isValidBookingPropertyUrl('https://evil-hotel.example.com/hotel/id/fake.html'));
     }
+
+    public function testBmkgForecastMarksLongRangeDatesBeyondThreeDays()
+    {
+        $bmkg = new class extends \App\Libraries\Bmkg\BmkgWeatherService {
+            protected function fetchFromBmkg(string $adm4): ?array
+            {
+                return null;
+            }
+        };
+
+        $shortRange = $bmkg->getForecast('Bali', 2, date('Y-m-d', strtotime('+1 day')));
+        $this->assertFalse($shortRange['is_long_range']);
+        $this->assertNull($shortRange['accuracy_note']);
+
+        $longRange = $bmkg->getForecast('Bali', 2, date('Y-m-d', strtotime('+30 days')));
+        $this->assertTrue($longRange['is_long_range']);
+        $this->assertSame(30, $longRange['lead_days']);
+        $this->assertNotEmpty($longRange['accuracy_note']);
+        $this->assertStringContainsString('H+3', (string) $longRange['accuracy_note']);
+    }
 }
