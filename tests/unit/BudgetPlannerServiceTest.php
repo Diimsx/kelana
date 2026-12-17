@@ -50,7 +50,7 @@ class BudgetPlannerServiceTest extends CIUnitTestCase
         $booking = new class extends BookingService {
             public function __construct()
             {
-                // Skip network key so offline presets run deterministically in unit tests
+                // Skip network key so offline curated verified Booking.com catalog runs deterministically
                 $this->apiKey  = '';
                 $this->apiHost = '';
             }
@@ -63,46 +63,59 @@ class BudgetPlannerServiceTest extends CIUnitTestCase
             $this->assertGreaterThan(0, $h['price']);
             $this->assertArrayHasKey('fits_budget', $h);
             $this->assertArrayHasKey('total_stay_price', $h);
+            $this->assertTrue(BookingService::isValidBookingPropertyUrl((string) ($h['link'] ?? '')));
         }
 
         // First hotel returned must fit within Rp 1.000.000 for 2 nights
         $this->assertTrue($hotels[0]['fits_budget']);
         $this->assertLessThanOrEqual(1000000, $hotels[0]['total_stay_price']);
+
+        // Unlisted destination without API key returns empty list instead of inventing non-Booking.com hotels
+        $this->assertSame([], $booking->getHotelsForBudget('Kota Fiktif Tidak Terdaftar', '2026-12-10', '2026-12-12', 1000000, 2, 6));
     }
 
     public function testBookingServiceBuildPropertyUrlIncludesDatesHotelAndAdults()
     {
-        // Single-day trip (same check-in and check-out date) must bump checkout by +1 day
-        $singleDayUrl = BookingService::buildPropertyUrl(
-            'Homestay Nyaman Lombok',
+        // Canonical verified Booking.com property URL is preserved with clean stay params & single-day checkout +1 day
+        $directPropertyUrl = BookingService::buildPropertyUrl(
+            'Sammy Cottage Senggigi',
             'Lombok',
             '2026-12-20',
             '2026-12-20',
-            2
+            2,
+            'https://www.booking.com/hotel/id/sammy-cottage-senggigi.html?srepoch=999999&matching_block_id=123'
         );
 
-        $this->assertStringStartsWith('https://www.booking.com/searchresults.html?', $singleDayUrl);
-        parse_str((string) parse_url($singleDayUrl, PHP_URL_QUERY), $singleParams);
+        $this->assertStringStartsWith('https://www.booking.com/hotel/id/sammy-cottage-senggigi.html?', $directPropertyUrl);
+        $this->assertStringNotContainsString('srepoch', $directPropertyUrl);
+        parse_str((string) parse_url($directPropertyUrl, PHP_URL_QUERY), $directParams);
 
-        $this->assertStringContainsString('Homestay Nyaman Lombok', $singleParams['ss'] ?? '');
-        $this->assertStringContainsString('Lombok', $singleParams['ss'] ?? '');
-        $this->assertSame('2026-12-20', $singleParams['checkin'] ?? '');
-        $this->assertSame('2026-12-21', $singleParams['checkout'] ?? '');
-        $this->assertSame('2', $singleParams['group_adults'] ?? '');
-        $this->assertSame('1', $singleParams['no_rooms'] ?? '');
+        $this->assertSame('2026-12-20', $directParams['checkin'] ?? '');
+        $this->assertSame('2026-12-21', $directParams['checkout'] ?? '');
+        $this->assertSame('2', $directParams['group_adults'] ?? '');
+        $this->assertSame('1', $directParams['no_rooms'] ?? '');
+        $this->assertSame('IDR', $directParams['selected_currency'] ?? '');
 
-        // Multi-day stay keeps explicit checkout date and adult count
-        $multiDayUrl = BookingService::buildPropertyUrl(
-            'Hotel Tentrem',
+        // Fallback destination/hotel search when no concrete property URL exists still pre-fills hotel, dates, adults
+        $searchUrl = BookingService::buildPropertyUrl(
+            'The Phoenix Hotel Yogyakarta',
             'Yogyakarta',
             '2026-12-20',
             '2026-12-23',
             4
         );
-        parse_str((string) parse_url($multiDayUrl, PHP_URL_QUERY), $multiParams);
+        $this->assertStringStartsWith('https://www.booking.com/searchresults.html?', $searchUrl);
+        parse_str((string) parse_url($searchUrl, PHP_URL_QUERY), $searchParams);
 
-        $this->assertSame('2026-12-20', $multiParams['checkin'] ?? '');
-        $this->assertSame('2026-12-23', $multiParams['checkout'] ?? '');
-        $this->assertSame('4', $multiParams['group_adults'] ?? '');
+        $this->assertStringContainsString('The Phoenix Hotel Yogyakarta', $searchParams['ss'] ?? '');
+        $this->assertSame('2026-12-20', $searchParams['checkin'] ?? '');
+        $this->assertSame('2026-12-23', $searchParams['checkout'] ?? '');
+        $this->assertSame('4', $searchParams['group_adults'] ?? '');
+
+        // URL validator checks strict Booking.com /hotel/<cc>/<slug> structure
+        $this->assertTrue(BookingService::isValidBookingPropertyUrl('https://www.booking.com/hotel/id/eastparc-yogyakarta.html?checkin=2026-12-20'));
+        $this->assertFalse(BookingService::isValidBookingPropertyUrl('https://www.booking.com/searchresults.html?ss=Lombok'));
+        $this->assertFalse(BookingService::isValidBookingPropertyUrl('https://www.booking.com/'));
+        $this->assertFalse(BookingService::isValidBookingPropertyUrl('https://evil-hotel.example.com/hotel/id/fake.html'));
     }
 }

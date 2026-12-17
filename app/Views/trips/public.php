@@ -431,11 +431,18 @@
                     </span>
                 </div>
                 <h3 class="font-display font-extrabold text-2xl text-ink mt-1">Rekomendasi Penginapan di <?= esc($trip['destination']) ?></h3>
+                <?php
+                    $pubDuration = max(1, (int) round((strtotime((string) $trip['end_date']) - strtotime((string) $trip['start_date'])) / 86400) + 1);
+                    $pubNights = max(1, min(6, $pubDuration - 1));
+                    $pubCheckout = strtotime((string) $trip['end_date']) > strtotime((string) $trip['start_date'])
+                        ? (string) $trip['end_date']
+                        : date('Y-m-d', strtotime((string) $trip['start_date'] . " +{$pubNights} days"));
+                ?>
                 <p class="text-xs text-ink-soft mt-0.5">
-                    Pilihan hotel dan penginapan terbaik untuk periode <span class="font-semibold text-ink"><?= date('d M Y', strtotime($trip['start_date'])) ?> &mdash; <?= date('d M Y', strtotime($trip['end_date'])) ?></span>.
+                    Pilihan properti valid di Booking.com untuk periode <span class="font-semibold text-ink"><?= date('d M Y', strtotime($trip['start_date'])) ?> &mdash; <?= date('d M Y', strtotime($pubCheckout)) ?></span>.
                 </p>
             </div>
-            <a href="https://www.booking.com/searchresults.html?ss=<?= urlencode($trip['destination']) ?>" target="_blank" rel="noopener"
+            <a href="<?= esc(\App\Libraries\Booking\BookingService::buildPropertyUrl('', (string) $trip['destination'], (string) $trip['start_date'], $pubCheckout, (int) ($trip['people_count'] ?? 2))) ?>" target="_blank" rel="noopener"
                class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#003580] hover:bg-[#00224f] text-white text-xs font-bold transition shadow-sm self-start sm:self-auto">
                 <span>Buka Booking.com</span>
                 <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
@@ -447,13 +454,13 @@
                 <div class="w-12 h-12 rounded-full bg-brand-50 text-brand-500 flex items-center justify-center mx-auto mb-3">
                     <i class="fa-solid fa-bed text-xl"></i>
                 </div>
-                <h4 class="font-bold text-sm text-ink mb-1">Sedang Menyiapkan Rekomendasi Hotel</h4>
+                <h4 class="font-bold text-sm text-ink mb-1">Telusuri Hotel Terverifikasi di Booking.com</h4>
                 <p class="text-xs text-ink-soft max-w-md mx-auto mb-4">
-                    Belum ada hotel yang dimuat saat ini. Anda dapat mencari langsung di Booking.com untuk melihat ribuan pilihan akomodasi.
+                    Anda dapat melihat properti valid dan melakukan transaksi pemesanan langsung di Booking.com sesuai jadwal perjalanan ini.
                 </p>
-                <a href="https://www.booking.com/searchresults.html?ss=<?= urlencode($trip['destination']) ?>" target="_blank" rel="noopener"
-                   class="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-500 hover:bg-brand-600 text-white rounded-full text-xs font-bold transition">
-                    <span>Cari Hotel di <?= esc($trip['destination']) ?></span>
+                <a href="<?= esc(\App\Libraries\Booking\BookingService::buildPropertyUrl('', (string) $trip['destination'], (string) $trip['start_date'], $pubCheckout, (int) ($trip['people_count'] ?? 2))) ?>" target="_blank" rel="noopener"
+                   class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#003580] hover:bg-[#00224f] text-white rounded-full text-xs font-bold transition">
+                    <span>Cari Hotel Valid di <?= esc($trip['destination']) ?></span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
                 </a>
             </div>

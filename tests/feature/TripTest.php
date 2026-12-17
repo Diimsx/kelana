@@ -661,22 +661,35 @@ class TripTest extends CIUnitTestCase
             'sort_order'     => 1,
         ]);
 
-        // 1. Unconfirmed over-budget hotel (2 nights x 1.2M = 2.4M + 600k = 3M > 2M budget) must be guarded
-        $guardRes = $this->actingAs($user)->withSession()->post("/trips/{$tripId}/lodging/book", [
-            'hotel_name'      => 'Luxury Resort Malioboro',
+        // 0. Unverified / fictional hotel not listed on Booking.com must be rejected cleanly
+        $fakeRes = $this->actingAs($user)->withSession()->post("/trips/{$tripId}/lodging/book", [
+            'hotel_name'      => 'Hotel Fiktif Tidak Terdaftar',
+            'price_per_night' => 400000,
+            'location'        => 'Yogyakarta',
+            'room_type'       => 'Standard',
+            'external_url'    => 'https://www.booking.com/searchresults.html?ss=Lombok',
+        ]);
+        $fakeRes->assertStatus(302);
+        $this->assertNull($bookingModel->getActiveForTrip($tripId));
+
+        // 1. Unconfirmed over-budget verified Booking.com hotel (2 nights x 1.2M = 2.4M + 600k = 3M > 2M budget) must be guarded
+        $guardRes = $this->withSession()->post("/trips/{$tripId}/lodging/book", [
+            'hotel_name'      => 'Eastparc Hotel Yogyakarta',
             'price_per_night' => 1200000,
-            'location'        => 'Malioboro, Yogyakarta',
-            'room_type'       => 'Suite',
+            'location'        => 'Depok, Sleman, Yogyakarta',
+            'room_type'       => 'Deluxe Garden Room',
+            'external_url'    => 'https://www.booking.com/hotel/id/eastparc-yogyakarta.html',
         ]);
         $guardRes->assertStatus(302);
         $this->assertNull($bookingModel->getActiveForTrip($tripId));
 
-        // 2. Confirmed over-budget lodging records transaction, updates spending & generates worst-case alert
+        // 2. Confirmed over-budget verified Booking.com lodging records transaction, updates spending & generates worst-case alert
         $confirmRes = $this->withSession()->post("/trips/{$tripId}/lodging/book", [
-            'hotel_name'          => 'Luxury Resort Malioboro',
+            'hotel_name'          => 'Eastparc Hotel Yogyakarta',
             'price_per_night'     => 1200000,
-            'location'            => 'Malioboro, Yogyakarta',
-            'room_type'           => 'Suite',
+            'location'            => 'Depok, Sleman, Yogyakarta',
+            'room_type'           => 'Deluxe Garden Room',
+            'external_url'        => 'https://www.booking.com/hotel/id/eastparc-yogyakarta.html',
             'confirm_over_budget' => '1',
         ]);
         $confirmRes->assertStatus(302);
@@ -684,7 +697,8 @@ class TripTest extends CIUnitTestCase
 
         $activeBooking = $bookingModel->getActiveForTrip($tripId);
         $this->assertNotNull($activeBooking);
-        $this->assertSame('Luxury Resort Malioboro', $activeBooking['hotel_name']);
+        $this->assertSame('Eastparc Hotel Yogyakarta', $activeBooking['hotel_name']);
+        $this->assertStringStartsWith('https://www.booking.com/hotel/id/eastparc-yogyakarta.html?', (string) $activeBooking['external_url']);
         $this->assertEquals(2400000, (int) $activeBooking['total_price']);
         $this->assertSame(1, (int) $activeBooking['is_over_budget']);
 
@@ -733,12 +747,12 @@ class TripTest extends CIUnitTestCase
         $itineraryModel = new \App\Models\ItineraryItemModel();
         $bookingModel = new \App\Models\HotelBookingModel();
 
-        // Seed offline hotel cache for Yogyakarta with dynamic future dates so downgrade_lodging runs hermetically
+        // Seed offline hotel cache for Yogyakarta with verified Booking.com URLs
         $futureStart = date('Y-m-d', strtotime('+10 days'));
         $futureEnd   = date('Y-m-d', strtotime('+12 days'));
         cache()->save('booking_hotels_' . md5("yogyakarta_{$futureStart}_{$futureEnd}"), [
-            ['name' => 'Omah Pawiro Guesthouse', 'price_string' => 'Rp 210.000 / malam', 'price' => 210000, 'review_score' => 8.4, 'review_count' => 640, 'room_type' => 'Standard Queen', 'location' => 'Prawirotaman, Yogyakarta', 'image_url' => '/img/destinations/yogyakarta.jpg', 'link' => 'https://www.booking.com', 'is_live' => false],
-            ['name' => 'Eastparc Hotel Yogyakarta', 'price_string' => 'Rp 1.350.000 / malam', 'price' => 1350000, 'review_score' => 9.3, 'review_count' => 2100, 'room_type' => 'Deluxe Garden', 'location' => 'Depok, Sleman', 'image_url' => '/img/destinations/yogyakarta.jpg', 'link' => 'https://www.booking.com', 'is_live' => false],
+            ['name' => 'The Patio Yogya', 'price_string' => 'Rp 210.000 / malam', 'price' => 210000, 'review_score' => 8.9, 'review_count' => 630, 'room_type' => 'Budget Double Room', 'location' => 'Kraton, Yogyakarta', 'image_url' => '/img/destinations/yogyakarta.jpg', 'link' => 'https://www.booking.com/hotel/id/the-patio-yogya.html', 'is_live' => false],
+            ['name' => 'Eastparc Hotel Yogyakarta', 'price_string' => 'Rp 1.350.000 / malam', 'price' => 1350000, 'review_score' => 9.3, 'review_count' => 2100, 'room_type' => 'Deluxe Garden', 'location' => 'Depok, Sleman', 'image_url' => '/img/destinations/yogyakarta.jpg', 'link' => 'https://www.booking.com/hotel/id/eastparc-yogyakarta.html', 'is_live' => false],
         ], 600);
 
         $tripId = $tripModel->insert([
@@ -781,7 +795,7 @@ class TripTest extends CIUnitTestCase
             'sort_order'     => 1,
         ]);
 
-        // 1. Downgrade lodging picks cheapest (Omah Pawiro 210k x 2 nights = 420k + 300k food = 720k <= 1M budget)
+        // 1. Downgrade lodging picks cheapest (The Patio Yogya 210k x 2 nights = 420k + 300k food = 720k <= 1M budget)
         $downRes = $this->actingAs($user)->withSession()->post("/trips/{$tripId}/budget/resolve", [
             'mode' => 'downgrade_lodging',
         ]);
@@ -789,11 +803,12 @@ class TripTest extends CIUnitTestCase
 
         $v2 = $versionModel->getVersion($tripId, 2);
         $this->assertNotNull($v2);
-        $this->assertStringContainsString('Omah Pawiro Guesthouse', $v2['summary']);
+        $this->assertStringContainsString('The Patio Yogya', $v2['summary']);
 
         $activeBooking = $bookingModel->getActiveForTrip($tripId);
         $this->assertNotNull($activeBooking);
-        $this->assertSame('Omah Pawiro Guesthouse', $activeBooking['hotel_name']);
+        $this->assertSame('The Patio Yogya', $activeBooking['hotel_name']);
+        $this->assertStringStartsWith('https://www.booking.com/hotel/id/the-patio-yogya.html?', (string) $activeBooking['external_url']);
         $this->assertSame(0, (int) $activeBooking['is_over_budget']);
 
         // 2. Add pricey manual activity -> triggers over-budget -> resolve via increase_budget
@@ -835,9 +850,9 @@ class TripTest extends CIUnitTestCase
         $singleDayStart = date('Y-m-d', strtotime('+14 days'));
         $singleDayCheckout = date('Y-m-d', strtotime('+15 days'));
 
-        // Seed cache for Lombok +14..+15 so testLodgingDashboardAndPaymentFlow runs hermetically
+        // Seed verified Booking.com cache for Lombok +14..+15 so testLodgingDashboardAndPaymentFlow runs hermetically
         cache()->save('booking_hotels_' . md5("lombok_{$singleDayStart}_{$singleDayCheckout}"), [
-            ['name' => 'Homestay Nyaman Lombok', 'price_string' => 'Rp 320.000 / malam', 'price' => 320000, 'review_score' => 8.2, 'review_count' => 240, 'room_type' => 'Standard Private Room', 'location' => 'Pusat Kota Lombok', 'image_url' => '/img/destinations/lombok.jpg', 'link' => '', 'is_live' => false],
+            ['name' => 'Sammy Cottage Senggigi', 'price_string' => 'Rp 301.320 / malam', 'price' => 301320, 'review_score' => 9.1, 'review_count' => 466, 'room_type' => 'Standard Double Room', 'location' => 'Mangsit, Senggigi, Lombok', 'image_url' => '/img/destinations/lombok.jpg', 'link' => 'https://www.booking.com/hotel/id/sammy-cottage-senggigi.html', 'is_live' => false],
         ], 600);
 
         $tripId = $tripModel->insert([
@@ -870,12 +885,13 @@ class TripTest extends CIUnitTestCase
             'sort_order'     => 0,
         ]);
 
-        // 1. Selecting an accommodation sets status=pending_payment and redirects to internal lodging dashboard
+        // 1. Selecting a verified Booking.com hotel sets status=pending_payment, preserves direct /hotel/ URL, and redirects to dashboard
         $bookRes = $this->actingAs($user)->withSession()->post("/trips/{$tripId}/lodging/book", [
-            'hotel_name'      => 'Homestay Nyaman Lombok',
-            'price_per_night' => 320000,
-            'location'        => 'Pusat Kota Lombok',
-            'room_type'       => 'Standard Private Room',
+            'hotel_name'      => 'Sammy Cottage Senggigi',
+            'price_per_night' => 301320,
+            'location'        => 'Mangsit, Senggigi, Lombok',
+            'room_type'       => 'Standard Double Room',
+            'external_url'    => 'https://www.booking.com/hotel/id/sammy-cottage-senggigi.html',
         ]);
         $bookRes->assertStatus(302);
         $this->assertStringContainsString("/trips/{$tripId}/lodging", (string) $bookRes->getRedirectUrl());
@@ -885,30 +901,33 @@ class TripTest extends CIUnitTestCase
         $this->assertSame('pending_payment', $pendingBooking['status']);
         $this->assertSame($singleDayStart, $pendingBooking['checkin_date']);
         $this->assertSame($singleDayCheckout, $pendingBooking['checkout_date']);
+        $this->assertStringStartsWith('https://www.booking.com/hotel/id/sammy-cottage-senggigi.html?', (string) $pendingBooking['external_url']);
         $this->assertStringContainsString("checkin={$singleDayStart}", (string) $pendingBooking['external_url']);
         $this->assertStringContainsString("checkout={$singleDayCheckout}", (string) $pendingBooking['external_url']);
-        $this->assertStringContainsString('Homestay', (string) $pendingBooking['external_url']);
+        $this->assertStringContainsString('selected_currency=IDR', (string) $pendingBooking['external_url']);
 
-        // 2. Trip show page "Lanjutkan Pembayaran" points internally to /trips/{id}/lodging
+        // 2. Trip show page links to both verified Booking.com property checkout & KELANA dashboard
         $showRes = $this->get("/trips/{$tripId}");
         $showRes->assertStatus(200);
+        $showRes->assertSee('https://www.booking.com/hotel/id/sammy-cottage-senggigi.html');
+        $showRes->assertSee('Lanjutkan Pembayaran di Booking.com');
         $showRes->assertSee("/trips/{$tripId}/lodging");
-        $showRes->assertSee('Lanjutkan Pembayaran');
 
-        // 3. Dedicated lodging & payment dashboard renders property summary + checkout form
+        // 3. Dedicated lodging dashboard renders Booking.com checkout handoff + confirmation form
         $dashRes = $this->get("/trips/{$tripId}/lodging");
         $dashRes->assertStatus(200);
-        $dashRes->assertSee('Homestay Nyaman Lombok');
-        $dashRes->assertSee('Menunggu Pembayaran');
-        $dashRes->assertSee('Selesaikan Pembayaran Penginapan');
+        $dashRes->assertSee('Sammy Cottage Senggigi');
+        $dashRes->assertSee('Menunggu Transaksi di Booking.com');
+        $dashRes->assertSee('https://www.booking.com/hotel/id/sammy-cottage-senggigi.html');
         $dashRes->assertSee("checkin={$singleDayStart}");
 
-        // 4. Completing payment inside KELANA marks booking paid & activates E-Voucher
+        // 4. Recording completed Booking.com transaction inside KELANA marks booking paid & stores Booking.com PIN
         $payRes = $this->withSession()->post("/trips/{$tripId}/lodging/pay", [
-            'payment_method' => 'QRIS Instan',
-            'guest_name'     => 'Dimas Kelana',
-            'guest_email'    => 'dimas@kelana.test',
-            'checkin_notes'  => 'Tiba pukul 15:00 WITA',
+            'payment_method'            => 'Booking.com - Kartu Kredit / Debit',
+            'booking_confirmation_code' => '4829104821',
+            'guest_name'                => 'Dimas Kelana',
+            'guest_email'               => 'dimas@kelana.test',
+            'checkin_notes'             => 'Tiba pukul 15:00 WITA',
         ]);
         $payRes->assertStatus(302);
         $this->assertStringContainsString("/trips/{$tripId}/lodging", (string) $payRes->getRedirectUrl());
@@ -916,17 +935,18 @@ class TripTest extends CIUnitTestCase
         $paidBooking = $bookingModel->getActiveForTrip($tripId);
         $this->assertNotNull($paidBooking);
         $this->assertSame('paid', $paidBooking['status']);
-        $this->assertSame('QRIS Instan', $paidBooking['payment_method']);
+        $this->assertSame('Booking.com - Kartu Kredit / Debit', $paidBooking['payment_method']);
+        $this->assertStringContainsString('4829104821', (string) $paidBooking['notes']);
         $this->assertSame('Dimas Kelana', $paidBooking['guest_name']);
         $this->assertSame('dimas@kelana.test', $paidBooking['guest_email']);
         $this->assertNotEmpty($paidBooking['paid_at']);
 
-        // 5. Re-visiting lodging dashboard shows active E-Voucher & receipt details
+        // 5. Re-visiting lodging dashboard shows Booking.com confirmation receipt details
         $voucherRes = $this->get("/trips/{$tripId}/lodging");
         $voucherRes->assertStatus(200);
-        $voucherRes->assertSee('Bukti Reservasi Penginapan');
+        $voucherRes->assertSee('Bukti Pencatatan Transaksi Booking.com');
         $voucherRes->assertSee('Dimas Kelana');
-        $voucherRes->assertSee('QRIS Instan');
+        $voucherRes->assertSee('4829104821');
 
         // Cleanup
         $tripModel->delete($tripId, true);

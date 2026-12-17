@@ -1109,12 +1109,13 @@
                 <?php
                     $bkStatus = $activeBooking['status'] ?? 'pending_payment';
                     $bkIsPaid = in_array($bkStatus, ['paid', 'confirmed'], true);
-                    $bkPropertyUrl = \App\Libraries\Booking\BookingService::buildPropertyUrl(
+                    $bkPropertyUrl = $activeBooking['property_url'] ?? \App\Libraries\Booking\BookingService::buildPropertyUrl(
                         (string) $activeBooking['hotel_name'],
                         (string) $trip['destination'],
                         (string) $activeBooking['checkin_date'],
                         (string) $activeBooking['checkout_date'],
-                        (int) ($trip['people_count'] ?? 2)
+                        (int) ($trip['people_count'] ?? 2),
+                        (string) ($activeBooking['external_url'] ?? '')
                     );
                 ?>
                 <!-- Active Accommodation Transaction Card -->
@@ -1126,7 +1127,7 @@
                                     Kode: <?= esc($activeBooking['booking_reference']) ?>
                                 </span>
                                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider <?= ! empty($activeBooking['is_over_budget']) ? 'bg-danger-500 text-white' : ($bkIsPaid ? 'bg-success-500 text-white' : 'bg-amber-600 text-white') ?>">
-                                    <?= $bkIsPaid ? (! empty($activeBooking['is_over_budget']) ? 'Lunas (Over Budget)' : 'Lunas & E-Voucher Aktif') : (! empty($activeBooking['is_over_budget']) ? 'Menunggu Bayar (Over Budget)' : 'Menunggu Pembayaran') ?>
+                                    <?= $bkIsPaid ? (! empty($activeBooking['is_over_budget']) ? 'Terkonfirmasi (Over Budget)' : 'Terkonfirmasi di Booking.com') : (! empty($activeBooking['is_over_budget']) ? 'Menunggu Booking.com (Over Budget)' : 'Menunggu Transaksi di Booking.com') ?>
                                 </span>
                             </div>
                             <h4 class="font-display font-extrabold text-base text-ink"><?= esc($activeBooking['hotel_name']) ?></h4>
@@ -1136,15 +1137,16 @@
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2">
-                            <a href="<?= site_url('/trips/' . $trip['id'] . '/lodging') ?>"
-                               class="min-h-[40px] px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
-                                <i class="fa-solid <?= $bkIsPaid ? 'fa-ticket' : 'fa-credit-card' ?> text-[11px]"></i>
-                                <span><?= $bkIsPaid ? 'Dashboard Penginapan & E-Voucher' : 'Lanjutkan Pembayaran' ?></span>
-                            </a>
                             <a href="<?= esc($bkPropertyUrl) ?>" target="_blank" rel="noopener"
-                               class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#003580] hover:bg-[#00224f] text-white text-xs font-bold transition flex items-center gap-1.5">
-                                <span>Properti Booking.com</span>
+                               class="min-h-[40px] px-4 py-2 rounded-xl bg-[#003580] hover:bg-[#00224f] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                                <i class="fa-solid fa-hotel text-[11px]"></i>
+                                <span><?= $bkIsPaid ? 'Lihat Properti di Booking.com' : 'Lanjutkan Pembayaran di Booking.com' ?></span>
                                 <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                            </a>
+                            <a href="<?= site_url('/trips/' . $trip['id'] . '/lodging') ?>"
+                               class="min-h-[40px] px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                                <i class="fa-solid <?= $bkIsPaid ? 'fa-ticket' : 'fa-sliders' ?> text-[11px]"></i>
+                                <span><?= $bkIsPaid ? 'Dashboard &amp; Bukti Booking' : 'Dashboard Penginapan' ?></span>
                             </a>
                             <?php if ($canEdit): ?>
                                 <form action="<?= site_url('/trips/' . $trip['id'] . '/lodging/cancel') ?>" method="post"
@@ -1178,13 +1180,13 @@
                     <div class="w-12 h-12 rounded-full bg-brand-50 text-brand-500 flex items-center justify-center mx-auto mb-3">
                         <i class="fa-solid fa-bed text-xl"></i>
                     </div>
-                    <h4 class="font-bold text-sm text-ink mb-1">Sedang Menyiapkan Rekomendasi Hotel</h4>
+                    <h4 class="font-bold text-sm text-ink mb-1">Telusuri Hotel Terverifikasi di Booking.com</h4>
                     <p class="text-xs text-ink-soft max-w-md mx-auto mb-4">
-                        Belum ada hotel yang dimuat saat ini. Anda dapat mencari langsung di Booking.com untuk melihat ribuan pilihan akomodasi.
+                        Daftar hotel otomatis sedang tidak tersedia untuk <?= esc($trip['destination']) ?>. Buka pencarian Booking.com resmi di bawah (tanggal &amp; jumlah tamu sudah terisi) agar transaksi tetap ke properti valid.
                     </p>
-                    <a href="<?= esc(\App\Libraries\Booking\BookingService::buildPropertyUrl('', (string) $trip['destination'], (string) $trip['start_date'], (string) $trip['end_date'], (int) ($trip['people_count'] ?? 2))) ?>" target="_blank" rel="noopener"
-                       class="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-500 hover:bg-brand-600 text-white rounded-full text-xs font-bold transition">
-                        <span>Cari Hotel di <?= esc($trip['destination']) ?></span>
+                    <a href="<?= esc(\App\Libraries\Booking\BookingService::buildPropertyUrl('', (string) $trip['destination'], (string) $trip['start_date'], $hotelDisplayCheckout, (int) ($trip['people_count'] ?? 2))) ?>" target="_blank" rel="noopener"
+                       class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#003580] hover:bg-[#00224f] text-white rounded-full text-xs font-bold transition">
+                        <span>Cari Hotel Valid di <?= esc($trip['destination']) ?> (Booking.com)</span>
                         <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
                     </a>
                 </div>
@@ -1276,7 +1278,7 @@
                                         <button type="submit"
                                                 class="w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 <?= $isSelectedHotel ? 'bg-success-500 text-white' : ($fitsBudget ? 'bg-brand-600 hover:bg-brand-700 text-white shadow-sm' : 'bg-white border border-danger-500/40 text-danger-500 hover:bg-danger-50') ?>">
                                             <i class="fa-solid <?= $isSelectedHotel ? 'fa-circle-check' : 'fa-receipt' ?>"></i>
-                                            <span><?= $isSelectedHotel ? 'Dipilih Sebagai Penginapan Aktif' : ($fitsBudget ? 'Pilih & Catat Transaksi' : 'Pilih (Catat Over-Budget)') ?></span>
+                                            <span><?= $isSelectedHotel ? 'Dipilih Sebagai Penginapan Aktif' : ($fitsBudget ? 'Pilih & Lanjut ke Booking.com' : 'Pilih (Over-Budget · via Booking.com)') ?></span>
                                         </button>
                                     </form>
                                 <?php endif; ?>

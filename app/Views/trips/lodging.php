@@ -12,7 +12,7 @@
     $isPaid = in_array($status, ['paid', 'confirmed'], true);
 ?>
 
-<div class="max-w-6xl mx-auto space-y-6" x-data="{ paymentMethod: <?= json_encode((string) old('payment_method', 'QRIS Instan')) ?> }">
+<div class="max-w-6xl mx-auto space-y-6" x-data="{ paymentMethod: <?= json_encode((string) old('payment_method', 'Booking.com - Kartu Kredit / Debit')) ?> }">
 
     <!-- Top Breadcrumb & Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-4">
@@ -24,11 +24,15 @@
             </a>
             <div class="flex flex-wrap items-center gap-2.5 pt-1">
                 <span class="px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-[11px] font-extrabold uppercase tracking-wider border border-brand-200">
-                    Dashboard Penginapan &amp; Pembayaran
+                    Dashboard Penginapan &amp; Transaksi Booking.com
+                </span>
+                <span class="px-3 py-1 rounded-full bg-[#003580] text-white text-[11px] font-bold flex items-center gap-1">
+                    <i class="fa-solid fa-circle-check text-[10px] text-amber-300"></i>
+                    <span>Properti Terverifikasi Booking.com</span>
                 </span>
                 <?php if ($activeBooking): ?>
                     <span class="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider <?= $isPaid ? 'bg-success-500 text-white' : 'bg-amber-100 text-amber-900 border border-amber-300' ?>">
-                        <?= $isPaid ? 'Lunas &amp; E-Voucher Aktif' : 'Menunggu Pembayaran' ?>
+                        <?= $isPaid ? 'Terkonfirmasi via Booking.com' : 'Menunggu Transaksi di Booking.com' ?>
                     </span>
                 <?php endif; ?>
             </div>
@@ -39,7 +43,7 @@
 
         <?php if ($activeBooking): ?>
             <div class="bg-white px-4 py-3 rounded-2xl border border-line shadow-2xs text-left sm:text-right shrink-0">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-ink-faint block">Kode Transaksi Penginapan</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-ink-faint block">Kode Pencatatan KELANA</span>
                 <span class="font-mono font-extrabold text-sm text-ink"><?= esc($activeBooking['booking_reference']) ?></span>
             </div>
         <?php endif; ?>
@@ -53,7 +57,7 @@
             </div>
             <h2 class="font-display font-bold text-xl text-ink">Belum Ada Penginapan Aktif</h2>
             <p class="text-xs sm:text-sm text-ink-soft max-w-lg mx-auto">
-                Silakan pilih salah satu rekomendasi akomodasi di bawah untuk mencatat transaksi penginapan dan melanjutkan ke pembayaran.
+                Silakan pilih salah satu properti hotel terverifikasi Booking.com terlebih dahulu untuk menyinkronkan anggaran trip dan membuka halaman transaksi Booking.com resmi.
             </p>
             <a href="<?= site_url('/trips/' . $trip['id'] . '#hotel') ?>"
                class="inline-flex items-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-soft">
@@ -67,22 +71,22 @@
             <div class="grid grid-cols-3 gap-2 text-center text-xs">
                 <div class="p-2.5 rounded-xl bg-success-50 text-success-700 font-bold flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-circle-check"></i>
-                    <span>1. Penginapan Dipilih</span>
+                    <span>1. Properti Booking.com Dipilih</span>
                 </div>
-                <div class="p-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5 <?= $isPaid ? 'bg-success-50 text-success-700' : 'bg-brand-50 text-brand-700 border border-brand-200' ?>">
-                    <i class="fa-solid <?= $isPaid ? 'fa-circle-check' : 'fa-credit-card' ?>"></i>
-                    <span>2. Pembayaran</span>
+                <div class="p-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5 <?= $isPaid ? 'bg-success-50 text-success-700' : 'bg-[#003580]/10 text-[#003580] border border-[#003580]/25' ?>">
+                    <i class="fa-solid <?= $isPaid ? 'fa-circle-check' : 'fa-arrow-up-right-from-square' ?>"></i>
+                    <span>2. Pembayaran di Booking.com</span>
                 </div>
                 <div class="p-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5 <?= $isPaid ? 'bg-success-500 text-white shadow-sm' : 'bg-canvas text-ink-faint' ?>">
                     <i class="fa-solid fa-ticket"></i>
-                    <span>3. E-Voucher Terbit</span>
+                    <span>3. Bukti Booking Tercatat</span>
                 </div>
             </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-            <!-- LEFT COLUMN (8 Cols): Property Details + Checkout / E-Voucher -->
+            <!-- LEFT COLUMN (8 Cols): Verified Property Details + Booking.com Transaction & Confirmation -->
             <div class="lg:col-span-8 space-y-6">
 
                 <!-- Property Stay Overview Card -->
@@ -98,8 +102,15 @@
                         </div>
                         <div class="sm:col-span-8 p-6 space-y-4">
                             <div>
-                                <h2 class="font-display font-extrabold text-xl text-ink"><?= esc($activeBooking['hotel_name']) ?></h2>
-                                <p class="text-xs text-ink-soft mt-0.5 flex items-center gap-1.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <h2 class="font-display font-extrabold text-xl text-ink"><?= esc($activeBooking['hotel_name']) ?></h2>
+                                    <a href="<?= esc($activeBooking['property_url']) ?>" target="_blank" rel="noopener"
+                                       class="text-[11px] font-bold text-[#003580] hover:underline flex items-center gap-1">
+                                        <span>Halaman Properti Booking.com</span>
+                                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                                    </a>
+                                </div>
+                                <p class="text-xs text-ink-soft mt-1 flex items-center gap-1.5">
                                     <i class="fa-solid fa-location-dot text-brand-500"></i>
                                     <span><?= esc($activeBooking['location'] ?: $trip['destination']) ?></span>
                                 </p>
@@ -113,12 +124,12 @@
                                 <div class="p-3 rounded-xl bg-canvas border border-line">
                                     <span class="text-[10px] font-bold uppercase tracking-wider text-ink-faint block">Check-in</span>
                                     <strong class="text-ink text-sm block mt-0.5"><?= date('d M Y', strtotime($activeBooking['checkin_date'])) ?></strong>
-                                    <span class="text-[11px] text-ink-soft">Mulai pukul 14:00 WIB</span>
+                                    <span class="text-[11px] text-ink-soft">Mulai pukul 14:00 lokal</span>
                                 </div>
                                 <div class="p-3 rounded-xl bg-canvas border border-line">
                                     <span class="text-[10px] font-bold uppercase tracking-wider text-ink-faint block">Check-out</span>
                                     <strong class="text-ink text-sm block mt-0.5"><?= date('d M Y', strtotime($activeBooking['checkout_date'])) ?></strong>
-                                    <span class="text-[11px] text-ink-soft">Sebelum pukul 12:00 WIB</span>
+                                    <span class="text-[11px] text-ink-soft">Sebelum pukul 12:00 lokal</span>
                                 </div>
                             </div>
                         </div>
@@ -126,7 +137,7 @@
                 </div>
 
                 <?php if ($isPaid): ?>
-                    <!-- E-Voucher & Confirmed Receipt Dashboard -->
+                    <!-- Confirmed Booking.com Transaction Receipt -->
                     <div class="bg-surface rounded-card border-2 border-success-500/40 p-6 sm:p-8 shadow-soft space-y-5">
                         <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
                             <div class="flex items-center gap-3">
@@ -134,30 +145,30 @@
                                     <i class="fa-solid fa-shield-check text-xl"></i>
                                 </div>
                                 <div>
-                                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-success-600">Pembayaran Berhasil &amp; E-Voucher Terbit</span>
-                                    <h3 class="font-display font-extrabold text-xl text-ink">Bukti Reservasi Penginapan</h3>
+                                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-success-600">Transaksi Booking.com Terkonfirmasi</span>
+                                    <h3 class="font-display font-extrabold text-xl text-ink">Bukti Pencatatan Transaksi Booking.com</h3>
                                 </div>
                             </div>
                             <button type="button" onclick="window.print()"
                                     class="min-h-[40px] px-4 py-2 rounded-xl bg-canvas hover:bg-brand-50 border border-line text-ink text-xs font-bold transition flex items-center gap-1.5 cursor-pointer print:hidden">
                                 <i class="fa-solid fa-print text-brand-600"></i>
-                                <span>Cetak E-Voucher</span>
+                                <span>Cetak Ringkasan</span>
                             </button>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                             <div class="p-4 rounded-2xl bg-canvas border border-line space-y-1">
-                                <span class="text-[10px] font-bold uppercase tracking-wider text-ink-faint block">Nama Tamu Utama</span>
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-ink-faint block">Nama Tamu Pemesan</span>
                                 <strong class="text-sm text-ink"><?= esc($activeBooking['guest_name'] ?: $defaultGuestName) ?></strong>
                                 <?php if (! empty($activeBooking['guest_email'])): ?>
                                     <span class="block text-ink-soft"><?= esc($activeBooking['guest_email']) ?></span>
                                 <?php endif; ?>
                             </div>
                             <div class="p-4 rounded-2xl bg-canvas border border-line space-y-1">
-                                <span class="text-[10px] font-bold uppercase tracking-wider text-ink-faint block">Metode Pembayaran</span>
-                                <strong class="text-sm text-ink"><?= esc($activeBooking['payment_method'] ?: 'Terkonfirmasi') ?></strong>
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-ink-faint block">Metode Transaksi Booking.com</span>
+                                <strong class="text-sm text-ink"><?= esc($activeBooking['payment_method'] ?: 'Booking.com') ?></strong>
                                 <?php if (! empty($activeBooking['paid_at'])): ?>
-                                    <span class="block text-ink-soft">Lunas pada <?= date('d M Y H:i', strtotime($activeBooking['paid_at'])) ?></span>
+                                    <span class="block text-ink-soft">Dicatat pada <?= date('d M Y H:i', strtotime($activeBooking['paid_at'])) ?></span>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -172,7 +183,7 @@
                             <a href="<?= esc($activeBooking['property_url']) ?>" target="_blank" rel="noopener"
                                class="min-h-[42px] px-5 py-2.5 rounded-xl bg-[#003580] hover:bg-[#00224f] text-white text-xs font-bold transition flex items-center gap-2 shadow-sm">
                                 <i class="fa-solid fa-hotel"></i>
-                                <span>Lihat Detail Properti &amp; Tanggal di Booking.com</span>
+                                <span>Buka Properti &amp; Tanggal di Booking.com</span>
                                 <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                             </a>
 
@@ -184,27 +195,54 @@
                         </div>
                     </div>
                 <?php elseif ($canEdit): ?>
-                    <!-- Interactive Payment / Checkout Form -->
+                    <!-- Official Booking.com Checkout Handoff -->
+                    <div class="bg-[#003580]/[0.04] rounded-card border-2 border-[#003580]/25 p-6 sm:p-7 shadow-soft space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="space-y-1">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#003580] text-white text-[10px] font-extrabold uppercase tracking-wider">
+                                    <i class="fa-solid fa-hotel text-[9px]"></i> Langkah Wajib Transaksi Resmi
+                                </span>
+                                <h3 class="font-display font-extrabold text-xl text-ink">Selesaikan Pemesanan &amp; Pembayaran di Booking.com</h3>
+                                <p class="text-xs text-ink-soft max-w-2xl leading-relaxed">
+                                    Semua transaksi pemesanan kamar dan pembayaran dilakukan secara langsung di situs resmi <strong>Booking.com</strong>. Tombol di bawah akan membuka halaman properti <strong><?= esc($activeBooking['hotel_name']) ?></strong> dengan tanggal menginap (<?= date('d M', strtotime($activeBooking['checkin_date'])) ?> &ndash; <?= date('d M Y', strtotime($activeBooking['checkout_date'])) ?>) dan jumlah tamu sudah terisi otomatis.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3 pt-1">
+                            <a href="<?= esc($activeBooking['property_url']) ?>" target="_blank" rel="noopener"
+                               class="min-h-[48px] px-6 py-3 rounded-full bg-[#003580] hover:bg-[#00224f] text-white font-extrabold text-xs sm:text-sm transition shadow-lift flex items-center gap-2">
+                                <i class="fa-solid fa-lock"></i>
+                                <span>Lanjutkan Pembayaran di Booking.com</span>
+                                <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                            </a>
+                            <span class="text-[11px] text-ink-soft font-medium">
+                                Estimasi total <?= (int) $activeBooking['nights'] ?> malam: <strong class="text-ink tabular-nums">Rp <?= number_format($bookingTotal, 0, ',', '.') ?></strong>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Record Completed Booking.com Confirmation in KELANA -->
                     <form action="<?= site_url('/trips/' . $trip['id'] . '/lodging/pay') ?>" method="post"
                           class="bg-surface rounded-card border border-line p-6 sm:p-8 shadow-soft space-y-6">
                         <?= csrf_field() ?>
 
                         <div>
-                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-brand-600">Langkah Pembayaran</span>
-                            <h3 class="font-display font-extrabold text-xl text-ink mt-0.5">Selesaikan Pembayaran Penginapan</h3>
-                            <p class="text-xs text-ink-soft mt-0.5">Pilih metode pembayaran yang paling nyaman untuk mengonfirmasi reservasi dan menerbitkan E-Voucher KELANA.</p>
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-brand-600">Sinkronisasi Setelah Bayar di Booking.com</span>
+                            <h3 class="font-display font-extrabold text-lg text-ink mt-0.5">Sudah Menyelesaikan Transaksi di Booking.com?</h3>
+                            <p class="text-xs text-ink-soft mt-0.5">Masukkan kode konfirmasi Booking.com (jika sudah diterima) dan data pemesan agar status penginapan di itinerary KELANA berubah menjadi Terkonfirmasi.</p>
                         </div>
 
-                        <!-- Payment Method Options -->
+                        <!-- Booking.com Payment Method Used -->
                         <div class="space-y-2.5">
-                            <label class="block text-xs font-bold text-ink">Metode Pembayaran</label>
+                            <label class="block text-xs font-bold text-ink">Metode yang Dipakai di Booking.com</label>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <?php
                                     $methods = [
-                                        ['id' => 'QRIS Instan', 'icon' => 'fa-qrcode', 'desc' => 'GoPay, OVO, DANA, ShopeePay, BCA QR'],
-                                        ['id' => 'Virtual Account Bank (BCA / Mandiri / BNI / BRI)', 'icon' => 'fa-building-columns', 'desc' => 'Verifikasi otomatis nomor VA'],
-                                        ['id' => 'Kartu Kredit / Debit', 'icon' => 'fa-credit-card', 'desc' => 'Visa, Mastercard, JCB aman'],
-                                        ['id' => 'Partner Booking.com Direct', 'icon' => 'fa-hotel', 'desc' => 'Bayar di properti / partner Booking.com'],
+                                        ['id' => 'Booking.com - Kartu Kredit / Debit', 'icon' => 'fa-credit-card', 'desc' => 'Visa / Mastercard / Debit langsung di Booking.com'],
+                                        ['id' => 'Booking.com - Pay at Property (Bayar di Properti)', 'icon' => 'fa-building', 'desc' => 'Pesan di Booking.com & bayar saat check-in di hotel'],
+                                        ['id' => 'Booking.com - Instant Bank Transfer / VA', 'icon' => 'fa-building-columns', 'desc' => 'Transfer / VA sesuai instruksi checkout Booking.com'],
+                                        ['id' => 'Booking.com - E-Wallet / PayPal', 'icon' => 'fa-wallet', 'desc' => 'Dompet digital resmi pada halaman Booking.com'],
                                     ];
                                 ?>
                                 <?php foreach ($methods as $m): ?>
@@ -224,16 +262,22 @@
                             </div>
                         </div>
 
-                        <!-- Guest Info -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-line">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-line">
                             <div>
-                                <label for="guest_name" class="block text-xs font-bold text-ink mb-1.5">Nama Lengkap Tamu (Sesuai KTP)</label>
+                                <label for="booking_confirmation_code" class="block text-xs font-bold text-ink mb-1.5">No. Konfirmasi Booking.com (Opsional)</label>
+                                <input type="text" id="booking_confirmation_code" name="booking_confirmation_code" maxlength="32"
+                                       value="<?= esc(old('booking_confirmation_code', '')) ?>"
+                                       placeholder="Contoh: 4829104821"
+                                       class="w-full min-h-[44px] px-4 py-2.5 bg-canvas border border-line rounded-field text-sm font-mono font-semibold text-ink focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                            </div>
+                            <div>
+                                <label for="guest_name" class="block text-xs font-bold text-ink mb-1.5">Nama Lengkap Tamu</label>
                                 <input type="text" id="guest_name" name="guest_name" required
                                        value="<?= esc(old('guest_name', $defaultGuestName)) ?>"
                                        class="w-full min-h-[44px] px-4 py-2.5 bg-canvas border border-line rounded-field text-sm font-semibold text-ink focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
                             </div>
                             <div>
-                                <label for="guest_email" class="block text-xs font-bold text-ink mb-1.5">Email Penerima E-Voucher</label>
+                                <label for="guest_email" class="block text-xs font-bold text-ink mb-1.5">Email Booking.com Anda</label>
                                 <input type="email" id="guest_email" name="guest_email" required
                                        value="<?= esc(old('guest_email', $defaultGuestEmail)) ?>"
                                        placeholder="nama@email.com"
@@ -242,24 +286,18 @@
                         </div>
 
                         <div>
-                            <label for="checkin_notes" class="block text-xs font-bold text-ink mb-1.5">Permintaan Khusus Check-in (Opsional)</label>
+                            <label for="checkin_notes" class="block text-xs font-bold text-ink mb-1.5">Catatan Check-in (Opsional)</label>
                             <input type="text" id="checkin_notes" name="checkin_notes" maxlength="200"
                                    value="<?= esc(old('checkin_notes', '')) ?>"
                                    placeholder="Contoh: Kamar bebas asap rokok, check-in pukul 15:00"
                                    class="w-full min-h-[44px] px-4 py-2.5 bg-canvas border border-line rounded-field text-xs text-ink focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
                         </div>
 
-                        <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line">
-                            <a href="<?= esc($activeBooking['property_url']) ?>" target="_blank" rel="noopener"
-                               class="min-h-[42px] px-4 py-2 rounded-xl bg-white border border-line hover:border-[#003580] text-[#003580] text-xs font-bold transition flex items-center gap-1.5">
-                                <span>Cek Ketersediaan Langsung di Booking.com</span>
-                                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-                            </a>
-
+                        <div class="flex justify-end pt-3 border-t border-line">
                             <button type="submit"
-                                    class="min-h-[48px] px-8 py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs sm:text-sm transition shadow-lift flex items-center gap-2 cursor-pointer tabular-nums">
-                                <i class="fa-solid fa-lock"></i>
-                                <span>Bayar &amp; Terbitkan E-Voucher (Rp <?= number_format($bookingTotal, 0, ',', '.') ?>)</span>
+                                    class="min-h-[44px] px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm transition shadow-sm flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-check-double"></i>
+                                <span>Catat Sudah Dibayar di Booking.com</span>
                             </button>
                         </div>
                     </form>
@@ -273,7 +311,7 @@
 
                     <div class="space-y-2.5 text-xs">
                         <div class="flex justify-between items-center">
-                            <span class="text-ink-soft">Tarif per malam</span>
+                            <span class="text-ink-soft">Estimasi tarif / malam</span>
                             <span class="font-bold text-ink tabular-nums">Rp <?= number_format((int) $activeBooking['price_per_night'], 0, ',', '.') ?></span>
                         </div>
                         <div class="flex justify-between items-center">
@@ -281,11 +319,11 @@
                             <span class="font-bold text-ink tabular-nums"><?= (int) $activeBooking['nights'] ?> Malam</span>
                         </div>
                         <div class="flex justify-between items-center">
-                            <span class="text-ink-soft">Pajak &amp; biaya layanan</span>
-                            <span class="font-bold text-success-600">Termasuk</span>
+                            <span class="text-ink-soft">Platform transaksi</span>
+                            <span class="font-bold text-[#003580]">Booking.com</span>
                         </div>
                         <div class="pt-3 border-t border-line flex justify-between items-center">
-                            <span class="font-extrabold text-ink text-sm">Total Penginapan</span>
+                            <span class="font-extrabold text-ink text-sm">Estimasi Total Menginap</span>
                             <span class="font-display font-extrabold text-lg text-brand-600 tabular-nums">Rp <?= number_format($bookingTotal, 0, ',', '.') ?></span>
                         </div>
                     </div>
@@ -330,13 +368,13 @@
                             <a href="<?= site_url('/trips/' . $trip['id'] . '#hotel') ?>"
                                class="w-full min-h-[40px] px-4 py-2 rounded-xl bg-canvas hover:bg-brand-50 border border-line text-ink text-xs font-bold transition flex items-center justify-center gap-1.5">
                                 <i class="fa-solid fa-repeat text-brand-600"></i>
-                                <span>Ganti Pilihan Penginapan</span>
+                                <span>Ganti Pilihan Hotel Booking.com</span>
                             </a>
                             <form action="<?= site_url('/trips/' . $trip['id'] . '/lodging/cancel') ?>" method="post"
-                                  onsubmit="return confirm('Batalkan transaksi penginapan ini?');">
+                                  onsubmit="return confirm('Batalkan pilihan penginapan ini?');">
                                 <?= csrf_field() ?>
                                 <button type="submit" class="w-full min-h-[40px] px-4 py-2 rounded-xl bg-white hover:bg-danger-50 border border-line text-danger-500 text-xs font-bold transition cursor-pointer">
-                                    Batalkan Transaksi Penginapan
+                                    Batalkan Penginapan
                                 </button>
                             </form>
                         </div>

@@ -442,8 +442,18 @@ class TripController extends BaseController
         );
 
         $activeBooking = $this->hotelBookingModel->getActiveForTrip($id);
-        if ($activeBooking && strtotime((string) $activeBooking['checkout_date']) <= strtotime((string) $activeBooking['checkin_date'])) {
-            $activeBooking['checkout_date'] = date('Y-m-d', strtotime($activeBooking['checkin_date'] . ' +' . max(1, (int) ($activeBooking['nights'] ?? 1)) . ' days'));
+        if ($activeBooking) {
+            if (strtotime((string) $activeBooking['checkout_date']) <= strtotime((string) $activeBooking['checkin_date'])) {
+                $activeBooking['checkout_date'] = date('Y-m-d', strtotime($activeBooking['checkin_date'] . ' +' . max(1, (int) ($activeBooking['nights'] ?? 1)) . ' days'));
+            }
+            $activeBooking['property_url'] = \App\Libraries\Booking\BookingService::buildPropertyUrl(
+                (string) $activeBooking['hotel_name'],
+                (string) $trip['destination'],
+                (string) $activeBooking['checkin_date'],
+                (string) $activeBooking['checkout_date'],
+                $adults,
+                (string) ($activeBooking['external_url'] ?? '')
+            );
         }
         $bookingHistory = $this->hotelBookingModel->getHistoryForTrip($id);
         $minDestDailyBudget = \Config\Destinations::getMinBudgetPerDay($trip['destination']);
@@ -550,7 +560,8 @@ class TripController extends BaseController
                 (string) $trip['destination'],
                 (string) $activeBooking['checkin_date'],
                 (string) $activeBooking['checkout_date'],
-                $adults
+                $adults,
+                (string) ($activeBooking['external_url'] ?? '')
             );
         }
 
@@ -629,15 +640,53 @@ class TripController extends BaseController
             ? $trip['end_date']
             : date('Y-m-d', strtotime($trip['start_date'] . " +{$nights} days"));
 
-        if ($externalUrl === '' || ! str_contains($externalUrl, 'checkin=')) {
-            $externalUrl = \App\Libraries\Booking\BookingService::buildPropertyUrl(
-                $hotelName,
+        // Verify the hotel actually exists as a real Booking.com property page (/hotel/<cc>/<slug>.html)
+        $bookingService = new \App\Libraries\Booking\BookingService();
+        if (! \App\Libraries\Booking\BookingService::isValidBookingPropertyUrl($externalUrl)) {
+            $externalUrl = '';
+            $catalogHotels = $bookingService->getHotelsForBudget(
                 (string) $trip['destination'],
                 (string) $trip['start_date'],
                 $checkoutDate,
+                0,
+                $nights,
+                25,
                 $adults
             );
+            $needle = mb_strtolower($hotelName);
+            foreach ($catalogHotels as $candidate) {
+                $candName = mb_strtolower(trim((string) ($candidate['name'] ?? '')));
+                $candLink = (string) ($candidate['link'] ?? '');
+                if ($candName === $needle && \App\Libraries\Booking\BookingService::isValidBookingPropertyUrl($candLink)) {
+                    $externalUrl = $candLink;
+                    if (empty($this->request->getPost('location')) && ! empty($candidate['location'])) {
+                        $location = (string) $candidate['location'];
+                    }
+                    if (empty($this->request->getPost('room_type')) && ! empty($candidate['room_type'])) {
+                        $roomType = (string) $candidate['room_type'];
+                    }
+                    if ($pricePerNight <= 0 && ! empty($candidate['price'])) {
+                        $pricePerNight = (int) $candidate['price'];
+                        $totalPrice = $pricePerNight * $nights;
+                    }
+                    break;
+                }
+            }
         }
+
+        if (! \App\Libraries\Booking\BookingService::isValidBookingPropertyUrl($externalUrl)) {
+            return redirect()->to(site_url("/trips/{$tripId}#hotel"))
+                ->with('error', "Pilihan hotel '{$hotelName}' tidak tervalidasi di daftar resmi Booking.com. Silakan pilih properti Booking.com yang tersedia.");
+        }
+
+        $externalUrl = \App\Libraries\Booking\BookingService::buildPropertyUrl(
+            $hotelName,
+            (string) $trip['destination'],
+            (string) $trip['start_date'],
+            $checkoutDate,
+            $adults,
+            $externalUrl
+        );
 
         // Calculate current non-lodging cost
         $existingItems = $this->itineraryModel->getByVersion($latestVersion['id']);
@@ -687,7 +736,7 @@ class TripController extends BaseController
             'status'            => 'pending_payment',
             'is_over_budget'    => $isOverBudget ? 1 : 0,
             'external_url'      => $externalUrl,
-            'notes'             => $isOverBudget ? "Menunggu pembayaran (Over-budget Rp " . number_format($overAmount, 0, ',', '.') . ")" : 'Menunggu pembayaran penginapan',
+            'notes'             => $isOverBudget ? "Menunggu pemesanan & pembayaran di Booking.com (Over-budget Rp " . number_format($overAmount, 0, ',', '.') . ")" : 'Menunggu penyelesaian transaksi resmi di Booking.com',
         ]);
 
         // Replace existing lodging items in latest version with consolidated lodging transaction entry
@@ -738,15 +787,15 @@ class TripController extends BaseController
 
         if ($isOverBudget) {
             return redirect()->to(site_url("/trips/{$tripId}/lodging"))
-                ->with('message', "Penginapan '{$hotelName}' ({$bookingRef}) masuk ke Dashboard Pembayaran, namun total anggaran kini kelebihan Rp " . number_format($overAmount, 0, ',', '.') . ". Selesaikan pembayaran atau pilih opsi downgrade hemat.");
+                ->with('message', "Penginapan Booking.com '{$hotelName}' ({$bookingRef}) masuk ke Dashboard, namun total anggaran kelebihan Rp " . number_format($overAmount, 0, ',', '.') . ". Selesaikan transaksi di Booking.com atau pilih opsi downgrade hemat.");
         }
 
         return redirect()->to(site_url("/trips/{$tripId}/lodging"))
-            ->with('message', "Penginapan '{$hotelName}' berhasil dipilih ({$bookingRef}). Silakan selesaikan pembayaran di Dashboard Penginapan.");
+            ->with('message', "Penginapan terverifikasi Booking.com '{$hotelName}' berhasil dipilih ({$bookingRef}). Klik tombol Booking.com untuk menyelesaikan pemesanan & pembayaran resmi.");
     }
 
     /**
-     * Process accommodation payment inside KELANA Accommodation Dashboard and issue E-Voucher.
+     * Record completed Booking.com transaction confirmation inside KELANA Accommodation Dashboard.
      */
     public function payLodging(int $tripId)
     {
@@ -759,33 +808,37 @@ class TripController extends BaseController
         $activeBooking = $this->hotelBookingModel->getActiveForTrip($tripId);
         if (! $activeBooking) {
             return redirect()->to(site_url("/trips/{$tripId}#hotel"))
-                ->with('error', 'Belum ada transaksi penginapan aktif untuk dibayar.');
+                ->with('error', 'Belum ada transaksi penginapan aktif untuk dikonfirmasi.');
         }
 
-        $paymentMethod = trim((string) $this->request->getPost('payment_method')) ?: 'QRIS Instan';
+        $paymentMethod = trim((string) $this->request->getPost('payment_method')) ?: 'Booking.com - Kartu Kredit / Debit';
+        $confirmationCode = strtoupper(trim((string) preg_replace('/[^A-Za-z0-9\-\_]/', '', (string) $this->request->getPost('booking_confirmation_code'))));
         $guestName     = trim((string) $this->request->getPost('guest_name'));
         $guestEmail    = trim((string) $this->request->getPost('guest_email'));
         $checkinNotes  = trim((string) $this->request->getPost('checkin_notes'));
 
         if ($guestName === '' || strlen($guestName) < 2) {
-            return redirect()->back()->withInput()->with('error', 'Nama lengkap tamu pemesan wajib diisi.');
+            return redirect()->back()->withInput()->with('error', 'Nama lengkap tamu pemesan wajib diisi sesuai reservasi Booking.com.');
         }
         if ($guestEmail === '' || ! filter_var($guestEmail, FILTER_VALIDATE_EMAIL)) {
-            return redirect()->back()->withInput()->with('error', 'Alamat email penerima e-voucher tidak valid.');
+            return redirect()->back()->withInput()->with('error', 'Alamat email konfirmasi Booking.com tidak valid.');
         }
 
         $allowedMethods = [
-            'QRIS Instan',
-            'Virtual Account Bank (BCA / Mandiri / BNI / BRI)',
-            'Kartu Kredit / Debit',
-            'Partner Booking.com Direct',
+            'Booking.com - Kartu Kredit / Debit',
+            'Booking.com - Pay at Property (Bayar di Properti)',
+            'Booking.com - Instant Bank Transfer / VA',
+            'Booking.com - E-Wallet / PayPal',
         ];
         if (! in_array($paymentMethod, $allowedMethods, true)) {
-            $paymentMethod = 'QRIS Instan';
+            $paymentMethod = 'Booking.com - Kartu Kredit / Debit';
         }
 
         $paidAt = date('Y-m-d H:i:s');
-        $noteParts = ["Dibayar via {$paymentMethod} pada {$paidAt}"];
+        $noteParts = ["Transaksi selesai via {$paymentMethod} pada {$paidAt}"];
+        if ($confirmationCode !== '') {
+            $noteParts[] = 'No. Booking.com: #' . substr($confirmationCode, 0, 32);
+        }
         if ($checkinNotes !== '') {
             $noteParts[] = "Catatan: {$checkinNotes}";
         }
@@ -799,22 +852,23 @@ class TripController extends BaseController
             'notes'          => implode(' | ', $noteParts),
         ]);
 
-        // Update matching lodging itinerary item note so timeline shows paid confirmation
+        // Update matching lodging itinerary item note so timeline shows confirmed Booking.com status
         $latestVersion = $this->versionModel->getLatestVersion($tripId);
         if ($latestVersion) {
             $items = $this->itineraryModel->getByVersion($latestVersion['id']);
+            $codeSuffix = $confirmationCode !== '' ? " | PIN/No. Booking.com: #{$confirmationCode}" : '';
             foreach ($items as $it) {
                 $catLower = strtolower(trim((string) ($it['category'] ?? '')));
                 if (in_array($catLower, ['lodging', 'penginapan'], true)) {
                     $this->itineraryModel->update($it['id'], [
-                        'notes' => "[LUNAS - {$paymentMethod}] Kode E-Voucher: {$activeBooking['booking_reference']} | Tamu: {$guestName} | " . ($it['room_type'] ?? $activeBooking['room_type']),
+                        'notes' => "[TERKONFIRMASI BOOKING.COM - {$paymentMethod}] Kode KELANA: {$activeBooking['booking_reference']}{$codeSuffix} | Tamu: {$guestName} | " . ($activeBooking['room_type'] ?? 'Standard Room'),
                     ]);
                 }
             }
         }
 
         return redirect()->to(site_url("/trips/{$tripId}/lodging"))
-            ->with('message', "Pembayaran penginapan '{$activeBooking['hotel_name']}' via {$paymentMethod} berhasil! E-Voucher {$activeBooking['booking_reference']} kini aktif.");
+            ->with('message', "Konfirmasi transaksi Booking.com untuk '{$activeBooking['hotel_name']}' berhasil dicatat di rencana trip Anda!");
     }
 
     /**
@@ -898,13 +952,18 @@ class TripController extends BaseController
             $remainingForLodging = max(0, $tripBudget - $nonLodgingTotal);
 
             $bookingService = new \App\Libraries\Booking\BookingService();
+            $adults = max(1, (int) ($trip['people_count'] ?? 2));
+            $effectiveCheckout = strtotime((string) $trip['end_date']) > strtotime((string) $trip['start_date'])
+                ? $trip['end_date']
+                : date('Y-m-d', strtotime($trip['start_date'] . " +{$nights} days"));
             $hotels = $bookingService->getHotelsForBudget(
                 $trip['destination'],
                 $trip['start_date'],
-                $trip['end_date'],
+                $effectiveCheckout,
                 $remainingForLodging,
                 $nights,
-                8
+                8,
+                $adults
             );
 
             if (empty($hotels)) {
@@ -1005,9 +1064,14 @@ class TripController extends BaseController
                 ->update();
 
             $bookingRef = $this->hotelBookingModel->generateReference($tripId);
-            $effectiveCheckout = strtotime((string) $trip['end_date']) > strtotime((string) $trip['start_date'])
-                ? $trip['end_date']
-                : date('Y-m-d', strtotime($trip['start_date'] . " +{$nights} days"));
+            $downgradeUrl = \App\Libraries\Booking\BookingService::buildPropertyUrl(
+                (string) ($cheapest['name'] ?? ''),
+                (string) $trip['destination'],
+                (string) $trip['start_date'],
+                $effectiveCheckout,
+                $adults,
+                (string) ($cheapest['link'] ?? '')
+            );
             $this->hotelBookingModel->insert([
                 'trip_id'           => $tripId,
                 'version_id'        => $newVersionId,
@@ -1023,8 +1087,8 @@ class TripController extends BaseController
                 'total_price'       => $newLodgingCost,
                 'status'            => 'pending_payment',
                 'is_over_budget'    => ! empty($newSpending['is_over_budget']) ? 1 : 0,
-                'external_url'      => $cheapest['link'] ?? '',
-                'notes'             => 'Downgrade otomatis ke penginapan paling hemat (Menunggu Pembayaran)',
+                'external_url'      => $downgradeUrl,
+                'notes'             => 'Downgrade otomatis ke penginapan paling hemat (Lanjutkan transaksi di Booking.com)',
             ]);
 
             $db->transComplete();
@@ -1348,9 +1412,15 @@ class TripController extends BaseController
         $bmkgService = new \App\Libraries\Bmkg\BmkgWeatherService();
         $weatherForecast = $bmkgService->getForecast($trip['destination'], $durationDays, $trip['start_date']);
 
-        // Booking.com Live Hotel Recommendations
+        // Booking.com Verified Hotel Recommendations
+        $lodgingNights = max(1, $durationDays - 1);
+        $adults = max(1, (int) ($trip['people_count'] ?? 2));
+        $effectiveCheckout = strtotime((string) $trip['end_date']) > strtotime((string) $trip['start_date'])
+            ? $trip['end_date']
+            : date('Y-m-d', strtotime($trip['start_date'] . " +{$lodgingNights} days"));
+
         $bookingService = new \App\Libraries\Booking\BookingService();
-        $hotels = $bookingService->getHotels($trip['destination'], $trip['start_date'], $trip['end_date'], 6);
+        $hotels = $bookingService->getHotels($trip['destination'], $trip['start_date'], $effectiveCheckout, 6, $adults);
 
         // Check user bookmarks if logged in
         $bookmarkedPlaces = [];
