@@ -112,20 +112,34 @@ class AuthTest extends CIUnitTestCase
     public function testMagicLinkShowsGoogleFallbackAndIndonesianErrorWhenSmtpUnconfigured()
     {
         auth()->logout();
+        $settings = service('settings');
+        $settings->set('Email.protocol', 'mail');
+        $settings->set('Email.SMTPHost', '');
+        $settings->set('Email.SMTPUser', '');
 
-        $viewRes = $this->get('/login/magic-link');
-        $viewRes->assertStatus(200);
-        $viewRes->assertSee('Lanjutkan dengan Google');
+        try {
+            $viewRes = $this->get('/login/magic-link');
+            $viewRes->assertStatus(200);
+            $viewRes->assertSee('Lanjutkan dengan Google');
 
-        $postRes = $this->post('/login/magic-link', ['email' => 'dimas@kelana.test']);
-        $postRes->assertStatus(302);
-        $postRes->assertSessionHas('error');
-        $this->assertStringContainsString('SMTP', (string) session('error'));
+            $postRes = $this->post('/login/magic-link', ['email' => 'dimas@kelana.test']);
+            $postRes->assertStatus(302);
+            $postRes->assertSessionHas('error');
+            $this->assertStringContainsString('SMTP', (string) session('error'));
+        } finally {
+            $settings->forget('Email.protocol');
+            $settings->forget('Email.SMTPHost');
+            $settings->forget('Email.SMTPUser');
+        }
     }
 
     public function testMagicLinkRedirectsRegisteredGmailToGoogleOauthWhenSmtpUnconfigured()
     {
         auth()->logout();
+        $settings = service('settings');
+        $settings->set('Email.protocol', 'mail');
+        $settings->set('Email.SMTPHost', '');
+        $settings->set('Email.SMTPUser', '');
 
         $users = model(UserModel::class);
         $gmail = 'kelana_forgot_' . time() . '@gmail.com';
@@ -138,15 +152,19 @@ class AuthTest extends CIUnitTestCase
         $created = $users->findById($users->getInsertID());
         $created->activate();
 
-        $postRes = $this->post('/login/magic-link', ['email' => $gmail]);
-        $postRes->assertStatus(302);
+        try {
+            $postRes = $this->post('/login/magic-link', ['email' => $gmail]);
+            $postRes->assertStatus(302);
 
-        $location = $postRes->getRedirectUrl();
-        $this->assertStringContainsString('/auth/google', $location);
-        $this->assertStringContainsString('login_hint=' . urlencode($gmail), $location);
-
-        // Cleanup
-        $users->delete($created->id, true);
+            $location = $postRes->getRedirectUrl();
+            $this->assertStringContainsString('/auth/google', $location);
+            $this->assertStringContainsString('login_hint=' . urlencode($gmail), $location);
+        } finally {
+            $settings->forget('Email.protocol');
+            $settings->forget('Email.SMTPHost');
+            $settings->forget('Email.SMTPUser');
+            $users->delete($created->id, true);
+        }
     }
 
     public function testDuplicateEmailRegistrationShowsIndonesianMessage()
