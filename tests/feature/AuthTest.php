@@ -485,4 +485,30 @@ class AuthTest extends CIUnitTestCase
             $users->delete($user->id, true);
         }
     }
+
+    public function testOutboundMailerSupportsBrevoAndResendHttpsApis()
+    {
+        $captured = [];
+        $mailer = new \App\Libraries\Mail\OutboundMailer(static function (string $url, array $headers, array $payload) use (&$captured): array {
+            $captured = ['url' => $url, 'headers' => $headers, 'payload' => $payload];
+            return [201, '{"messageId":"mock-123"}'];
+        });
+
+        putenv('BREVO_API_KEY=xkeysib-test-123');
+        $this->assertTrue(\App\Libraries\Mail\OutboundMailer::isConfigured());
+        $okBrevo = $mailer->send('dimasml476@gmail.com', 'Reset Sandi KELANA', '<p>Halo</p>', 'dimasml476@gmail.com', 'KELANA');
+        $this->assertTrue($okBrevo);
+        $this->assertSame('https://api.brevo.com/v3/smtp/email', $captured['url'] ?? '');
+        $this->assertSame('xkeysib-test-123', $captured['headers']['api-key'] ?? '');
+        $this->assertSame('dimasml476@gmail.com', $captured['payload']['to'][0]['email'] ?? '');
+        putenv('BREVO_API_KEY=');
+
+        putenv('RESEND_API_KEY=re_test_456');
+        $this->assertTrue(\App\Libraries\Mail\OutboundMailer::isConfigured());
+        $okResend = $mailer->send('dimasml476@gmail.com', 'Reset Sandi KELANA', '<p>Halo</p>', 'dimasml476@gmail.com', 'KELANA');
+        $this->assertTrue($okResend);
+        $this->assertSame('https://api.resend.com/emails', $captured['url'] ?? '');
+        $this->assertSame('Bearer re_test_456', $captured['headers']['Authorization'] ?? '');
+        putenv('RESEND_API_KEY=');
+    }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Libraries\Mail\OutboundMailer;
 use App\Models\PasswordResetModel;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Authentication\Authenticators\Session;
@@ -255,30 +256,18 @@ class PasswordResetService
     protected function sendResetLinkEmail(User $user, string $email, string $rawToken): void
     {
         try {
-            helper('email');
-
             $resetUrl = site_url('/reset-password') . '?token=' . urlencode($rawToken);
-            $mailer   = emailer(['mailType' => 'html'])
-                ->setFrom(
-                    setting('Email.fromEmail') ?: 'noreply@kelana.up.railway.app',
-                    setting('Email.fromName') ?: 'KELANA',
-                );
-
-            $mailer->setTo($email);
-            $mailer->setSubject(lang('Auth.passwordResetSubject'));
-            $mailer->setMessage(view('auth/reset_password_email', [
+            $htmlBody = view('auth/reset_password_email', [
                 'user'           => $user,
                 'email'          => $email,
                 'resetUrl'       => $resetUrl,
                 'expiresMinutes' => self::TOKEN_TTL_MINUTES,
-            ], ['debug' => false]));
+            ], ['debug' => false]);
 
-            $sent = $mailer->send(false);
+            $sent = (new OutboundMailer())->send($email, lang('Auth.passwordResetSubject'), $htmlBody);
             if (! $sent) {
                 log_message('warning', 'Reset email dispatch failed for user_id={id}', ['id' => $user->id]);
             }
-
-            $mailer->clear();
         } catch (\Throwable $e) {
             log_message('warning', 'Reset email exception for user_id={id}: {msg}', [
                 'id'  => $user->id,
@@ -290,30 +279,18 @@ class PasswordResetService
     protected function sendPasswordChangedEmail(User $user, string $email, string $ipAddress, string $changedAt): void
     {
         try {
-            helper('email');
-
-            $mailer = emailer(['mailType' => 'html'])
-                ->setFrom(
-                    setting('Email.fromEmail') ?: 'noreply@kelana.up.railway.app',
-                    setting('Email.fromName') ?: 'KELANA',
-                );
-
-            $mailer->setTo($email);
-            $mailer->setSubject(lang('Auth.passwordChangedSubject'));
-            $mailer->setMessage(view('auth/password_changed_email', [
+            $htmlBody = view('auth/password_changed_email', [
                 'user'      => $user,
                 'email'     => $email,
                 'ipAddress' => $ipAddress,
                 'changedAt' => $changedAt,
                 'loginUrl'  => site_url('/login'),
-            ], ['debug' => false]));
+            ], ['debug' => false]);
 
-            $sent = $mailer->send(false);
+            $sent = (new OutboundMailer())->send($email, lang('Auth.passwordChangedSubject'), $htmlBody);
             if (! $sent) {
                 log_message('warning', 'Password-changed notice failed for user_id={id}', ['id' => $user->id]);
             }
-
-            $mailer->clear();
         } catch (\Throwable $e) {
             log_message('warning', 'Password-changed notice exception for user_id={id}: {msg}', [
                 'id'  => $user->id,

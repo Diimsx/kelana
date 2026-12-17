@@ -2,25 +2,16 @@
 
 namespace App\Controllers\Auth;
 
+use App\Libraries\Mail\OutboundMailer;
+
 trait AuthDeliveryTrait
 {
     /**
-     * Check whether outbound email delivery (SMTP or local sendmail) is available.
+     * Check whether outbound email delivery (HTTPS API, SMTP, or local sendmail) is available.
      */
     protected function isEmailDeliveryConfigured(): bool
     {
-        $protocol = strtolower((string) (setting('Email.protocol') ?? 'mail'));
-
-        if ($protocol === 'smtp') {
-            return ! empty(setting('Email.SMTPHost')) && ! empty(setting('Email.SMTPUser'));
-        }
-
-        if ($protocol === 'sendmail') {
-            $path = (string) (setting('Email.mailPath') ?? '/usr/sbin/sendmail');
-            return is_executable($path);
-        }
-
-        return ! empty(ini_get('sendmail_path')) && is_executable((string) strtok((string) ini_get('sendmail_path'), ' '));
+        return OutboundMailer::isConfigured();
     }
 
     /**
